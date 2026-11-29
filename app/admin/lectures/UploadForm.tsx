@@ -34,6 +34,7 @@ export default function UploadForm({ defaultCohort }: { defaultCohort: string })
       {slots.map((s) => <input key={s} type="hidden" name="slot" value={s} />)}
       <div className="flex flex-wrap items-center gap-2">
         <input type="month" name="cohort" defaultValue={defaultCohort} className="input !w-44 !py-2" />
+        <label className="flex items-center gap-1 text-sm text-slate-600">수업 날짜<input type="date" name="class_day" className="input !w-40 !py-2" aria-label="수업 날짜 (비우면 오늘)" /></label>
         {LECTURE_COURSES.map((c) => (
           <button type="button" key={c} aria-pressed={courses.includes(c)} onClick={() => setCourses((l) => toggle(l, c))} className={pill(courses.includes(c))}>
             {courses.includes(c) ? "✓ " : ""}{COURSES[c].label}

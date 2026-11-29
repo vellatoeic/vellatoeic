@@ -6,7 +6,7 @@ import { PART_NAMES, REVIEW_REASONS, examStats, reviewReason, sameName, type Rev
 import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { specialDay } from "@/lib/special";
 import { safe } from "@/lib/safe";
-import { linkExamResults, rejudgeExamReview, removeExamResults, setExamPublish, unlinkExamResult } from "@/app/actions";
+import { linkExamResults, rejudgeExamReview, removeExamResults, setExamPublish, unlinkExamResult, markExamGuests } from "@/app/actions";
 import Icon from "@/components/Icon";
 import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
@@ -44,7 +44,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
   const exams = [...new Map(results.map((x) => [x.exam_id, x])).values()].map((x) => {
     const rs = results.filter((r) => r.exam_id === x.exam_id);
     const last = rs.map((r) => r.updated_at ?? r.received_at ?? "").sort().at(-1);
-    return { id: x.exam_id, title: x.exam_title, date: x.exam_date, session: x.session, total: rs.length, linked: rs.filter((r) => r.match_status !== "review").length, review: rs.filter((r) => r.match_status === "review").length, last, published: info.get(x.exam_id)?.published ?? false };
+    return { id: x.exam_id, title: x.exam_title, date: x.exam_date, session: x.session, total: rs.length, linked: rs.filter((r) => r.match_status !== "review" && r.linked_no).length, review: rs.filter((r) => r.match_status === "review").length, last, published: info.get(x.exam_id)?.published ?? false };
   });
   const focus = exams.find((x) => x.id === e) ?? exams[0] ?? null;
   const stats = focus ? examStats(results.filter((r) => r.exam_id === focus.id)) : null;
@@ -196,6 +196,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
                           {cands.length > 1 && <span className="text-xs font-bold text-amber-700">동명이인 {cands.length}명 · 직접 골라 주세요</span>}
                           {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름의 수강생·비수강생이 없어요. 비수강생이면 <b>vellatoeic.vercel.app/special?guest=1</b>에서 카카오·구글로 가입하면 여기 후보로 나와요.</span>}
                           <input name={`typed:${x.result_id}`} inputMode="numeric" maxLength={6} placeholder="개인번호 직접" className="input !w-36 !py-1.5 text-sm" />
+                          <button formAction={markExamGuests} name="guest" value={x.result_id} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-sky-soft">비수강생으로 정리</button>
                         </div>
                       </div>
                       <button formAction={removeExamResults} name="del" value={x.result_id} className="justify-self-start text-xs text-slate-400 underline hover:text-red-500">삭제</button>
@@ -225,7 +226,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">확인 필요</span>
                     ) : (
                       <>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${x.match_status === "manual" ? "bg-sky-soft text-sky-ink" : "bg-emerald-100 text-emerald-700"}`}>{x.match_status === "manual" ? "선생님 연결" : "자동 연결"} · {x.linked_no}{s && s.name !== x.name ? ` (${s.name})` : ""}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${x.match_status === "manual" ? "bg-sky-soft text-sky-ink" : "bg-emerald-100 text-emerald-700"}`}>{!x.linked_no ? "비수강생 · 가입 전" : x.match_status === "manual" ? `선생님 연결 · ${x.linked_no}` : `자동 연결 · ${x.linked_no}`}{s && s.name !== x.name ? ` (${s.name})` : ""}</span>
                         <button name="unlink" value={x.result_id} className="text-xs text-slate-400 underline hover:text-amber-600">연결 풀기</button>
                       </>
                     )}

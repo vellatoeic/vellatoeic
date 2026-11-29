@@ -1,4 +1,5 @@
 import Icon from "@/components/Icon";
+import { lectureDay } from "@/lib/access";
 import { COURSES, PARTS, LECTURE_COURSES, TIME_SLOTS, cohortLabel, type Part } from "@/lib/config";
 import { listLectures, currentCohort, isPreview } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
@@ -132,6 +133,7 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
                               <label><span className="text-xs text-slate-500">유튜브 링크</span><input name="url" defaultValue={`https://youtu.be/${l.youtube_id}`} required className="input !py-2" /></label>
                               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 <label><span className="text-xs text-slate-500">기수</span><input type="month" name="cohort" defaultValue={l.cohort} required className="input !py-2" /></label>
+                                <label><span className="text-xs text-slate-500">수업 날짜</span><input type="date" name="class_day" defaultValue={lectureDay(l)} className="input !py-2" /></label>
                                 <label><span className="text-xs text-slate-500">반</span>
                                   <select name="course" defaultValue={l.course} className="input !py-2">
                                     {LECTURE_COURSES.map((co) => <option key={co} value={co}>{COURSES[co].label}</option>)}

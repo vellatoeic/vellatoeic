@@ -509,10 +509,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       </details>
 
       {/* ── 최근 신청: 수강·YBM 인강 주문을 한 목록에 최신순으로 (특강은 [특강 관리]에서) ── */}
-      <details id="recent" className="card !p-4" open={alerts.fresh.length > 0}>
+      <details id="recent" className="group/recent card scroll-mt-24 !p-4">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink">
           <Icon name="new" size={22} className="mr-1" />최근 신청 <span className="text-sm text-slate-500">· {cohortLabel(now)}부터 · 수강·인강 주문 최신순 (특강은 [특강 관리]에서)</span>
-          {alerts.fresh.length > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 text-sm text-white">{alerts.fresh.length}</span>}
+          {alerts.fresh.length > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 text-sm text-white">새 신청 {alerts.fresh.length}</span>}
+          <span className="float-right rounded-full bg-sky-soft px-3 py-1 font-body text-xs font-bold text-sky-ink"><span className="group-open/recent:hidden">펼치기</span><span className="hidden group-open/recent:inline">접기</span></span>
         </summary>
         <ul className="mt-2 divide-y divide-sky-soft text-sm">
           {alerts.recent.slice(0, ra ? 300 : 30).map((x) => (

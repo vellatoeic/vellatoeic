@@ -39,9 +39,10 @@ const S = {
 
 // ── 강의(라이브 링크·녹화 강의) ──
 const L = {
-  시작RC_오전: lecture("시작RC_오전", { course: "start", part: "rc", slot: "am" }),
-  시작RC_저녁: lecture("시작RC_저녁", { course: "start", part: "rc", slot: "pm" }),
-  시작LC_오전: lecture("시작LC_오전", { course: "start", part: "lc", slot: "am" }),
+  // 수업 날짜: RC는 10/7(월수반 회차), LC는 10/8(화목반 회차)
+  시작RC_오전: lecture("시작RC_오전", { course: "start", part: "rc", slot: "am", class_day: "2026-10-07" }),
+  시작RC_저녁: lecture("시작RC_저녁", { course: "start", part: "rc", slot: "pm", class_day: "2026-10-07" }),
+  시작LC_오전: lecture("시작LC_오전", { course: "start", part: "lc", slot: "am", class_day: "2026-10-08" }),
   문풀RC_저녁: lecture("문풀RC_저녁", { course: "solve", part: "rc", slot: "pm" }),
   문풀LC_오전: lecture("문풀LC_오전", { course: "solve", part: "lc", slot: "am" }),
   지난기수_시작RC: lecture("지난기수_시작RC", { cohort: OLD, course: "start", part: "rc", slot: "am" }),
@@ -57,11 +58,22 @@ const canSee: Record<keyof typeof S, (keyof typeof L)[]> = {
   문풀종합_저녁_발송완료: ["문풀RC_저녁", "문풀LC_오전"],
   문풀RC단과_오전: ["문풀RC_저녁"],
   속성반_오전: ["시작RC_오전", "시작RC_저녁", "시작LC_오전", "문풀RC_저녁", "문풀LC_오전"],
-  시작격일월수_저녁: ["시작RC_오전", "시작RC_저녁", "시작LC_오전"],
+  // 격일반은 자기 회차(자기 반 수업일)의 강의만: 10/8(화목반 회차) LC는 못 봐요
+  시작격일월수_저녁: ["시작RC_오전", "시작RC_저녁"],
   입금대기: [],
   환불: [],
   지난기수_시작종합: ["지난기수_시작RC"],
 };
+
+// 반 수업일 (격일반 회차 판단): 월수반 학생의 수업일
+const DAYS = new Map([[S.시작격일월수_저녁.id, ["2026-10-07", "2026-10-12", "2026-10-14"]]]);
+
+test("격일반: 수업일을 모르면 아무 강의도 안 열려요 (모르면 막는 쪽)", () => {
+  assert.equal(covers(S.시작격일월수_저녁, L.시작RC_오전), false);
+  assert.equal(covers(S.시작격일월수_저녁, L.시작RC_오전, DAYS), true);
+  assert.equal(covers(S.시작격일월수_저녁, L.시작LC_오전, DAYS), false); // 화목반 회차
+  assert.equal(covers(S.시작종합_오전, L.시작LC_오전), true); // 주 4일반은 날짜와 상관없이
+});
 
 test("테스트는 실제 DB가 아닌 임시 저장소에서 실행돼요", () => {
   assert.equal(isPreview, true);
@@ -71,14 +83,14 @@ for (const [sName, s] of Object.entries(S) as [keyof typeof S, Application][]) {
   test(`녹화 강의·강의 주소 직접 입력: ${sName}`, () => {
     for (const [lName, l] of Object.entries(L) as [keyof typeof L, Lecture][]) {
       const expected = canSee[sName].includes(lName);
-      assert.equal(covers(s, l), expected, `${sName} → ${lName} 목록`);
-      assert.equal(canOpenLecture([s], l), expected, `${sName} → /class/${lName} 직접 입력`);
+      assert.equal(covers(s, l, DAYS), expected, `${sName} → ${lName} 목록`);
+      assert.equal(canOpenLecture([s], l, DAYS), expected, `${sName} → /class/${lName} 직접 입력`);
     }
   });
 
   test(`라이브 링크: ${sName}`, () => {
     for (const slot of ["am", "pm"] as const) {
-      const link = liveLinkFor(s, lectures, slot);
+      const link = liveLinkFor(s, lectures, slot, DAYS);
       const allowed = canSee[sName].map((k) => L[k]).filter((l) => !l.slot || l.slot === slot);
       if (allowed.length === 0) assert.equal(link, null, `${sName} ${slot} 라이브 없음`);
       else {

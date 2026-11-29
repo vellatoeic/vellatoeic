@@ -104,7 +104,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
   // 라이브 링크는 개강일 오전 9시부터 (그 전엔 '곧 시작'만)
   const openAt = await safe("dash.openAt", () => cohortOpenAt(cohort), null);
   const live = state.open
-    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures, state.slot) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
+    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures, state.slot, { [app.id]: days }) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
     : { open: false as const, next: state.next };
 
   const myAttendance = stamps.attendance.filter((s) => s.app_id === app.id && days.includes(s.day));

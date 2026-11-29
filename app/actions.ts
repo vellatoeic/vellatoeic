@@ -579,9 +579,11 @@ export async function uploadLecture(_: FormState, fd: FormData): Promise<FormSta
   if (slots.length === 0) return { error: "오전반/저녁반을 선택해 주세요." };
   if (!title) return { error: "강의 제목을 입력해 주세요." };
   if (!yt) return { error: "유튜브 링크를 확인해 주세요." };
+  // 수업 날짜 (비우면 오늘): 격일반 회차와 스티커판 '그날 강의'가 이 날짜를 봐요
+  const classDay = /^\d{4}-\d{2}-\d{2}$/.test(clean(fd.get("class_day"))) ? clean(fd.get("class_day")) : todayKST();
   let count = 0;
   for (const course of courses) for (const part of parts) for (const slot of slots) {
-    await addLecture({ cohort, course, part, slot, title, youtube_id: yt });
+    await addLecture({ cohort, course, part, slot, title, youtube_id: yt, class_day: classDay });
     count++;
   }
   revalidatePath("/class");
@@ -609,7 +611,7 @@ export async function uploadBoardLectures(_: FormState, fd: FormData): Promise<F
     const no = sessionNo(row.courses.includes("start") ? startDays : solveDays, date);
     const t = title || defaultTitle(row, date, no);
     for (const target of targetsOf(row)) {
-      await addLecture({ cohort, ...target, title: t, youtube_id: youtubeId(url)! });
+      await addLecture({ cohort, ...target, title: t, youtube_id: youtubeId(url)!, class_day: date });
       count++;
     }
   }
@@ -628,7 +630,8 @@ export async function editLecture(fd: FormData) {
   const title = clean(fd.get("title"));
   const yt = youtubeId(clean(fd.get("url")));
   if (!validCohort(cohort) || !LECTURE_COURSES.includes(course) || !Object.hasOwn(PARTS, part) || !isTimeSlot(slot) || !title || !yt) return;
-  await updateLecture(clean(fd.get("id")), { cohort, course, part, slot, title, youtube_id: yt });
+  const day = clean(fd.get("class_day"));
+  await updateLecture(clean(fd.get("id")), { cohort, course, part, slot, title, youtube_id: yt, ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { class_day: day } : {}) });
   revalidatePath("/admin/lectures");
   revalidatePath("/class");
 }
@@ -1762,6 +1765,15 @@ export async function linkExamResults(fd: FormData) {
   for (const [id, no] of pairs) if (real.has(no)) await updateExamResult(id, { linked_no: no, match_status: "manual", match_note: "선생님 연결" });
   revalidatePath("/admin/scores");
   revalidatePath("/class/scores");
+}
+// 가입하지 않은 비수강생의 답안: '확인 필요'에서 빼고 '비수강생 · 가입 전'으로 둬요 (연결된 학생 없음).
+// 나중에 그 사람이 카카오·구글로 가입하면 [받은 성적]에서 [연결 풀기] → 확인 필요 후보에서 골라 연결해요.
+export async function markExamGuests(fd: FormData) {
+  if (!(await isAdmin())) return;
+  for (const id of fd.getAll("guest").map(clean).filter(Boolean)) {
+    await updateExamResult(id, { linked_no: null, match_status: "manual", match_note: "비수강생 · 가입 전" });
+  }
+  revalidatePath("/admin/scores");
 }
 export async function unlinkExamResult(fd: FormData) {
   if (!(await isAdmin())) return;

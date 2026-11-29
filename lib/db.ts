@@ -77,6 +77,7 @@ export type Lecture = {
   title: string;
   youtube_id: string;
   created_at: string;
+  class_day?: string | null; // 수업 날짜 (SQL 53). 비어 있으면 올린 날(한국 날짜)로 봐요 → lib/access.ts lectureDay
 };
 
 export type TestResult = {

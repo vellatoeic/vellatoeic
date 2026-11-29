@@ -17,7 +17,7 @@ import { listAudios, listLectures, listMissions, listStamps, getSetting, getSpec
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { activeStudentApps } from "@/lib/student";
-import { canWatch, covers, liveLinkFor } from "@/lib/access";
+import { canWatch, covers, liveLinkFor, lectureDay } from "@/lib/access";
 import type { TimeSlot } from "@/lib/config";
 import { studentLogout } from "@/app/actions";
 import AudioBanner from "@/components/audio/AudioBanner";
@@ -124,6 +124,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       holidays,
     }] as const;
   })));
+  // 신청마다 반 수업일 (격일반은 자기 회차 강의만 보여요 → lib/access.ts covers)
+  const classDays = new Map(paid.map((a) => [a.id, schedulesByClass.get(`${a.cohort}:${scheduleClassFor(a.course, a.track)}`)?.days ?? []] as const));
 
   // 문풀반·속성반 데일리 테스트 (이번 달 납부 완료 신청)
   const testApp = paid.find((a) => a.cohort === cohort && takesTests(a));
@@ -194,7 +196,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </div>
       );
     }
-    const link = liveLinkFor(liveApp, lectures, state.slot);
+    const link = liveLinkFor(liveApp, lectures, state.slot, classDays);
     return link ? (
       <a href={`https://youtu.be/${link.youtube_id}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-[#ff7a7f] to-[#e5484d] px-5 py-4 text-white shadow-[0_6px_0_#b8383c,0_12px_30px_rgba(229,72,77,0.3)] active:translate-y-1 active:shadow-[0_3px_0_#b8383c]">
         <Icon name="livedot" size={34} className="vt-pulse" />
@@ -401,7 +403,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {paid.map((a) => {
         // 강의 목록은 고른 시간대(☀️/🌙) 강의만 보여요. 구분 없는 예전 강의는 둘 다에 보여요.
         // 열람 기간이 지난 신청은 강의 목록을 보여주지 않아요 (스티커판 등 기록은 보기만)
-        const mine = viewable(a) ? lectures.filter((l) => covers(a, l) && (!l.slot || l.slot === tab)) : [];
+        const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (!l.slot || l.slot === tab)) : [];
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
         return (
@@ -457,6 +459,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 cafeUrl={cafeUrl}
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions)) === 4}
+                lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
               />;
             })()}
             </div>

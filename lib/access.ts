@@ -1,5 +1,5 @@
 import "server-only";
-import { TRACK_PARTS, type TimeSlot } from "./config";
+import { TRACK_PARTS, isAlt, type TimeSlot } from "./config";
 import type { Application, LcAudio, Lecture } from "./db";
 
 // ── 열람 권한은 모두 여기서 판단해요 (자동 테스트: tests/access.test.ts) ──
@@ -12,21 +12,33 @@ export const isActive = (a: Application) => a.status !== "refunded" && a.status 
 // 납부가 확인된 신청만 강의실 이용 가능 (입금 대기·환불 X)
 export const canWatch = (a: Application) => a.status === "paid" || a.status === "shipped";
 
+// 강의의 수업 날짜: 저장된 날짜, 없으면 올린 날(한국 날짜)
+export const lectureDay = (l: Pick<Lecture, "class_day" | "created_at">) =>
+  l.class_day ?? new Date(Date.parse(l.created_at) + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
+// 반별 수업일: 신청 id → 그 학생 반의 수업일 목록 (격일반 회차 판단용). 화면·주소 검사에서 넘겨요.
+export type ClassDays = Map<string, string[]> | Record<string, string[]>;
+const daysOf = (days: ClassDays | undefined, id: string) => (days instanceof Map ? days.get(id) : days?.[id]);
+
 // 이 신청으로 볼 수 있는 강의인지: 같은 기수 + 같은 반(속성반은 시작·문풀 모두) + 수강 과목(RC/LC)
-export function covers(a: Application, l: Lecture) {
+// + 격일반(월수반·화목반)은 자기 회차만: 강의의 수업 날짜가 그 학생 반 수업일이어야 해요 (2026-11-29 Vella: 돈을 내고 신청한 그 반 수업만).
+//   격일반인데 수업일을 못 받으면(days 없음) 막아요 — 모르면 안 보여주는 쪽이 규칙에 맞아요.
+export function covers(a: Application, l: Lecture, days?: ClassDays) {
   const courseAccess = a.course === l.course || (a.course === "intensive" && (l.course === "start" || l.course === "solve"));
-  return canWatch(a) && a.cohort === l.cohort && courseAccess && TRACK_PARTS[a.track].includes(l.part);
+  if (!(canWatch(a) && a.cohort === l.cohort && courseAccess && TRACK_PARTS[a.track].includes(l.part))) return false;
+  if (!isAlt(a.track)) return true;
+  return !!daysOf(days, a.id)?.includes(lectureDay(l));
 }
 
 // 강의 주소(/class/강의id)로 바로 들어와도 이 판단으로 막아요.
-export function canOpenLecture(apps: Application[], lecture: Lecture | null) {
-  return !!lecture && apps.some((a) => covers(a, lecture));
+export function canOpenLecture(apps: Application[], lecture: Lecture | null, days?: ClassDays) {
+  return !!lecture && apps.some((a) => covers(a, lecture, days));
 }
 
 // 라이브 입장 버튼이 연결할 링크: 이 신청이 볼 수 있는 강의 중 고른 시간대(또는 구분 없는) 가장 최근 것
-export function liveLinkFor(a: Application, lectures: Lecture[], slot: TimeSlot) {
+export function liveLinkFor(a: Application, lectures: Lecture[], slot: TimeSlot, days?: ClassDays) {
   return lectures
-    .filter((l) => covers(a, l) && (!l.slot || l.slot === slot))
+    .filter((l) => covers(a, l, days) && (!l.slot || l.slot === slot))
     .sort((x, y) => y.created_at.localeCompare(x.created_at))[0] ?? null;
 }
 
