@@ -121,7 +121,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
           <p className="text-center text-sm text-slate-500">벨라토익 수강생이에요 → <Link href="/special?student=1" className="font-bold text-sky-deep underline">수강생 특강 신청</Link></p>
         </>
       ) : upcoming.length === 0
-        ? <p className="card text-center text-slate-500">{loggedIn ? `${[...myMonths].sort().map((m) => `${Number(m.slice(5, 7))}월`).join("·")} 특강이 열리면 여기에 보여요.` : "지금 신청할 수 있는 특강이 없어요."}</p>
+        ? <p className="card text-center text-slate-500">{loggedIn ? `${[...myMonths].sort().map((m) => `${Number(m.slice(5, 7))}월`).join("·")} 특강이 열리면 여기에 보여요.` : "로그인 후 이용해 주세요. 로그인하면 내 수업 달의 특강이 보여요."}</p>
         : socialOnly && !loggedIn
           ? (
             <div className="card space-y-3 text-center">

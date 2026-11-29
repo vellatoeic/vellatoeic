@@ -31,7 +31,7 @@ function Box({ title, children, icon = "cloud" }: { title: string; children: Rea
 export default async function Check() {
   const { loggedIn, apps } = await activeStudentApps();
   if (loggedIn && apps.length === 0) {
-    return <Box title="수강 정보가 없어요"><p className="text-slate-600">Vella쌤에게 문의해 주세요.</p></Box>;
+    return <LoginCard next="/check" note="로그인 후 이용해 주세요. 출석은 로그인한 수강생만 할 수 있어요." />; // 예전 로그인 기록만 남아 있을 때도 다시 로그인하게
   }
   if (apps.length === 0) {
     return <LoginCard next="/check" note="출석하려면 먼저 로그인해 주세요. (처음 한 번만)" />;

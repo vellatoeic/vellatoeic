@@ -66,9 +66,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     return (
       <div className="pt-12">
         <div className="card mx-auto max-w-sm space-y-3 text-center">
-          <p className="font-jua text-2xl text-sky-ink">수강 정보가 없어요</p>
-          <p className="text-slate-600">Vella쌤에게 문의해 주세요.</p>
-          <form action={studentLogout}><button className="btn-ghost w-full">처음으로</button></form>
+          <p className="font-jua text-2xl text-sky-ink">로그인 후 이용해 주세요</p>
+          <p className="text-slate-600">수강 신청을 마친 계정으로 다시 로그인해 주세요.</p>
+          <form action={studentLogout}><button className="btn w-full">다시 로그인하기</button></form>
         </div>
       </div>
     );

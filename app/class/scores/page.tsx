@@ -25,7 +25,7 @@ export default async function ScoresPage() {
   const prospect = accountId ? await safe("scores.prospect", () => getProspectByAccount(accountId), null) : null;
   const guest = apps.length === 0 && !!prospect;
   if (!loggedIn && !guest) return <LoginCard next="/class/scores" />;
-  if (apps.length === 0 && !guest) return <div className="pt-12"><p className="card text-center text-slate-500">수강 정보가 없어요. Vella쌤에게 문의해 주세요.</p></div>;
+  if (apps.length === 0 && !guest) return <LoginCard next="/class/scores" note="로그인 후 이용해 주세요." />;
   const viewOnly = await isViewOnly();
   const no = guest ? prospect!.student_no : viewOnly ? numberForGroup(apps) : await safe("scores.studentNo", () => ensureStudentNo(apps), numberForGroup(apps));
   if (guest && no) after(() => safe("scores.seen", async () => recordSeen(no, (await getStudentProfiles([no]))[0]?.last_seen_at), undefined));
