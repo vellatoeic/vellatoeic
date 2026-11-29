@@ -1,4 +1,6 @@
-import { listFaq, publicFaq } from "@/lib/db";
+import { faqForViewer, listFaq } from "@/lib/db";
+import { activeStudentApps } from "@/lib/student";
+import { safe } from "@/lib/safe";
 import { pageMeta } from "@/lib/seo";
 import FaqList from "@/components/FaqList";
 import FaqSearch from "@/components/FaqSearch";
@@ -9,7 +11,9 @@ export const metadata = pageMeta("자주 묻는 질문 | 부산 서면 토익 �
 export default async function FaqPage() {
   let items: Awaited<ReturnType<typeof listFaq>>;
   try {
-    items = publicFaq(await listFaq());
+    // 질문은 모두 보여주고, 수강생 전용 답은 로그인한 수강생에게만 열어요
+    const student = (await safe("faq.student", () => activeStudentApps(), { loggedIn: false, apps: [] })).apps.length > 0;
+    items = faqForViewer(await listFaq(), student);
   } catch (e) {
     // 원인을 바로 알 수 있게 오류 내용을 작게 보여줘요.
     const detail = e instanceof Error ? e.message : typeof e === "object" && e ? JSON.stringify(e) : String(e);

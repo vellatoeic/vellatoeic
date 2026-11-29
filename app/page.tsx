@@ -7,7 +7,7 @@ import Reveal from "@/components/home/Reveal";
 import ClassFinder from "@/components/home/ClassFinder";
 import Reviews from "@/components/home/Reviews";
 import Courses from "@/components/home/Courses";
-import { getSetting, listFaq, listSpecialLectures, publicFaq } from "@/lib/db";
+import { faqForViewer, getSetting, listFaq, listSpecialLectures } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import { publicSpecials } from "@/lib/specialPlan";
 import { jsonLdHtml } from "@/lib/seo";
@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
   const [specials, courseMonth, faq, kakaoSetting] = await Promise.all([
     safe("home.specials", () => listSpecialLectures(), []),
     safe("home.courseMonth", () => homeCourseMonth(), null),
-    safe("home.faq", async () => publicFaq(await listFaq()), []),
+    safe("home.faq", async () => faqForViewer(await listFaq(), false), []), // 첫 화면은 소개 화면이라 수강생 전용 답은 항상 잠가요
     safe("home.kakao", () => getSetting("kakao_channel_url"), ""),
   ]);
   const thisMonth = publicSpecials(specials).filter((event) => event.event_date.startsWith(month)); // 공개 전 초안 제외
@@ -296,7 +296,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       {/* ── 자주 묻는 질문 (관리 [FAQ]와 같은 내용) ── */}
       <section className="sec faq-sec" id="faq">
         <div className="wrap narrow">
-          <SecHead eyebrow="FAQ" title="자주 묻는 질문" sub="교재 선택 · 교재비 · 입금 확인 · 교재 수령 · 라이브" />
+          <SecHead eyebrow="FAQ" title="자주 묻는 질문" sub="교재 · 교재비 · 교재 수령 · 라이브 · 수강생 전용 안내" />
           <FaqList items={faq} />
         </div>
       </section>

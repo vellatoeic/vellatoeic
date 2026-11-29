@@ -20,10 +20,10 @@ export default function FaqList({ items }: { items: FaqItem[] }) {
               <details key={f.id} className="group rounded-2xl border border-sky-deep/10 bg-white shadow-[0_4px_14px_rgba(18,64,92,0.06)]">
                 <summary className="flex cursor-pointer list-none items-start gap-2 px-4 py-3.5">
                   <span className="font-jua text-sky-deep">Q.</span>
-                  <span className="flex-1 text-[15px] font-bold text-slate-800"><IconText text={f.question} /></span>
+                  <span className="flex-1 text-[15px] font-bold text-slate-800"><IconText text={f.question} />{f.locked && <span className="ml-2 inline-block rounded-full bg-sky-soft px-2 py-0.5 align-middle text-[11px] font-bold text-sky-deep">수강생 전용</span>}</span>
                   <span className="text-sky-main transition group-open:rotate-90">›</span>
                 </summary>
-                <p className="whitespace-pre-line border-t border-sky-soft px-4 py-3 text-[15px] leading-relaxed text-slate-700"><IconText text={f.answer} /></p>
+                <p className={`whitespace-pre-line border-t border-sky-soft px-4 py-3 text-[15px] leading-relaxed ${f.locked ? "font-bold text-sky-deep" : "text-slate-700"}`}><IconText text={f.answer} /></p>
               </details>
             ))}
           </div>

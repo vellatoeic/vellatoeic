@@ -119,12 +119,18 @@ export type FaqItem = {
   published: boolean;
   sort_order: number;
   created_at: string;
+  locked?: boolean; // 화면용: 수강생 전용 답을 잠근 상태 (DB 칸 아님)
   audience?: FaqAudience; // public = 첫 화면·/faq에 누구나 · student = 로그인한 수강생에게 강의실 안에서만 (SQL 51)
 };
 export type FaqAudience = "public" | "student";
 // 공개 화면에는 수업·운영 노하우가 드러나지 않게 '공개' 질문만 보여요
 export const publicFaq = (items: FaqItem[]) => items.filter((f) => f.audience !== "student");
 export const studentFaq = (items: FaqItem[]) => items.filter((f) => f.audience === "student");
+// 공개 화면(첫 화면·/faq): 질문은 모두 보여주되, 수강생 전용 질문의 답은 서버에서 잠금 문구로 바꿔서 보내요(답 내용이 브라우저로 나가지 않아요).
+// 수강생(unlocked)에게는 답을 그대로 보여줘요. (2026-11-29 Vella)
+export const FAQ_LOCKED_ANSWER = "수강 신청 후 확인할 수 있어요 :)\n수강생은 로그인하면 답이 보여요.";
+export const faqForViewer = (items: FaqItem[], unlocked: boolean): FaqItem[] =>
+  items.map((f) => (f.audience === "student" && !unlocked ? { ...f, answer: FAQ_LOCKED_ANSWER, locked: true } : f));
 
 export type StudentQuestion = {
   id: string;
