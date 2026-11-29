@@ -5,8 +5,9 @@ import { adminAlerts } from "@/lib/adminAlerts";
 import { expireUnpaid, purgeTimedOut } from "@/lib/cancellations";
 import { safe } from "@/lib/safe";
 import { countExamReview, purgeReceipts } from "@/lib/db";
+import { ADMIN_GROUPS, groupOf, type AdminKey } from "@/lib/adminMenu";
 
-export default async function AdminTabs({ active }: { active: "apps" | "roster" | "students" | "stamps" | "lectures" | "schedule" | "special" | "delivery" | "audio" | "faq" | "tests" | "notices" | "scores" }) {
+export default async function AdminTabs({ active }: { active: AdminKey }) {
   // 관리 화면을 열 때마다: 30분 지난 입금 대기 자동 취소 + 자동 취소 7일 지난 것 삭제
   await safe("expireUnpaid", () => expireUnpaid(Date.now()), null);
   await safe("purgeTimedOut", () => purgeTimedOut(), undefined);
@@ -21,24 +22,20 @@ export default async function AdminTabs({ active }: { active: "apps" | "roster" 
   );
   const appsTodo = fresh.length + waiting + checks + receipts;
   const chip = "rounded-full px-3 py-1.5 text-sm font-bold";
+  // 메뉴별 할 일 숫자 (빨간 숫자) · 지금 화면이 속한 묶음
+  const todo: Partial<Record<AdminKey, number>> = { apps: appsTodo, delivery: delivery + desk, scores: examReview, special: refunds };
+  const group = groupOf(active);
   return (
     <div className="space-y-3 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-jua mr-2 text-3xl text-sky-ink">관리</h1>
-          <Link href="/admin" className={tab(active === "apps")}>신청 관리{dot(appsTodo)}</Link>
-          <Link href="/admin/roster" className={tab(active === "roster")}>현장 명단</Link>
-          <Link href="/admin/delivery" className={tab(active === "delivery")}>불라방{dot(delivery + desk)}</Link>
-          <Link href="/admin/students" className={tab(active === "students")}>학생 명단</Link>
-          <Link href="/admin/tests" className={tab(active === "tests")}>오늘의 테스트</Link>
-          <Link href="/admin/stamps" className={tab(active === "stamps")}>출석·숙제</Link>
-          <Link href="/admin/scores" className={tab(active === "scores")}>모의고사{dot(examReview)}</Link>
-          <Link href="/admin/schedule" className={tab(active === "schedule")}>일정표</Link>
-          <Link href="/admin/lectures" className={tab(active === "lectures")}>강의 관리</Link>
-          <Link href="/admin/audio" className={tab(active === "audio")}>LC 음원</Link>
-          <Link href="/admin/notices" className={tab(active === "notices")}>공지</Link>
-          <Link href="/admin/faq" className={tab(active === "faq")}>FAQ</Link>
-          <Link href="/admin/special" className={tab(active === "special")}>특강 관리{dot(refunds)}</Link>
+          {/* 윗줄: 하는 일 묶음 4개 (묶음 안 할 일 숫자를 합쳐서 보여줘요) */}
+          {ADMIN_GROUPS.map((g) => (
+            <Link key={g.id} href={g.items[0].href} title={g.hint} className={tab(g.id === group.id)}>
+              {g.title}{dot(g.items.reduce((n, i) => n + (todo[i.key] ?? 0), 0))}
+            </Link>
+          ))}
         </div>
         <div className="flex items-center gap-3">
           <form action="/admin/students" className="flex items-center gap-1.5">
@@ -50,6 +47,15 @@ export default async function AdminTabs({ active }: { active: "apps" | "roster" 
           </form>
         </div>
       </div>
+
+      <nav aria-label={`${group.title} 메뉴`} className="flex flex-wrap items-center gap-2 rounded-3xl bg-white/70 p-2 ring-1 ring-sky-main/40">
+        <span className="px-2 text-xs font-bold text-slate-400">{group.hint}</span>
+        {group.items.map((i) => (
+          <Link key={i.key} href={i.href} aria-current={active === i.key ? "page" : undefined} className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold ${active === i.key ? "bg-sky-soft text-sky-ink ring-2 ring-sky-deep" : "text-slate-600 hover:bg-sky-soft"}`}>
+            <Icon name={i.icon} size={18} />{i.label}{dot(todo[i.key] ?? 0)}
+          </Link>
+        ))}
+      </nav>
 
       {appsTodo + delivery + desk > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-3xl border-2 border-red-200 bg-white p-3 shadow-sm">
