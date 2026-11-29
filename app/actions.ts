@@ -49,7 +49,7 @@ import { LINK_LATER_COOKIE } from "@/lib/profileServer";
 import { cookies } from "next/headers";
 import { ensureStudentNo, namesByStudentNo } from "@/lib/studentNumbers";
 import { recordLogin } from "@/lib/loginActivity";
-import { BOARD_ROWS, dateLabel, defaultTitle, sessionNo, targetsOf } from "@/lib/lectureBoard";
+import { BOARD_ROWS, dateLabel, defaultTitle, sessionNo, targetsOf, autoClassDay } from "@/lib/lectureBoard";
 import { scheduleDays } from "@/lib/classCalendar";
 import { receiptVerdict } from "@/lib/receipt/verdict";
 import { OCR_CAP_KEY, OCR_SWITCH_KEY } from "@/lib/receipt/usage";
@@ -579,11 +579,12 @@ export async function uploadLecture(_: FormState, fd: FormData): Promise<FormSta
   if (slots.length === 0) return { error: "오전반/저녁반을 선택해 주세요." };
   if (!title) return { error: "강의 제목을 입력해 주세요." };
   if (!yt) return { error: "유튜브 링크를 확인해 주세요." };
-  // 수업 날짜 (비우면 오늘): 격일반 회차와 스티커판 '그날 강의'가 이 날짜를 봐요
-  const classDay = /^\d{4}-\d{2}-\d{2}$/.test(clean(fd.get("class_day"))) ? clean(fd.get("class_day")) : todayKST();
+  // 수업 날짜(DAY)는 일정표로 자동: 올린 날이 수업일이면 그날, 아니면 가장 최근 수업일
+  const today = todayKST();
+  const dayOf = new Map(await Promise.all(courses.map(async (c) => [c, autoClassDay(await safe("upload.days", () => scheduleDays(cohort, `${c}-all` as ScheduleClass), [] as string[]), today)] as const)));
   let count = 0;
   for (const course of courses) for (const part of parts) for (const slot of slots) {
-    await addLecture({ cohort, course, part, slot, title, youtube_id: yt, class_day: classDay });
+    await addLecture({ cohort, course, part, slot, title, youtube_id: yt, class_day: dayOf.get(course) ?? today });
     count++;
   }
   revalidatePath("/class");

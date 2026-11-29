@@ -111,7 +111,12 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
   const untilOf = new Map(await Promise.all([...new Set(events.map((e) => e.event_date.slice(0, 7)))].map(async (c) => [c, await cohortUntil(c)] as const)));
   const isPast = (e: SpecialLecture) => (untilOf.get(e.event_date.slice(0, 7)) ?? e.event_date) < today;
   const pastCount = events.filter(isPast).length;
-  const rows = await Promise.all(events.filter((e) => old || !isPast(e)).map(async (event) => ({
+  const byNewest = [...events].sort((a, b) => {
+    const pa = a.event_date < today, pb = b.event_date < today;
+    if (pa !== pb) return pa ? 1 : -1;
+    return pa ? b.event_date.localeCompare(a.event_date) : a.event_date.localeCompare(b.event_date);
+  });
+  const rows = await Promise.all(byNewest.filter((e) => old || !isPast(e)).map(async (event) => ({
     event,
     registrations: await listSpecialRegistrations(event.id),
     materials: await listSpecialMaterials(event.id),

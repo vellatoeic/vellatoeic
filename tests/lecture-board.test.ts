@@ -67,3 +67,12 @@ test("지금 수업 칸: 시작 10분 전부터 끝날 때까지", () => {
   assert.equal(liveRowId("21:20"), "pm-start-rc");
   assert.equal(liveRowId("21:30"), null);
 });
+
+test("수업 날짜(DAY) 자동: 수업일에 올리면 그날, 다음 날 올리면 직전 수업일, 개강 전이면 첫 수업일", async () => {
+  const { autoClassDay } = await import("@/lib/lectureBoard");
+  const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"];
+  assert.equal(autoClassDay(days, "2026-12-03"), "2026-12-03");
+  assert.equal(autoClassDay(days, "2026-12-05"), "2026-12-04"); // 토요일에 올려도 금요일(DAY 4) 수업으로
+  assert.equal(autoClassDay(days, "2026-11-30"), "2026-12-01");
+  assert.equal(autoClassDay([], "2026-12-03"), "2026-12-03");
+});

@@ -126,6 +126,11 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   })));
   // 신청마다 반 수업일 (격일반은 자기 회차 강의만 보여요 → lib/access.ts covers)
   const classDays = new Map(paid.map((a) => [a.id, schedulesByClass.get(`${a.cohort}:${scheduleClassFor(a.course, a.track)}`)?.days ?? []] as const));
+  // DAY 번호: 그 반 주 4일(종합) 수업일 순서. 격일반은 자기 회차(월수반 DAY 1·3·5…, 화목반 DAY 2·4·6…)만 스티커판에 열려요.
+  const dayNoByApp = new Map(await Promise.all(paid.map(async (a) => {
+    const all = await safe("class.allDays", () => classDaysOf({ cohort: a.cohort, course: a.course, track: "all" }), [] as string[]);
+    return [a.id, Object.fromEntries([...all].sort().map((d, i) => [d, i + 1]))] as const;
+  })));
 
   // 문풀반·속성반 데일리 테스트 (이번 달 납부 완료 신청)
   const testApp = paid.find((a) => a.cohort === cohort && takesTests(a));
@@ -459,6 +464,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 cafeUrl={cafeUrl}
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions)) === 4}
+                dayNos={dayNoByApp.get(a.id) ?? {}}
                 lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
               />;
             })()}
@@ -470,32 +476,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 {!hasNextOf(a) && <a href={`/guide/${a.kind}`} className="btn mt-2 inline-block !py-2 !text-sm">{Number(shiftMonth(a.cohort, 1).slice(5, 7))}월 수강 신청하기</a>}
               </div>
             )}
-            {mine.length > 0 && <h3 className="font-jua mt-6 border-t border-sky-main/50 pt-5 flex items-center gap-2 text-2xl text-sky-ink"><Icon name="replay" size={30} />지난 강의</h3>}
-            {TRACK_PARTS[a.track].map((part) => {
-              const list = mine.filter((l) => l.part === part);
-              if (list.length === 0) return null;
-              return (
-                <div key={part} className="mt-3">
-                  <p className="font-jua mb-2 text-lg text-sky-deep">{PARTS[part]}</p>
-                  <ol className="space-y-2">
-                    {list.map((l, i) => (
-                      <li key={l.id}>
-                        <Link
-                          href={`/class/${l.id}`}
-                          className="flex items-center gap-3 rounded-2xl bg-sky-soft px-4 py-3 transition hover:bg-sky-main/40"
-                        >
-                          <span className="font-jua flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-white px-2 text-sm text-sky-deep">
-                            {l.slot ? TIME_SLOTS[l.slot] : i + 1}
-                          </span>
-                          <span className="flex-1 text-slate-800"><IconText text={l.title} /></span>
-                          <Icon name="play" size={26} />
-                        </Link>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              );
-            })}
+            {/* 강의는 스티커판 달력에서 날짜(DAY)를 눌러 봐요. 전체 목록은 두지 않아요 (2026-11-29 Vella: 복잡하지 않게) */}
             </div>
             </div>
           </section>

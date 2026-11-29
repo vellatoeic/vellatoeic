@@ -27,6 +27,7 @@ export default function StickerBoard({
   welcome,
   readOnly = false,
   lectures = [],
+  dayNos = {},
 }: {
   appId: string;
   name: string;
@@ -43,6 +44,7 @@ export default function StickerBoard({
   readOnly?: boolean; // 관리자 화면: 학생 스티커판을 보기만 해요 (숙제 버튼 없음)
   // 이 학생이 볼 수 있는 강의 (권한·열람 기간·격일반 회차까지 서버에서 거른 것). 달력에서 날짜를 누르면 그날 강의가 나와요.
   lectures?: { id: string; day: string; title: string; tag: string }[];
+  dayNos?: Record<string, number>; // 날짜 → DAY 번호 (일정표의 주 4일 수업일 순서)
 }) {
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [newStickers, setNewStickers] = useState<string[]>([]);
@@ -346,7 +348,7 @@ export default function StickerBoard({
         {!readOnly && panelDay && (
           <div className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
             <p className="flex items-center justify-between font-jua text-lg text-[#1f5a80]">
-              <span>{dayLabel(panelDay)} 수업{panelDay === today ? " · 오늘" : ""}</span>
+              <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
               <span className="font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
             </p>
             <p className="mb-2 mt-2 font-jua text-sm text-[#5b88a6]">강의</p>

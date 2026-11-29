@@ -39,6 +39,13 @@ export function sessionNo(days: string[], date: string): number | null {
   return i >= 0 ? i + 1 : null;
 }
 
+// 강의의 수업 날짜(DAY)는 자동이에요 (2026-11-29 Vella: 강의는 올리기만, 날짜는 일정표가 정해요).
+// 올린 날이 수업일이면 그날, 아니면 그 전 가장 최근 수업일(수업 다음 날 올려도 그 수업 DAY로), 개강 전이면 첫 수업일.
+export function autoClassDay(classDays: string[], today: string): string {
+  const days = [...new Set(classDays)].sort();
+  return days.filter((d) => d <= today).at(-1) ?? days[0] ?? today;
+}
+
 // 기본 제목 예: "3회 · 12/3(목) 시작반 RC · 오전반" (회차를 모르면 날짜만)
 export function defaultTitle(row: BoardRow, date: string, no: number | null) {
   return `${no ? `${no}회 · ` : ""}${dateLabel(date)} ${row.label} · ${row.slot === "am" ? "오전반" : "저녁반"}`;

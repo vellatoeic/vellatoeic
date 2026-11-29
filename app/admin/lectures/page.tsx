@@ -8,7 +8,7 @@ import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
 import UploadForm from "./UploadForm";
 import LectureBoard, { type BoardRowView } from "./LectureBoard";
-import { BOARD_ROWS, dateLabel, defaultTitle, liveRowId, rowStatus, sessionNo } from "@/lib/lectureBoard";
+import { BOARD_ROWS, autoClassDay, dateLabel, defaultTitle, liveRowId, rowStatus, sessionNo } from "@/lib/lectureBoard";
 import { scheduleDays } from "@/lib/classCalendar";
 import { safe } from "@/lib/safe";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
@@ -27,13 +27,17 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
   const today = todayKST();
 
   // '오늘 수업 링크' 판: 고른 날짜(기본 오늘)의 수업 기수 · 시간표 6칸
-  const day = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today;
+  // 기본 날짜는 자동: 오늘이 수업일이면 오늘, 아니면 가장 최근 수업일 (수업 다음 날 올려도 그 수업 DAY로 들어가요)
+  const nowDays = [...new Set((await Promise.all((["start-all", "solve-all"] as const).map((k) => safe("lectures.nowDays", () => scheduleDays(now, k), [] as string[])))).flat())];
+  const day = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : autoClassDay(nowDays, today);
   const dayCohort = day === today ? now : await classCohortNow(day);
   const [startDays, solveDays] = await Promise.all([
     safe("lectures.startDays", () => scheduleDays(dayCohort, "start-all"), [] as string[]),
     safe("lectures.solveDays", () => scheduleDays(dayCohort, "solve-all"), [] as string[]),
   ]);
   const classDays = [...new Set([...startDays, ...solveDays])].sort();
+  // 강의 수정 칸의 DAY 목록: 기수마다 일정표 수업일 (시작반 종합 기준)
+  const dayOptions = new Map(await Promise.all([...new Set(all.map((l) => l.cohort))].map(async (c) => [c, await safe("lectures.dayOptions", () => scheduleDays(c, "start-all"), [] as string[])] as const)));
   const prevDay = classDays.filter((x) => x < day).at(-1) ?? null;
   const nextDay = classDays.find((x) => x > day) ?? null;
   const isClassDay = classDays.includes(day);
@@ -133,7 +137,12 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
                               <label><span className="text-xs text-slate-500">유튜브 링크</span><input name="url" defaultValue={`https://youtu.be/${l.youtube_id}`} required className="input !py-2" /></label>
                               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 <label><span className="text-xs text-slate-500">기수</span><input type="month" name="cohort" defaultValue={l.cohort} required className="input !py-2" /></label>
-                                <label><span className="text-xs text-slate-500">수업 날짜</span><input type="date" name="class_day" defaultValue={lectureDay(l)} className="input !py-2" /></label>
+                                <label><span className="text-xs text-slate-500">DAY (일정표 자동 · 틀렸을 때만 바꿔요)</span>
+                                  <select name="class_day" defaultValue={lectureDay(l)} className="input !py-2">
+                                    {!(dayOptions.get(l.cohort) ?? []).includes(lectureDay(l)) && <option value={lectureDay(l)}>{dateLabel(lectureDay(l))} (일정표에 없는 날)</option>}
+                                    {(dayOptions.get(l.cohort) ?? []).map((x, i) => <option key={x} value={x}>DAY {i + 1} · {dateLabel(x)}</option>)}
+                                  </select>
+                                </label>
                                 <label><span className="text-xs text-slate-500">반</span>
                                   <select name="course" defaultValue={l.course} className="input !py-2">
                                     {LECTURE_COURSES.map((co) => <option key={co} value={co}>{COURSES[co].label}</option>)}
