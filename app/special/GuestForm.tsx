@@ -9,7 +9,8 @@ import { registerSpecialLecture, type FormState } from "@/app/actions";
 
 // 비수강생 특강 신청서 (2026-11-28 Vella): 현장만 · 카카오·구글 로그인한 뒤 · 이름·휴대폰 · 개인정보 동의(필수) · '벨라토익 소식 받을게요'(선택)
 // mine = 이미 신청한 특강 (다시 고를 수 없게 '신청 완료')
-type Option = { id: string; title: string; when: string; closed: boolean; full: boolean; left: number; badge: string | null; mine?: boolean };
+// opens = 아직 신청 전 안내 · deposit = 보증금 1만 원이 있는 특강 · mock = 모의고사를 보는 특강(개인번호 안내)
+type Option = { id: string; title: string; when: string; closed: boolean; full: boolean; badge: string | null; mine?: boolean; opens?: string | null; deposit?: boolean; mock?: boolean };
 
 const hyphen = (v: string) => {
   const d = v.replace(/[^0-9]/g, "").slice(0, 11);
@@ -25,7 +26,7 @@ export default function GuestForm({ events, name, phone, optIn }: { events: Opti
     const text = state.ok.replace(/\s*개인번호 \d{6}/, "").replace(/^신청이 확정됐어요\.\s*/, "");
     return (
       <div className="card space-y-3 text-center">
-        <p className="font-jua text-2xl text-emerald-600"><span className="inline-flex items-center gap-2"><Icon name="check" size={30} />{text.startsWith("이미") ? "이미 신청했어요" : "신청이 확정됐어요"}</span></p>
+        <p className="font-jua text-2xl text-emerald-600"><span className="inline-flex items-center gap-2"><Icon name="check" size={30} />{text.startsWith("이미") ? "이미 신청했어요" : text.includes("보증금") ? "보증금 입금 후 확정돼요" : "신청이 확정됐어요"}</span></p>
         <p className="text-slate-700">{text}</p>
         {no && (
           <div className="rounded-2xl bg-sky-soft p-4">
@@ -56,12 +57,12 @@ export default function GuestForm({ events, name, phone, optIn }: { events: Opti
                   <b className="block text-sky-ink"><IconText text={event.title} /></b>
                   <span className="text-sm text-slate-600">{event.when}</span>
                   {event.mine ? <span className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-emerald-600"><Icon name="check" size={16} />신청 완료</span>
-                    : event.closed ? <span className="mt-1 block text-sm font-bold text-slate-500">신청이 마감됐어요</span>
+                    : event.closed ? <span className="mt-1 block text-sm font-bold text-slate-500">{event.opens ?? "신청이 마감됐어요"}</span>
                     : event.full ? <span className="mt-1 block text-sm font-bold text-slate-500">현장 자리가 다 찼어요</span>
                     : (
                       <span className="mt-1 flex flex-wrap gap-1">
                         {event.badge && <span className="rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{event.badge}</span>}
-                        {event.left <= 20 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">남은 자리 {event.left}</span>}
+                        {event.deposit && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">보증금 1만원 · 당일 현장에서 100% 환급</span>}
                       </span>
                     )}
                 </span>

@@ -21,8 +21,9 @@ export const reasonLabel = (id: string) => REASONS.find((r) => r.id === id)?.lab
 export function stepsLeft(p: Pick<Profile, "phone" | "target_score" | "reasons"> | null, needLink: boolean): Step[] {
   const out: Step[] = [];
   if (needLink) out.push("link");
-  if (!p?.phone) out.push("phone");
-  // 목표 점수·공부 이유는 묻지 않아요 (2026-11-29 Vella: 첫 수업 미션 소개에서 받아요). 이미 적은 값과 '내 정보' 화면은 그대로 둬요.
+  // 휴대폰·목표 점수·공부 이유는 여기서 묻지 않아요 (2026-11-29 Vella: 첫 수업 미션 소개에서 받아요).
+  // 이미 적은 값과 '내 정보' 화면의 수정은 그대로 둬요. 휴대폰 번호는 미션 소개에서 student_profiles.phone에 저장해요.
+  void p;
   return out;
 }
 export const profileDone = (p: Pick<Profile, "phone" | "target_score" | "reasons"> | null) => stepsLeft(p, false).length === 0;

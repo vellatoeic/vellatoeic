@@ -10,6 +10,7 @@ import {
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
+  reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
   saveMission, type Mission, createYbmOrder, listYbmOrders, updateYbmOrders, setAttendanceState, listStamps, createNotice, updateNotice, deleteNotice, markNoticeRead, listTestResults, saveTestResult, saveTestOverride, setTestDouble, deleteTestOverride, listFaq, getFaq, createFaq, updateFaq, deleteFaq, createQuestion, updateQuestion, getQuestion, listAudios, getAudio, createAudioLink, setAudioOrder, deleteAudios, createSpecialMaterialLink, createSpecialLecture, createSpecialRegistration, updateOnsiteRegistrations, expireSpecialDeposits, updateDepositEvent, listDepositEvents, getSpecialRegistrationsFor, deleteSpecialLecture, deleteSpecialMaterial, deleteSpecialRegistration, getSpecialLecture, updateSpecialLecture, cleanupOrphanSpecialFiles,
 } from "@/lib/db";
@@ -22,7 +23,7 @@ import { noticeIdentity } from "@/lib/noticeView";
 import type { NoticeSection, NoticeTarget } from "@/lib/notices";
 import { activeStudentApps } from "@/lib/student";
 import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
-import { SPECIAL_CAPACITY, needsDeposit, onsiteTaken, specialRegistrationOpen, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, specialWhen } from "@/lib/special";
 import { MISSION_STEPS, studentMission, type MissionStep } from "@/lib/mission";
 import { audioExpiresOn, autoCleanupAudios, isAudioBook } from "@/lib/audio";
 import { cleanMaterialLink, cleanMaterialTitle } from "@/lib/materialLink";
@@ -43,6 +44,7 @@ import { adjustedBooks } from "@/lib/manualLink";
 import { safe } from "@/lib/safe";
 import { isStudentNo, matchResult, numberForGroup } from "@/lib/mockScores";
 import { cleanPhone, cleanReasons, cleanTarget } from "@/lib/profile";
+import { myProfileState } from "@/lib/profileServer";
 import { LINK_LATER_COOKIE } from "@/lib/profileServer";
 import { cookies } from "next/headers";
 import { ensureStudentNo, namesByStudentNo } from "@/lib/studentNumbers";
@@ -1001,7 +1003,12 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   const prev_score = short("prev_score");
   const target_score = short("target_score");
   const exam_month = short("exam_month");
+  // 휴대폰 번호(필수): 동명이인 구분·수업 연락용. 학생 정보(student_profiles.phone)에 저장해요.
+  const phone = cleanPhone(clean(fd.get("phone")));
+  if (!phone) return { error: "휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)" };
   if (!prev_score || !target_score || !exam_month) return { error: "이전 점수, 목표 점수, 시험 예정은 꼭 적어 주세요." };
+  const profileNo = (await safe("mission.profile", () => myProfileState(), null))?.no;
+  if (profileNo) await safe("mission.phone", () => saveStudentProfile(profileNo, { phone }), undefined);
   const base = missionBase(current.mission);
   await saveMission({
     ...base,
@@ -1080,8 +1087,12 @@ export async function registerSpecialLecture(_: FormState, fd: FormData): Promis
     revalidatePath("/special");
     return { ok: "이미 신청한 특강이에요. 아래에서 신청 내용을 확인해 주세요." };
   }
+  // 후기가 필요한 특강(2회차): 네이버 후기 캡처가 확인된 수강생만 (현장·불라방 모두)
+  if (event.review_required && !(await reviewPassesFor(paid.map((a) => a.id))).some((p) => p.special_lecture_id === eventId)) {
+    return { error: "이 특강은 네이버 후기를 쓴 수강생만 신청할 수 있어요. 위에서 후기 캡처를 먼저 올려 주세요." };
+  }
   if (mode === "onsite" && (await onsiteFull(eventId))) return { error: `${FULL_MSG} 불라방으로 신청해 주세요.` };
-  const deposit = needsDeposit(event.event_date);
+  const deposit = needsDeposit(event);
   await createSpecialRegistration({ special_lecture_id: eventId, application_id: paid[0].id, mode, name: paid[0].name, deposit: mode === "onsite" && deposit ? "pending" : null });
   revalidatePath("/special");
   return {
@@ -1142,13 +1153,14 @@ async function registerGuestSpecial(fd: FormData): Promise<FormState> {
   for (const r of mine.filter((x) => x.deposit === "cancelled")) await deleteSpecialRegistration(r.id);
   if (mine.some((r) => r.deposit !== "cancelled")) {
     revalidatePath("/special");
-    return { ok: `이미 신청한 특강이에요. 개인번호 ${prospect.student_no}` };
+    return { ok: `이미 신청한 특강이에요.${isMockSpecial(event) ? ` 개인번호 ${prospect.student_no}` : ""}` };
   }
   if (await onsiteFull(eventId)) return { error: `${FULL_MSG} 다음 특강에 만나요!` };
-  const deposit = needsDeposit(event.event_date);
+  const deposit = needsDeposit(event);
   await createSpecialRegistration({ special_lecture_id: eventId, application_id: null, prospect_id: prospect.id, mode: "onsite", name, phone, deposit: deposit ? "pending" : null });
   revalidatePath("/special");
-  return { ok: `${deposit ? "신청이 완료됐어요. 보증금 1만 원을 본인 이름으로 입금해 주세요." : confirmedOnsiteMsg(event)} 개인번호 ${prospect.student_no}` };
+  // 개인번호(답안지 수험번호 칸)는 모의고사를 보는 특강에서만 안내해요
+  return { ok: `${deposit ? "신청이 완료됐어요. 보증금 1만 원을 30분 안에 본인 이름으로 입금해 주세요. 특강에 참여하면 현장에서 100% 돌려드려요. 계좌는 아래 '내 특강 신청'에 있어요." : confirmedOnsiteMsg(event)}${isMockSpecial(event) ? ` 개인번호 ${prospect.student_no}` : ""}` };
 }
 
 // 특강 페이지에서 강의실 계정으로 로그인 (강의실과 같은 이름·비밀번호)
@@ -1185,7 +1197,11 @@ function specialFields(fd: FormData) {
   if (deadline && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(deadline)) return null;
   // 자료 안내 문구: 줄바꿈 그대로 저장 (앞뒤 빈 줄만 정리)
   const material_note = String(fd.get("material_note") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2000) || null;
-  return { event_date, title, starts_at, ends_at: ends_at || null, registration_deadline: deadline ? new Date(`${deadline}:00+09:00`).toISOString() : null, material_note };
+  // 특강 규칙 (SQL 52): 현장 보증금 · 수강생 네이버 후기 · 신청 오픈 시각(한국 시간, 비우면 공개하면 바로)
+  const opens = clean(fd.get("opens_at"));
+  if (opens && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(opens)) return null;
+  const rules = fd.has("rules") ? { deposit_required: !!fd.get("deposit_required"), review_required: !!fd.get("review_required"), opens_at: opens ? new Date(`${opens}:00+09:00`).toISOString() : null } : {};
+  return { event_date, title, starts_at, ends_at: ends_at || null, registration_deadline: deadline ? new Date(`${deadline}:00+09:00`).toISOString() : null, material_note, ...rules };
 }
 
 export async function addSpecialLecture(fd: FormData) {
@@ -1204,6 +1220,18 @@ export async function saveSpecialLecture(fd: FormData) {
   const youtube_id = youtube ? youtubeId(youtube) : null;
   if (!fields || (youtube && !youtube_id)) return;
   await updateSpecialLecture(clean(fd.get("id")), { ...fields, youtube_id });
+  revalidatePath("/admin/special");
+  revalidatePath("/special");
+}
+
+// [특강 관리] 후기 필요 특강: 캡처가 자동으로 확인되지 않은 학생을 이름으로 찾아 신청을 열어 줘요 (그 달 납부 완료 신청, 동명이인이면 모두)
+export async function grantReviewPass(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const event = await getSpecialLecture(clean(fd.get("event_id")));
+  const name = normName(clean(fd.get("name")));
+  if (!event || !name) return;
+  const apps = (await findByName(name)).filter((a) => a.cohort === event.event_date.slice(0, 7) && canWatch(a));
+  for (const a of apps) await saveReviewPass({ special_lecture_id: event.id, application_id: a.id, image_hash: null, via: "admin" });
   revalidatePath("/admin/special");
   revalidatePath("/special");
 }

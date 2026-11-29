@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { cleanPhone, cleanReasons, cleanTarget, phoneLabel, profileDone, stepsLeft } from "@/lib/profile";
 
 test("남은 질문: 연결 → 휴대폰 → 목표 점수 → 공부 이유 순서, 다 하면 끝", () => {
-  assert.deepEqual(stepsLeft(null, true), ["link", "phone"]);
-  assert.deepEqual(stepsLeft(null, false), ["phone"]);
+  assert.deepEqual(stepsLeft(null, true), ["link"]);
+  assert.deepEqual(stepsLeft(null, false), []);
   assert.deepEqual(stepsLeft({ phone: "01012345678", target_score: null, reasons: [] }, false), []);
   assert.deepEqual(stepsLeft({ phone: "01012345678", target_score: 750, reasons: ["job"] }, false), []);
   assert.equal(profileDone({ phone: "01012345678", target_score: 750, reasons: ["job"] }), true);

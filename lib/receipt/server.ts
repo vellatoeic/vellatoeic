@@ -14,6 +14,13 @@ export async function ocrReceipt(bytes: Uint8Array, mimeType: string) {
   return { ...out, ms: Date.now() - started };
 }
 
+// 사진 → 원문만 (수강증이 아닌 캡처용: 특강 네이버 후기). 읽기를 시도하면 한 장으로 세요.
+export async function ocrReceiptText(bytes: Uint8Array, mimeType: string): Promise<{ ok: true; text: string } | { ok: false; reason: string }> {
+  const out = await readReceiptText(tesseractOcr, { bytes, mimeType });
+  await countOcr().catch(() => {});
+  return out.ok ? { ok: true, text: out.result.text } : { ok: false, reason: out.reason };
+}
+
 // 선생님 확인용으로 보관할 줄인 사진 (가로 최대 900px, JPEG). 보통 60~150KB예요.
 export async function shrinkForReview(bytes: Uint8Array): Promise<Buffer | null> {
   try {

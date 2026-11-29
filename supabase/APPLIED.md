@@ -55,6 +55,7 @@
 | `49_special_guests.sql` | 완료 · 2026-11-28 · npm run sql | 비수강생 특강 신청(잠재 고객): 카카오·구글 계정 + 이름·휴대폰 + '벨라토익 소식 받을게요' 동의를 저장하는 표와, 특강 신청에 연결하는 칸을 추가해요. 여러 번 실행해도 안전해요. |
 | `50_december_open_settings.sql` | 완료 · 2026-11-29 · npm run sql | 12월 개강 설정: 학생 로그인 방식 예약(12/1 0시부터 '구글·카카오만') + 현재 모집 기수 2026-12. 설정 2줄만 저장해요(지우는 내용 없음, 여러 번 실행해도 안전). |
 | `51_faq_audience.sql` | 완료 · 2026-11-29 · npm run sql | FAQ 공개 범위: 질문마다 '공개(public)' / '수강생 전용(student)' 구분 칸 추가. 질문·답은 지우거나 바꾸지 않고 구분값만 넣어요(여러 번 실행해도 안전). |
+| `52_special_rules.sql` | 완료 · 2026-11-29 · npm run sql | 특강마다 규칙 칸 추가: 보증금 여부(deposit_required) · 네이버 후기 필요(review_required) · 신청 오픈 시각(opens_at) + 후기 확인 기록 표(special_review_passes) |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

@@ -2,7 +2,7 @@ import "server-only";
 import { createSpecialLecture, getSetting, listSpecialLectures, updateSpecialLecture } from "./db";
 import { holidaysOf } from "./classCalendar";
 import { scheduleKey, schoolDaysFor } from "./schedule";
-import { SPECIAL_SLOTS, specialDatesFor, type SpecialWeekday } from "./specialPlan";
+import { SPECIAL_SLOTS, draftRules, specialDatesFor, type SpecialWeekday } from "./specialPlan";
 
 export const weekdayKey = (cohort: string) => `special_weekday:${cohort}`;
 
@@ -46,7 +46,7 @@ export async function syncSpecialDrafts(cohort: string) {
       await updateSpecialLecture(draft.id, { event_date: date });
       moved++;
     } else {
-      await createSpecialLecture({ event_date: date, title: slot.title, starts_at: slot.starts_at, ends_at: slot.ends_at, registration_deadline: null, published: false });
+      await createSpecialLecture({ event_date: date, title: slot.title, starts_at: slot.starts_at, ends_at: slot.ends_at, registration_deadline: null, published: false, ...draftRules(slot.round, date) });
       created++;
     }
   }

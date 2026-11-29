@@ -173,6 +173,9 @@ export type SpecialLecture = {
   registration_deadline: string | null; // 비어 있으면 특강 전날 17:00
   material_note: string | null; // 불라방 자료 위에 보여줄 안내 문구 (여러 줄)
   published?: boolean; // false = 자동으로 만든 초안 (공개 전에는 학생에게 안 보여요)
+  deposit_required?: boolean | null; // 현장 신청 보증금 (비어 있음 = 날짜 규칙: 2026-11까지 보증금, 12월부터 없음) · SQL 52
+  review_required?: boolean; // 수강생은 네이버 후기 캡처가 확인돼야 신청 (비수강생은 해당 없음)
+  opens_at?: string | null; // 이 시각부터 신청을 받아요 (비어 있으면 공개하면 바로)
   created_at: string;
 };
 
@@ -1075,7 +1078,7 @@ export async function saveMission(mission: Omit<Mission, "updated_at">) {
 
 // ── 특강 ────────────────────────────────────────
 const SPECIAL_BUCKET = "special-lecture-materials";
-type SpecialLectureFields = Pick<SpecialLecture, "event_date" | "title" | "starts_at" | "ends_at" | "registration_deadline"> & { material_note?: string | null; published?: boolean };
+type SpecialLectureFields = Pick<SpecialLecture, "event_date" | "title" | "starts_at" | "ends_at" | "registration_deadline"> & { material_note?: string | null; published?: boolean; deposit_required?: boolean | null; review_required?: boolean; opens_at?: string | null };
 
 export const listSpecialLectures = () => memo("specials", listSpecialLecturesRaw);
 async function listSpecialLecturesRaw(): Promise<SpecialLecture[]> {
@@ -1095,6 +1098,49 @@ export async function getSpecialLecture(id: string): Promise<SpecialLecture | nu
     return (data as SpecialLecture) ?? null;
   }
   return mem.specialLectures.find((event) => event.id === id) ?? null;
+}
+
+// ── 특강 네이버 후기 확인 기록 (SQL 52). 사진은 저장하지 않고 지문(image_hash)만 남겨요 ──
+export type ReviewPass = { special_lecture_id: string; application_id: string; image_hash: string | null; via: "ocr" | "admin"; created_at?: string };
+const memPasses = (): ReviewPass[] => ((mem as unknown as { reviewPasses?: ReviewPass[] }).reviewPasses ??= []);
+export async function reviewPassesFor(appIds: string[]): Promise<ReviewPass[]> {
+  const ok = appIds.filter(isUuid);
+  if (ok.length === 0) return [];
+  if (sb) {
+    const db = sb;
+    return inChunks(ok, async (chunk) => {
+      const { data, error } = await db.from("special_review_passes").select("*").in("application_id", chunk);
+      if (error) throw error;
+      return (data ?? []) as ReviewPass[];
+    });
+  }
+  return memPasses().filter((p) => ok.includes(p.application_id));
+}
+export async function reviewPassesOfLecture(lectureId: string): Promise<ReviewPass[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<ReviewPass>((from, to) => db.from("special_review_passes").select("*").eq("special_lecture_id", lectureId).order("application_id").range(from, to));
+  }
+  return memPasses().filter((p) => p.special_lecture_id === lectureId);
+}
+// 같은 캡처(지문)를 이미 다른 신청이 썼는지
+export async function reviewHashOwners(hash: string): Promise<string[]> {
+  if (sb) {
+    const { data, error } = await sb.from("special_review_passes").select("application_id").eq("image_hash", hash).limit(50);
+    if (error) throw error;
+    return (data ?? []).map((r) => r.application_id as string);
+  }
+  return memPasses().filter((p) => p.image_hash === hash).map((p) => p.application_id);
+}
+export async function saveReviewPass(p: ReviewPass) {
+  if (sb) {
+    const { error } = await sb.from("special_review_passes").upsert({ special_lecture_id: p.special_lecture_id, application_id: p.application_id, image_hash: p.image_hash, via: p.via }, { onConflict: "special_lecture_id,application_id" });
+    if (error) throw error;
+    return;
+  }
+  const list = memPasses();
+  const old = list.find((x) => x.special_lecture_id === p.special_lecture_id && x.application_id === p.application_id);
+  if (old) Object.assign(old, p); else list.push({ ...p, created_at: new Date().toISOString() });
 }
 
 export async function createSpecialLecture(fields: SpecialLectureFields) {

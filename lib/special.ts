@@ -1,6 +1,6 @@
 // ── 특강 신청 마감 ──
 // 마감 일시를 따로 정하지 않으면 '특강 전날 17:00(한국 시간)'이에요. 마감 전이고 특강 시작 전이어야 신청할 수 있어요.
-type DeadlineEvent = { event_date: string; starts_at: string; registration_deadline?: string | null };
+type DeadlineEvent = { event_date: string; starts_at: string; registration_deadline?: string | null; opens_at?: string | null };
 
 export function defaultDeadline(eventDate: string) {
   const d = new Date(`${eventDate}T00:00:00Z`);
@@ -12,8 +12,12 @@ export const deadlineOf = (e: DeadlineEvent) => e.registration_deadline || defau
 
 export function specialRegistrationOpen(e: DeadlineEvent, nowMs = Date.now()) {
   const start = Date.parse(`${e.event_date}T${e.starts_at.slice(0, 5)}:00+09:00`);
-  return nowMs < Date.parse(deadlineOf(e)) && nowMs < start;
+  return specialOpened(e, nowMs) && nowMs < Date.parse(deadlineOf(e)) && nowMs < start;
 }
+// 신청 오픈 시각(opens_at)이 지났는지. 비어 있으면 공개하면 바로 열려요.
+export const specialOpened = (e: { opens_at?: string | null }, nowMs = Date.now()) => !e.opens_at || nowMs >= Date.parse(e.opens_at);
+// 아직 안 열린 특강의 안내 (예: "12/14(월) 00:00부터 신청해요"), 열렸으면 null
+export const opensLabel = (e: { opens_at?: string | null }, nowMs = Date.now()) => (specialOpened(e, nowMs) ? null : `${kstLabel(e.opens_at!)}부터 신청해요`);
 
 // 예: 10/16(금) 17:00
 export function kstLabel(iso: string) {
@@ -42,18 +46,23 @@ export function specialWhen(event: { event_date: string; starts_at: string; ends
   return `${specialDay(event.event_date)} · ${time}`;
 }
 
-// ── 보증금 · 정원 (2026-11-28 Vella) ──
-// 12월 특강부터 보증금 없음: 현장 신청도 바로 확정(deposit 비어 있음). 11월까지 특강은 예전 보증금 규칙 그대로(기록 보관).
-// 현장 정원은 특강마다 90명(수강생·비수강생 합쳐서, 불라방은 제한 없음).
+// ── 보증금 · 후기 · 정원 ──
+// 특강마다 정해요 (SQL 52, [특강 관리]에서 수정): deposit_required = 현장 신청(수강생·비수강생) 보증금 1만 원 · 30분 안 입금,
+// review_required = 수강생은 네이버 후기 캡처가 확인돼야 신청(비수강생은 해당 없음), opens_at = 신청 오픈 시각.
+// 2026-11-29 Vella: 매달 1회차 = 보증금 / 2회차 = 보증금 없음 + 수강생 후기 + 개강 3주차 월요일 0시 오픈 (초안 기본값 lib/specialDrafts.ts).
+// deposit_required가 비어 있는 예전 특강은 날짜 규칙: 2026-11까지 보증금, 12월부터 없음.
+// 현장 정원은 특강마다 90명(수강생·비수강생 합쳐서, 불라방은 제한 없음). 남은 자리는 관리 화면에서만 보여요.
 export const DEPOSIT_FREE_FROM = "2026-12-01";
-export const needsDeposit = (eventDate: string) => eventDate < DEPOSIT_FREE_FROM;
+export const needsDeposit = (e: { event_date: string; deposit_required?: boolean | null }) => e.deposit_required ?? e.event_date < DEPOSIT_FREE_FROM;
+// 모의고사를 보는 특강만 개인번호(답안지 수험번호 칸)를 안내해요
+export const isMockSpecial = (e: { title: string }) => e.title.includes("모의고사");
 export const SPECIAL_CAPACITY = 90;
 type RegLike = { mode: "onsite" | "online"; deposit: string | null };
-// 신청 확정: 불라방 · 보증금 확인 · 보증금 없는 특강의 현장 신청 (취소 제외)
+// 신청 확정: 불라방 · 보증금 확인 · 보증금 없이 받은 현장 신청(deposit 비어 있음, 12월부터) (취소 제외)
 export function specialConfirmed(reg: RegLike, eventDate: string) {
   if (reg.deposit === "cancelled") return false;
   if (reg.mode === "online") return true;
-  return reg.deposit === "paid" || !needsDeposit(eventDate);
+  return reg.deposit === "paid" || (reg.deposit == null && eventDate >= DEPOSIT_FREE_FROM);
 }
 // 현장 자리를 차지하는 신청 수 (취소 제외)
 export const onsiteTaken = (regs: RegLike[]) => regs.filter((r) => r.mode === "onsite" && r.deposit !== "cancelled").length;

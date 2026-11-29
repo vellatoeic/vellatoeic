@@ -28,7 +28,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const editing = edit === "1" && (s === "phone" || s === "target" || s === "reason");
   const step: Step | undefined = editing ? (s as Step) : state.steps[0];
   if (!step) redirect("/go");
-  const total = editing ? 1 : state.steps.length + (state.profile?.phone ? 1 : 0);
+  const total = editing ? 1 : state.steps.length;
   const index = editing ? 1 : total - state.steps.length + 1;
   const t = TITLES[step];
   const { providers } = await loginSetup();

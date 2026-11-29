@@ -1,10 +1,10 @@
 import Icon from "@/components/Icon";
 import IconText from "@/components/IconText";
 import { activeStudentApps } from "@/lib/student";
-import { expireSpecialDeposits, getProspectByAccount, getSetting, getSpecialRegistrationsFor, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, specialRegistrationsOfProspect } from "@/lib/db";
+import { expireSpecialDeposits, getProspectByAccount, getSetting, getSpecialRegistrationsFor, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, specialRegistrationsOfProspect, reviewPassesFor } from "@/lib/db";
 import { CLASSROOM, DEPOSIT_MINUTES, SPECIAL_DEPOSIT, won } from "@/lib/config";
 import { specialLogout } from "@/app/actions";
-import { SPECIAL_CAPACITY, canSeeSpecialMaterials, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialReplay, specialStarted, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialReplay, specialStarted, specialWhen } from "@/lib/special";
 import { getAccountId, getPendingLink } from "@/lib/auth";
 import { readyProviders } from "@/lib/socialLogin";
 import { safe } from "@/lib/safe";
@@ -58,7 +58,10 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   const taken = new Map(await Promise.all(allUpcoming.map(async (e) => [e.id, onsiteTaken(await listSpecialRegistrations(e.id))] as const)));
   const fullOf = (id: string) => (taken.get(id) ?? 0) >= SPECIAL_CAPACITY;
   const appliedIds = new Set(mine.filter((r) => r.deposit !== "cancelled").map((r) => r.special_lecture_id));
-  const guestEvents = allUpcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !specialRegistrationOpen(event), full: fullOf(event.id), left: Math.max(0, SPECIAL_CAPACITY - (taken.get(event.id) ?? 0)), badge: deadlineBadge(event), mine: appliedIds.has(event.id) }));
+  // 네이버 후기가 확인된 특강 (후기가 필요한 특강은 확인된 수강생만 신청)
+  const passedIds = new Set((loggedIn ? await reviewPassesFor(myApps.map((a) => a.id)) : []).map((p) => p.special_lecture_id));
+  // 비수강생 목록: 남은 자리 수는 학생에게 보여주지 않아요(관리 화면에서만). deposit = 보증금이 있는 특강, mock = 개인번호 안내
+  const guestEvents = allUpcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !specialRegistrationOpen(event), full: fullOf(event.id), badge: deadlineBadge(event), mine: appliedIds.has(event.id), opens: opensLabel(event), deposit: needsDeposit(event), mock: isMockSpecial(event) }));
   const guestProviders = readyProviders();
   // 이름 칸 미리 채우기: 비수강생 기록 → 수강 신청 이름 → 카카오 별명(한글 2~5자일 때만)
   const nick = pendingNew?.nick?.replace(/\s/g, "") ?? "";
@@ -130,7 +133,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
               <SocialButtons providers={login.providers} next="/special" />
             </div>
           )
-          : <SpecialForm needPin={!socialOnly} events={upcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event.event_date) }))} />}
+          : <SpecialForm needPin={!socialOnly} events={upcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
       {!guestView && allUpcoming.length > 0 && (
         <Link href="/special?guest=1" className="card flex items-center justify-between gap-3 !py-4">
           <span>
@@ -177,7 +180,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
               </div>
               {registration.mode === "onsite" && !started ? (
                 <div className="space-y-3">
-                  {!needsDeposit(event.event_date) ? null : registration.deposit === "paid" ? (
+                  {!needsDeposit(event) ? null : registration.deposit === "paid" ? (
                     <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
                       특강에 참여하면 현장에서 보증금 {won(SPECIAL_DEPOSIT)}을 100% 돌려드려요. 그날 만나요!
                     </p>
@@ -200,7 +203,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   <p className="rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">{specialWhen(event)} · 시작 10분 전까지 필기구를 챙겨 {CLASSROOM}로 와주세요.</p>
                 </div>
               ) : !canSee ? (
-                <p className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">{needsDeposit(event.event_date) ? "보증금이 확인된 신청만" : "확정된 신청만"} 지난 특강 자료와 영상을 볼 수 있어요.</p>
+                <p className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">{needsDeposit(event) ? "보증금이 확인된 신청만" : "확정된 신청만"} 지난 특강 자료와 영상을 볼 수 있어요.</p>
               ) : (
                 <div className="space-y-3">
                   {past && (

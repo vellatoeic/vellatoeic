@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const registrations = (await listSpecialRegistrations(event.id))
     .sort((a, b) => Number(a.mode === "online") - Number(b.mode === "online") || b.created_at.localeCompare(a.created_at));
   // 12월 특강부터 보증금 없음: 보증금 칸 대신 '확정' (비수강생은 구분·휴대폰을 함께, 당일 안내용)
-  const deposit = needsDeposit(event.event_date);
+  const deposit = needsDeposit(event);
   return csvResponse(`특강명단_${event.event_date}.csv`, [
     ["참여 방법", "구분", "이름", "휴대폰", deposit ? "보증금" : "상태", "신청 시각"],
     ...registrations.map((r) => [

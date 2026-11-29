@@ -6,6 +6,9 @@ import { missionCount, studentMission, type MissionStep } from "@/lib/mission";
 import StudentLogin from "@/app/class/StudentLogin";
 import { activeStudentApps } from "@/lib/student";
 import IntroForm from "./IntroForm";
+import { myProfileState } from "@/lib/profileServer";
+import { phoneLabel } from "@/lib/profile";
+import { safe } from "@/lib/safe";
 import { studentStartDay } from "@/lib/studentDays";
 import { classDaysOf } from "@/lib/classCalendar";
 import { specialDay } from "@/lib/special";
@@ -33,6 +36,10 @@ export default async function MissionPage() {
     }
     return <StudentLogin next="/mission" note="강의실과 같은 이름·비밀번호로 들어와요." socialNote="강의실과 같은 구글·카카오 계정으로 들어와요." />;
   }
+  // 휴대폰 번호: 전에 적은 번호(내 정보) 또는 불라방 신청서 번호를 미리 채워요
+  const profileState = await safe("mission.profile", () => myProfileState(), null);
+  const rawPhone = profileState?.profile?.phone ?? current.app.phone ?? "";
+  const myPhone = rawPhone ? phoneLabel(rawPhone) : "";
   const { app, mission } = current;
   const [cafeUrl, cafeHomeworkUrl, blogUrl] = await Promise.all([getSetting("cafe_url"), getSetting("cafe_homework_url"), getSetting("blog_url")]);
   const count = missionCount(mission);
@@ -72,9 +79,9 @@ export default async function MissionPage() {
         {introDone ? (
           <details className="mt-2">
             <summary className="cursor-pointer text-sm text-[#7aa3bd]">소개 수정하기</summary>
-            <IntroForm intro={introOf(mission)} />
+            <IntroForm intro={introOf(mission, myPhone)} />
           </details>
-        ) : <IntroForm intro={introOf(mission)} />}
+        ) : <IntroForm intro={introOf(mission, myPhone)} />}
       </section>
 
       {links.map((m) => {
@@ -104,8 +111,9 @@ export default async function MissionPage() {
   );
 }
 
-function introOf(m: Mission | null) {
+function introOf(m: Mission | null, phone = "") {
   return {
+    phone,
     prev_score: m?.prev_score ?? "",
     target_score: m?.target_score ?? "",
     exam_month: m?.exam_month ?? "",

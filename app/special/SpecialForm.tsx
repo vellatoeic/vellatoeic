@@ -6,9 +6,11 @@ import { keep } from "@/lib/keep";
 import { CLASSROOM } from "@/lib/config";
 import { useActionState, useState } from "react";
 import { registerSpecialLecture, type FormState } from "@/app/actions";
+import ReviewUpload from "./ReviewUpload";
 
 // full = 현장 정원(90명)이 다 참 · deposit = 보증금이 있는 특강(11월까지)
-type Option = { id: string; title: string; when: string; closed: boolean; badge: string | null; full?: boolean; deposit?: boolean };
+// opens = 아직 신청 전(예: '12/14(월) 00:00부터 신청해요') · review = 네이버 후기 확인이 아직 필요한 특강
+type Option = { id: string; title: string; when: string; closed: boolean; badge: string | null; full?: boolean; deposit?: boolean; opens?: string | null; review?: boolean };
 
 // needPin=false: 구글·카카오만 방식 (로그인한 학생 신청으로 확인해서 3번 칸이 없어요)
 export default function SpecialForm({ events, needPin = true }: { events: Option[]; needPin?: boolean }) {
@@ -17,6 +19,8 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
   const [eventId, setEventId] = useState("");
   const picked = events.find((e) => e.id === eventId);
   const waitDeposit = mode === "onsite" && !!picked?.deposit;
+  const [passed, setPassed] = useState<string[]>([]); // 방금 후기가 확인된 특강
+  const needReview = !!picked?.review && !passed.includes(picked.id);
 
   if (state.ok) {
     return (
@@ -40,8 +44,9 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
                 <b className="block text-sky-ink"><IconText text={event.title} /></b>
                 <span className="text-sm text-slate-600">{event.when}</span>
                 {event.closed
-                  ? <span className="mt-1 block text-sm font-bold text-slate-500">신청이 마감됐어요</span>
+                  ? <span className="mt-1 block text-sm font-bold text-slate-500">{event.opens ?? "신청이 마감됐어요"}</span>
                   : event.badge && <span className="mt-1 inline-block rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{event.badge}</span>}
+                {!event.closed && event.review && !passed.includes(event.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 쓴 수강생만 신청해요</span>}
                 {!event.closed && event.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
               </span>
             </label>
@@ -49,12 +54,15 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
         </div>
       </div>
 
+      {needReview && picked && <ReviewUpload eventId={picked.id} onPass={() => setPassed((x) => [...x, picked.id])} />}
+      {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기를 확인했어요. 이제 신청할 수 있어요!</p>}
+
       <div>
         <p className="label">2. 참여 방법</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className={`flex items-start gap-3 rounded-xl p-3 ${picked?.full ? "bg-slate-100 opacity-70" : "bg-sky-soft"}`}>
             <input type="radio" name="mode" value="onsite" required disabled={!!picked?.full} onChange={() => setMode("onsite")} className="mt-1 accent-sky-deep" />
-            <span><b className="block text-sky-ink">현장</b><span className="text-sm text-slate-600">{CLASSROOM}에서 들어요.<br />{picked?.full ? "현장 자리가 다 찼어요" : picked?.deposit ? "보증금 1만원 · 특강 당일 현장에서 100% 환급" : "신청하면 바로 확정돼요"}</span></span>
+            <span><b className="block text-sky-ink">현장</b><span className="text-sm text-slate-600">{CLASSROOM}에서 들어요.<br />{picked?.full ? "현장 자리가 다 찼어요" : picked?.deposit ? "보증금 1만원(30분 안 입금) · 특강 당일 현장에서 100% 환급" : "신청하면 바로 확정돼요"}</span></span>
           </label>
           <label className="flex items-start gap-3 rounded-xl bg-sky-soft p-3">
             <input type="radio" name="mode" value="online" required onChange={() => setMode("online")} className="mt-1 accent-sky-deep" />
@@ -71,7 +79,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       </div>}
 
       {state.error && <p className="text-sm font-bold text-red-600">{state.error}</p>}
-      <button className="btn w-full" disabled={pending || events.every((e) => e.closed)}>{pending ? "신청 중…" : events.every((e) => e.closed) ? "신청이 마감됐어요" : "특강 신청하기"}</button>
+      <button className="btn w-full" disabled={pending || needReview || events.every((e) => e.closed)}>{pending ? "신청 중…" : events.every((e) => e.closed) ? (events.some((e) => e.opens) ? "아직 신청 전이에요" : "신청이 마감됐어요") : needReview ? "후기 캡처를 먼저 올려 주세요" : "특강 신청하기"}</button>
     </form>
   );
 }

@@ -18,6 +18,14 @@ export function specialDatesFor(firstClassDay: string, weekday: SpecialWeekday):
   return [first, addDays(first, 14)];
 }
 
+// 초안 기본 규칙 (2026-11-29 Vella): 1회차 = 현장 보증금 / 2회차 = 보증금 없음 + 수강생 네이버 후기 + 개강 3주차 월요일 0시부터 신청
+// (개강 3주차 월요일 = 2회차 특강이 있는 주의 월요일. 예: 12/19(토) 특강 → 12/14(월) 0시)
+export function draftRules(round: number, eventDate: string): { deposit_required: boolean; review_required: boolean; opens_at: string | null } {
+  if (round !== 2) return { deposit_required: true, review_required: false, opens_at: null };
+  const dow = (new Date(`${eventDate}T00:00:00Z`).getUTCDay() + 6) % 7; // 월=0
+  return { deposit_required: false, review_required: true, opens_at: new Date(`${addDays(eventDate, -dow)}T00:00:00+09:00`).toISOString() };
+}
+
 export const isPublished = (e: { published?: boolean | null }) => e.published !== false;
 
 // 학생에게 보여줄 특강만 (공개 전 초안 제외)

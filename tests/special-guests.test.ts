@@ -13,8 +13,8 @@ test("임시 저장소에서만 실행돼요", () => assert.equal(isPreview, tru
 
 test("보증금: 11월 특강까지만, 12월 특강부터 없음", () => {
   assert.equal(DEPOSIT_FREE_FROM, "2026-12-01");
-  assert.equal(needsDeposit("2026-11-27"), true);
-  assert.equal(needsDeposit("2026-12-05"), false);
+  assert.equal(needsDeposit({ event_date: "2026-11-27" }), true);
+  assert.equal(needsDeposit({ event_date: "2026-12-05" }), false);
 });
 
 test("신청 확정: 12월 현장 신청은 보증금 없이 바로 확정, 11월은 예전 규칙 그대로", () => {

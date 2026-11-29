@@ -1,7 +1,7 @@
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
 import { listApplications, expireSpecialDeposits, listDepositEvents, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, listWaitingDeposits, isPreview, type SpecialLecture, type SpecialRegistration } from "@/lib/db";
-import { addSpecialMaterialLink, cleanupSpecialFiles, publishSpecials, markDepositRefunded, addSpecialLecture, bulkSpecialOnsite, removeSpecialLecture, removeSpecialMaterial, removeSpecialRegistration, resolveDepositEvent, saveSpecialLecture } from "@/app/actions";
+import { addSpecialMaterialLink, cleanupSpecialFiles, publishSpecials, markDepositRefunded, addSpecialLecture, bulkSpecialOnsite, removeSpecialLecture, removeSpecialMaterial, removeSpecialRegistration, resolveDepositEvent, saveSpecialLecture, grantReviewPass } from "@/app/actions";
 import { DEPOSIT_MINUTES, DEPOSIT_LABEL, SPECIAL_DEPOSIT, won, type DepositStatus } from "@/lib/config";
 import SmsTest from "./SmsTest";
 import SelectAll from "../SelectAll";
@@ -32,6 +32,16 @@ function LectureFields({ event }: { event?: SpecialLecture }) {
         <span className="label">신청 마감 일시 <span className="font-normal text-slate-400">(비우면 특강 전날 17:00)</span></span>
         <input type="datetime-local" name="registration_deadline" defaultValue={event?.registration_deadline ? new Date(Date.parse(event.registration_deadline) + 9 * 3600 * 1000).toISOString().slice(0, 16) : ""} className="input" />
       </label>
+      <fieldset className="space-y-2 rounded-2xl bg-sky-soft p-3">
+        <input type="hidden" name="rules" value="1" />
+        <legend className="label">신청 규칙</legend>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="deposit_required" defaultChecked={event ? needsDeposit(event) : false} className="mt-0.5 h-4 w-4 accent-sky-deep" /><span><b>현장 보증금 1만 원</b> · 수강생·비수강생 모두, 30분 안 입금, 당일 현장 환급</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="review_required" defaultChecked={event?.review_required ?? false} className="mt-0.5 h-4 w-4 accent-sky-deep" /><span><b>수강생은 네이버 후기 필요</b> · 후기 캡처가 확인돼야 신청이 열려요 (비수강생은 바로 신청)</span></label>
+        <label className="block text-sm">
+          <span className="text-slate-600">신청 오픈 일시 <span className="text-slate-400">(비우면 공개하면 바로)</span></span>
+          <input type="datetime-local" name="opens_at" defaultValue={event?.opens_at ? new Date(Date.parse(event.opens_at) + 9 * 3600 * 1000).toISOString().slice(0, 16) : ""} className="input" />
+        </label>
+      </fieldset>
       <label>
         <span className="label">자료 안내 문구 <span className="font-normal text-slate-400">(불라방 신청자 자료 위에 카드로 보여요 · 줄바꿈 그대로 · 괄호로 감싼 줄은 빨간 작은 글씨)</span></span>
         <textarea name="material_note" defaultValue={event?.material_note ?? ""} rows={5} className="input" placeholder={"벨라토익 특강 자료입니다\n(벨라토익의 소중한 자료입니다 무단 배포 금지!)"} />
@@ -253,7 +263,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
                   </>
                 ) : null}
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${specialRegistrationOpen(event) ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{specialRegistrationOpen(event) ? "모집 중" : "마감"}</span>
-                <span className="ml-2 text-slate-500">신청 마감 {kstLabel(deadlineOf(event))}{event.registration_deadline ? "" : " (자동: 전날 17:00)"}</span>
+                <span className="ml-2 text-slate-500">{needsDeposit(event) ? "보증금 · " : ""}{event.review_required ? "후기 필요 · " : ""}{event.opens_at ? `오픈 ${kstLabel(event.opens_at)} · ` : ""}신청 마감 {kstLabel(deadlineOf(event))}{event.registration_deadline ? "" : " (자동: 전날 17:00)"}</span>
               </p>
               <h2 className="font-jua text-2xl text-sky-ink">{event.title}</h2>
               <p className="text-sm text-slate-600">현장 {onsite.length}명 · 불라방 {online.length}명</p>
@@ -307,9 +317,17 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
                 <h3 className="font-jua text-lg text-sky-ink">신청 명단 {registrations.length}명</h3>
                 <a href={`/admin/special/csv?id=${event.id}`} className="btn-ghost !py-2 text-sm">CSV 받기</a>
               </div>
-              <Roster title={`현장 (정원 ${onsiteTaken(onsite)}/${SPECIAL_CAPACITY} · 비수강생 ${onsite.filter((r) => r.prospect_id && r.deposit !== "cancelled").length})`} items={onsite} onsiteForm={needsDeposit(event.event_date) ? `onsite-${event.id}` : undefined} deposit={needsDeposit(event.event_date)} refunded={refunded} />
-              {!needsDeposit(event.event_date) && <p className="mt-1 text-xs text-slate-500">12월 특강부터 보증금이 없어요 · 신청하면 바로 확정돼요.</p>}
-              {needsDeposit(event.event_date) && onsite.length > 0 && (
+              <Roster title={`현장 (정원 ${onsiteTaken(onsite)}/${SPECIAL_CAPACITY} · 비수강생 ${onsite.filter((r) => r.prospect_id && r.deposit !== "cancelled").length})`} items={onsite} onsiteForm={needsDeposit(event) ? `onsite-${event.id}` : undefined} deposit={needsDeposit(event)} refunded={refunded} />
+              {!needsDeposit(event) && <p className="mt-1 text-xs text-slate-500">보증금이 없는 특강이에요 · 신청하면 바로 확정돼요.</p>}
+              {event.review_required && (
+                <CloseOnSubmitForm action={grantReviewPass} className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-sky-soft p-3 text-sm">
+                  <input type="hidden" name="event_id" value={event.id} />
+                  <span className="text-slate-600">네이버 후기 필요 특강 · 캡처가 자동으로 확인되지 않은 학생은 이름으로 직접 열어 줘요</span>
+                  <input name="name" placeholder="학생 이름" required className="input !w-36 !py-1.5 text-sm" />
+                  <button className="btn !px-4 !py-1.5 !text-sm">후기 확인 · 신청 열어 주기</button>
+                </CloseOnSubmitForm>
+              )}
+              {needsDeposit(event) && onsite.length > 0 && (
                 <CloseOnSubmitForm id={`onsite-${event.id}`} action={bulkSpecialOnsite} className="mt-2 space-y-2 rounded-2xl bg-amber-50 p-3 text-sm">
                   <p className="text-slate-600">
                     보증금 {won(SPECIAL_DEPOSIT)} · 입금 대기 {onsite.filter((r) => !r.deposit || r.deposit === "pending" || r.deposit === "review").length}명 · 확정 {onsite.filter((r) => r.deposit === "paid").length}명

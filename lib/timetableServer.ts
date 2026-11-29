@@ -3,6 +3,7 @@ import "server-only";
 // 저장 = 7개 반 수업일 + 그 기수 공휴일(자동) + 특강(날짜·종류, special_dates:기수). 특강은 공개 전 초안만 이름 바꾸고·옮기고·만들고·지워요.
 import { createSpecialLecture, deleteSpecialLecture, getSetting, listCohortApplications, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, setSetting, updateSpecialLecture } from "./db";
 import { isActive } from "./access";
+import { SPECIAL_SLOTS, draftRules } from "./specialPlan";
 import { SCHEDULE_CLASSES, holidayKey, parseHolidays, scheduleClassFor, scheduleKey, schoolDaysFor, type ScheduleClass } from "./schedule";
 import { classDaysFromMarks, holidaysFor, marksFromDays, mismatchedClasses, planSpecialSync, type Marks, type SpecialPick } from "./timetable";
 import { weekdayKey } from "./specialDrafts";
@@ -58,7 +59,7 @@ export async function classRoster(cohort: string, marks: Marks) {
 // 특강 초안을 고른 날짜·종류에 맞춰요. 자료·영상·신청이 있는 초안은 지우지 않아요.
 export async function applySpecials(cohort: string, picks: SpecialPick[]) {
   const plan = planSpecialSync(cohort, picks, await listSpecialLectures());
-  for (const c of plan.create) await createSpecialLecture({ event_date: c.date, title: c.title, starts_at: c.starts_at, ends_at: c.ends_at, registration_deadline: null, published: false });
+  for (const c of plan.create) await createSpecialLecture({ event_date: c.date, title: c.title, starts_at: c.starts_at, ends_at: c.ends_at, registration_deadline: null, published: false, ...draftRules(c.title === SPECIAL_SLOTS[1].title ? 2 : 1, c.date) }); // 1회차 보증금 · 2회차(모의고사) 후기 + 3주차 월요일 오픈
   for (const m of plan.move) {
     const { id, date, ...rest } = m;
     await updateSpecialLecture(id, { event_date: date, ...rest });
