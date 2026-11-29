@@ -303,31 +303,35 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
     return { slot, sk, groups, total: groups.reduce((n, g) => n + g.items.length, 0) };
   }).filter((x) => x.total > 0);
 
+  // 지금 처리할 일 (0건인 항목은 안 보여요) · 이번 달 준비에서 남은 일
+  const receiptTodo = alerts.receipts;
+  const todoChips = [
+    { href: "#pay", label: "입금 대기", n: waiting.length },
+    { href: "#receipts", label: "수강증 확인", n: receiptTodo },
+    { href: "#sms", label: "입금 문자 확인", n: bookChecks.length },
+    { href: "#early", label: "신청서 없는 입금", n: waitingDeposits.length },
+    { href: "#alt", label: "격일반 확인", n: altList.length },
+    { href: "#slot", label: "수강 시간 미정", n: unslotted.length },
+  ].filter((x) => x.n > 0);
+  const checkTodo = checklist.items.filter((it) => it.state === "todo").length;
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
 
   return (
     <div className="space-y-5 pt-8">
       <AdminTabs active="apps" />
-      <section className="card space-y-2 !p-4">
-        <p className="flex flex-wrap items-center gap-1 font-jua text-xl text-sky-ink"><Icon name="calendar" size={26} />이번 달 할 일 <span className="text-sm text-slate-500">· {cohortLabel(checklist.cohort)} 개강 {md(checklist.first)} 준비</span></p>
-        <ul className="grid gap-1.5 sm:grid-cols-2">
-          {checklist.items.map((it) => (
-            <li key={it.key} className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl px-3 py-2 text-sm ${it.state === "todo" ? "bg-amber-50" : it.state === "done" ? "bg-emerald-50/60" : "bg-slate-50 text-slate-400"}`}>
-              {it.state === "later" ? <span>○</span> : <Icon name={it.state === "done" ? "check" : "alert"} size={18} />}
-              <b className={it.state === "later" ? "font-normal" : "text-sky-ink"}>{it.title}</b>
-              {it.state === "later" && it.from && <span className="text-xs">{md(it.from)}부터</span>}
-              {it.state !== "later" && it.detail && <span className="text-xs text-slate-500">{it.detail}</span>}
-              {it.warn && it.state !== "done" && <span className="w-full text-xs font-bold text-red-600">{it.warn}</span>}
-              <span className="ml-auto flex items-center gap-2">
-                {it.state === "todo" && it.action === "kick" && (
-                  <form action={markChatKicked}><button className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep">내보냈어요 ✓</button></form>
-                )}
-                {it.state === "todo" && it.href && <a href={it.href} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep">바로가기 →</a>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* ── 화면 순서 (2026-11-29 Vella: 혼자 운영, 한눈에): ① 지금 처리할 일 ② 이번 달 준비 ③ 신청 목록 ④ 설정(맨 아래) ── */}
+      <nav aria-label="이 화면에서 바로 가기" className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-sky-main/40">
+        <b className="font-jua px-1 text-lg text-sky-ink">지금 처리할 일</b>
+        {todoChips.length === 0
+          ? <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700">모두 처리했어요</span>
+          : todoChips.map((x) => <a key={x.href} href={x.href} className="rounded-full bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200">{x.label} <b className="text-red-500">{x.n}</b></a>)}
+        <span className="ml-auto flex flex-wrap gap-1.5 text-sm">
+          <a href="#list" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">신청 목록</a>
+          <a href="#recent" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">최근 신청</a>
+          <a href="#month" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">이번 달 준비</a>
+          <a href="#setup" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">설정</a>
+        </span>
+      </nav>
       {linked && <p className="card !bg-emerald-50 text-center font-bold text-emerald-700"><Icon name="card" size={20} className="mr-1" />입금을 학생 신청에 연결하고 납부 확인했어요</p>}
       {roundFix && (
         <div className="space-y-1 rounded-3xl border-2 border-sky-main bg-white p-4 text-sm">
@@ -347,7 +351,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       })()}
 
       {waiting.length > 0 && (
-        <CloseOnSubmitForm action={bulkConfirmPayment} className="block rounded-3xl border-2 border-amber-300 bg-amber-50 p-5">
+        <CloseOnSubmitForm id="pay" action={bulkConfirmPayment} className="block scroll-mt-24 rounded-3xl border-2 border-amber-300 bg-amber-50 p-5">
           <p className="flex items-center gap-1.5 font-jua text-2xl text-amber-700"><Icon name="alert" size={30} />수업 전 입금 대기 {waiting.length}명</p>
           <p className="mt-1 text-sm text-slate-600">입금 문자 자동 확인이 켜져 있으면 입금자명·금액이 맞는 학생은 자동으로 납부 확인돼요. 남은 학생은 통장과 맞춰 보고 체크한 뒤 [납부 확인]을 눌러 주세요.</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="pending-alert" /> {waiting.length}명 전체 선택</label>
@@ -398,7 +402,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       <ReceiptReviewBox apps={everything} />
 
       {waitingDeposits.length > 0 && (
-        <section className="rounded-3xl border-2 border-amber-200 bg-amber-50 p-5">
+        <section id="early" className="scroll-mt-24 rounded-3xl border-2 border-amber-200 bg-amber-50 p-5">
           <p className="flex items-center gap-1.5 font-jua text-xl text-amber-700"><Icon name="mail" size={26} />신청서 없는 입금 {waitingDeposits.length}건</p>
           <p className="mt-1 text-sm text-slate-600">교재비로 보이는 입금이 먼저 왔어요. 14일 안에 입금자명·금액이 같은 신청서(또는 인강 주문)가 들어오면 자동으로 납부 확인되고 여기서 빠져요.</p>
           <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -419,7 +423,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       )}
 
       {bookChecks.length > 0 && (
-        <section className="rounded-3xl border-2 border-red-200 bg-red-50 p-5">
+        <section id="sms" className="scroll-mt-24 rounded-3xl border-2 border-red-200 bg-red-50 p-5">
           <p className="flex items-center gap-1.5 font-jua text-xl text-red-600"><Icon name="siren" size={26} />교재비 입금 문자 확인 필요 {bookChecks.length}건</p>
           <p className="mt-1 text-sm text-slate-600">입금자명이 같은 학생이 여러 명이거나 금액이 달라서 자동으로 확정하지 못했어요. 맞는 학생을 골라 [처리]하거나, 관계없으면 무시해 주세요.</p>
           <ul className="mt-3 space-y-2">
@@ -460,7 +464,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       )}
 
       {unslotted.length > 0 && (
-        <CloseOnSubmitForm action={bulkChangeSlot} className="block rounded-3xl border-2 border-sky-main bg-white p-5">
+        <CloseOnSubmitForm id="slot" action={bulkChangeSlot} className="block scroll-mt-24 rounded-3xl border-2 border-sky-main bg-white p-5">
           <p className="flex items-center gap-1.5 font-jua text-xl text-sky-ink"><Icon name="clock" size={26} />수강 시간을 정해야 하는 학생 {unslotted.length}명</p>
           <p className="mt-1 text-sm text-slate-600">예전에 신청해서 오전/저녁이 비어 있어요. 체크한 뒤 오전반 또는 저녁반을 눌러 주세요.</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="unslotted" /> {unslotted.length}명 전체 선택</label>
@@ -482,10 +486,32 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
         </CloseOnSubmitForm>
       )}
 
+
+      <details id="month" className="card !p-4" open={checkTodo > 0}>
+        <summary className="flex cursor-pointer flex-wrap items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="calendar" size={26} />이번 달 할 일 <span className="text-sm text-slate-500">· {cohortLabel(checklist.cohort)} 개강 {md(checklist.first)} 준비</span> <span className={`ml-2 rounded-full px-2.5 py-0.5 font-body text-xs font-bold ${checkTodo > 0 ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>{checkTodo > 0 ? `남은 일 ${checkTodo}개` : "모두 완료"}</span></summary>
+        <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          {checklist.items.map((it) => (
+            <li key={it.key} className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl px-3 py-2 text-sm ${it.state === "todo" ? "bg-amber-50" : it.state === "done" ? "bg-emerald-50/60" : "bg-slate-50 text-slate-400"}`}>
+              {it.state === "later" ? <span>○</span> : <Icon name={it.state === "done" ? "check" : "alert"} size={18} />}
+              <b className={it.state === "later" ? "font-normal" : "text-sky-ink"}>{it.title}</b>
+              {it.state === "later" && it.from && <span className="text-xs">{md(it.from)}부터</span>}
+              {it.state !== "later" && it.detail && <span className="text-xs text-slate-500">{it.detail}</span>}
+              {it.warn && it.state !== "done" && <span className="w-full text-xs font-bold text-red-600">{it.warn}</span>}
+              <span className="ml-auto flex items-center gap-2">
+                {it.state === "todo" && it.action === "kick" && (
+                  <form action={markChatKicked}><button className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep">내보냈어요 ✓</button></form>
+                )}
+                {it.state === "todo" && it.href && <a href={it.href} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep">바로가기 →</a>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       {/* ── 최근 신청: 수강·YBM 인강 주문을 한 목록에 최신순으로 (특강은 [특강 관리]에서) ── */}
       <details id="recent" className="card !p-4" open={alerts.fresh.length > 0}>
         <summary className="font-jua cursor-pointer text-lg text-sky-ink">
-          <Icon name="new" size={22} className="mr-1" />최근 신청 <span className="text-sm text-slate-500">· 수강·인강 주문 최신순 (특강은 [특강 관리]에서)</span>
+          <Icon name="new" size={22} className="mr-1" />최근 신청 <span className="text-sm text-slate-500">· {cohortLabel(now)}부터 · 수강·인강 주문 최신순 (특강은 [특강 관리]에서)</span>
           {alerts.fresh.length > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 text-sm text-white">{alerts.fresh.length}</span>}
         </summary>
         <ul className="mt-2 divide-y divide-sky-soft text-sm">
@@ -502,63 +528,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
         {!ra && alerts.recent.length > 30 && <a href={`${link({ ra: "1" })}#recent`} className="mt-2 block text-center text-sm text-sky-deep underline">더 보기 (최근 300건)</a>}
       </details>
 
-      <LoginModeCard />
-
-      <details id="settings" className="card !p-4">
-        <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="settings" size={24} className="mr-1" />기본 설정 (모집 기수 · 계좌 · 카페·블로그 주소)</summary>
-        <div className="mt-4">
-          <CloseOnSubmitForm action={saveSettings} className="card grid gap-4 sm:grid-cols-[10rem_7rem_1fr_auto] sm:items-end">
-          <label>
-            <span className="label">현재 모집 기수 <span className="font-normal text-slate-400">(비우면 자동: {cohortLabel(now)})</span></span>
-            <input type="month" name="current_cohort" defaultValue={rawCohort} className="input" />
-          </label>
-          <label>
-            <span className="label">학생에게 보여줄 입금 계좌</span>
-            <input name="bank_account" defaultValue={account} className="input" placeholder="예: OO은행 000-0000-0000 (예금주)" />
-          </label>
-          <label className="sm:col-span-4">
-            <span className="label">첫 수업 미션 · 네이버 카페 주소 <span className="font-normal text-slate-400">(비우면 숙제 게시판 주소)</span></span>
-            <input type="url" name="cafe_url" defaultValue={cafeUrl} className="input" placeholder="https://cafe.naver.com/..." />
-          </label>
-          <label className="sm:col-span-4">
-            <span className="label">첫 수업 미션 · 블로그 주소 <span className="font-normal text-slate-400">(비우면 blog.naver.com/vella_toeic)</span></span>
-            <input type="url" name="blog_url" defaultValue={blogUrl} className="input" placeholder="https://blog.naver.com/..." />
-          </label>
-          <label className="sm:col-span-4">
-            <span className="label">스터디 인증 게시판 링크 <span className="font-normal text-slate-400">(네이버 카페 &apos;문풀반 스터디 인증&apos; · 공지의 [인증하러 가기] 버튼)</span></span>
-            <input type="url" name="study_board_url" defaultValue={studyBoardUrl} className="input" placeholder="https://cafe.naver.com/..." />
-          </label>
-          <label className="sm:col-span-3">
-            <span className="label">네이버 카페 숙제 게시판 주소</span>
-            <input type="url" name="cafe_homework_url" defaultValue={cafeHomeworkUrl} className="input" placeholder="https://cafe.naver.com/..." />
-          </label>
-          <div className="space-y-2 rounded-2xl bg-[#fff9e0] p-3 sm:col-span-4">
-            <p className="label !mb-0"><Icon name="chat" size={20} className="mr-1" />단톡방 (매달 새로 열어요) <span className="font-normal text-slate-500">· 학생은 자기 수강 달 방만, 그 반 개강 전날부터 그 달 열람 마감일까지 보여요 · 비우면 &apos;링크가 곧 올라와요&apos;</span></p>
-            {chatRooms.map((r) => (
-              <div key={r.month} className="grid gap-2 sm:grid-cols-[6rem_1fr_8rem] sm:items-center">
-                <span className="font-jua text-sky-ink">{Number(r.month.slice(5, 7))}월 단톡방</span>
-                <input type="url" name={`chat_url__${r.month}`} defaultValue={r.url} className="input" placeholder="https://open.kakao.com/..." aria-label={`${Number(r.month.slice(5, 7))}월 단톡방 오픈채팅 링크`} />
-                <input name={`chat_code__${r.month}`} defaultValue={r.code} className="input" placeholder="참여코드" aria-label={`${Number(r.month.slice(5, 7))}월 단톡방 참여코드`} />
-              </div>
-            ))}
-          </div>
-          <label className="sm:col-span-4">
-            <span className="label"><Icon name="gift" size={20} className="mr-1" />벨라토익 카톡 채널 주소 <span className="font-normal text-slate-400">(선물 결과 카드의 [카톡 채널 열기] 버튼, 비우면 버튼 숨김)</span></span>
-            <input type="url" name="kakao_channel_url" defaultValue={kakaoChannel} className="input" placeholder="https://pf.kakao.com/..." />
-          </label>
-          <label className="sm:col-span-4">
-            <span className="label"><Icon name="clipboard" size={20} className="mr-1" />YBM 수강증 메뉴 위치 <span className="font-normal text-slate-400">(교재 신청서 &apos;수강증 불러오는 방법&apos; 2번에 그대로 나와요, 비우면 &apos;내 수강 정보에서&apos;)</span></span>
-            <input name="receipt_menu" defaultValue={receiptMenu ?? ""} className="input" placeholder="예: YBM어학원 앱 → 마이페이지 → 수강증" maxLength={80} />
-          </label>
-          <button className="btn !py-3">저장</button>
-          <p className="text-xs text-slate-500 sm:col-span-3">
-            새 신청만 이 기수로 저장돼요.<br />바꿔도 지금 수업 중인 반에는 영향이 없어요.
-          </p>
-        </CloseOnSubmitForm>
-          <p className="mt-3 rounded-2xl bg-sky-soft p-3 text-sm text-sky-ink"><Icon name="book" size={18} className="mr-1" />교재 회차는 자동이에요 · 이번 달 {roundOf(thisMonth)}회차 / 다음 달 {roundOf(movableCohorts(thisMonth)[1])}회차 <span className="text-slate-500">(홀수달 1회차, 짝수달 2회차)</span></p>
-        </div>
-      </details>
-
+      <h2 id="list" className="scroll-mt-24 pt-2 font-jua text-2xl text-sky-ink">신청 목록</h2>
       <div className="flex flex-wrap gap-2">
         {[...cohorts, "all"].map((x) => (
           <a key={x} href={link({ c: x })} className={`rounded-full px-4 py-2 text-sm font-bold ${c === x ? "bg-sky-ink text-white" : "bg-white text-sky-ink"}`}>
@@ -713,6 +683,64 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
           })}
         </div>
       ))}
+
+      <h2 id="setup" className="scroll-mt-24 pt-4 font-jua text-2xl text-sky-ink">설정</h2>
+      <LoginModeCard />
+
+      <details id="settings" className="card !p-4">
+        <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="settings" size={24} className="mr-1" />기본 설정 (모집 기수 · 계좌 · 카페·블로그 주소)</summary>
+        <div className="mt-4">
+          <CloseOnSubmitForm action={saveSettings} className="card grid gap-4 sm:grid-cols-[10rem_7rem_1fr_auto] sm:items-end">
+          <label>
+            <span className="label">현재 모집 기수 <span className="font-normal text-slate-400">(비우면 자동: {cohortLabel(now)})</span></span>
+            <input type="month" name="current_cohort" defaultValue={rawCohort} className="input" />
+          </label>
+          <label>
+            <span className="label">학생에게 보여줄 입금 계좌</span>
+            <input name="bank_account" defaultValue={account} className="input" placeholder="예: OO은행 000-0000-0000 (예금주)" />
+          </label>
+          <label className="sm:col-span-4">
+            <span className="label">첫 수업 미션 · 네이버 카페 주소 <span className="font-normal text-slate-400">(비우면 숙제 게시판 주소)</span></span>
+            <input type="url" name="cafe_url" defaultValue={cafeUrl} className="input" placeholder="https://cafe.naver.com/..." />
+          </label>
+          <label className="sm:col-span-4">
+            <span className="label">첫 수업 미션 · 블로그 주소 <span className="font-normal text-slate-400">(비우면 blog.naver.com/vella_toeic)</span></span>
+            <input type="url" name="blog_url" defaultValue={blogUrl} className="input" placeholder="https://blog.naver.com/..." />
+          </label>
+          <label className="sm:col-span-4">
+            <span className="label">스터디 인증 게시판 링크 <span className="font-normal text-slate-400">(네이버 카페 &apos;문풀반 스터디 인증&apos; · 공지의 [인증하러 가기] 버튼)</span></span>
+            <input type="url" name="study_board_url" defaultValue={studyBoardUrl} className="input" placeholder="https://cafe.naver.com/..." />
+          </label>
+          <label className="sm:col-span-3">
+            <span className="label">네이버 카페 숙제 게시판 주소</span>
+            <input type="url" name="cafe_homework_url" defaultValue={cafeHomeworkUrl} className="input" placeholder="https://cafe.naver.com/..." />
+          </label>
+          <div className="space-y-2 rounded-2xl bg-[#fff9e0] p-3 sm:col-span-4">
+            <p className="label !mb-0"><Icon name="chat" size={20} className="mr-1" />단톡방 (매달 새로 열어요) <span className="font-normal text-slate-500">· 학생은 자기 수강 달 방만, 그 반 개강 전날부터 그 달 열람 마감일까지 보여요 · 비우면 &apos;링크가 곧 올라와요&apos;</span></p>
+            {chatRooms.map((r) => (
+              <div key={r.month} className="grid gap-2 sm:grid-cols-[6rem_1fr_8rem] sm:items-center">
+                <span className="font-jua text-sky-ink">{Number(r.month.slice(5, 7))}월 단톡방</span>
+                <input type="url" name={`chat_url__${r.month}`} defaultValue={r.url} className="input" placeholder="https://open.kakao.com/..." aria-label={`${Number(r.month.slice(5, 7))}월 단톡방 오픈채팅 링크`} />
+                <input name={`chat_code__${r.month}`} defaultValue={r.code} className="input" placeholder="참여코드" aria-label={`${Number(r.month.slice(5, 7))}월 단톡방 참여코드`} />
+              </div>
+            ))}
+          </div>
+          <label className="sm:col-span-4">
+            <span className="label"><Icon name="gift" size={20} className="mr-1" />벨라토익 카톡 채널 주소 <span className="font-normal text-slate-400">(선물 결과 카드의 [카톡 채널 열기] 버튼, 비우면 버튼 숨김)</span></span>
+            <input type="url" name="kakao_channel_url" defaultValue={kakaoChannel} className="input" placeholder="https://pf.kakao.com/..." />
+          </label>
+          <label className="sm:col-span-4">
+            <span className="label"><Icon name="clipboard" size={20} className="mr-1" />YBM 수강증 메뉴 위치 <span className="font-normal text-slate-400">(교재 신청서 &apos;수강증 불러오는 방법&apos; 2번에 그대로 나와요, 비우면 &apos;내 수강 정보에서&apos;)</span></span>
+            <input name="receipt_menu" defaultValue={receiptMenu ?? ""} className="input" placeholder="예: YBM어학원 앱 → 마이페이지 → 수강증" maxLength={80} />
+          </label>
+          <button className="btn !py-3">저장</button>
+          <p className="text-xs text-slate-500 sm:col-span-3">
+            새 신청만 이 기수로 저장돼요.<br />바꿔도 지금 수업 중인 반에는 영향이 없어요.
+          </p>
+        </CloseOnSubmitForm>
+          <p className="mt-3 rounded-2xl bg-sky-soft p-3 text-sm text-sky-ink"><Icon name="book" size={18} className="mr-1" />교재 회차는 자동이에요 · 이번 달 {roundOf(thisMonth)}회차 / 다음 달 {roundOf(movableCohorts(thisMonth)[1])}회차 <span className="text-slate-500">(홀수달 1회차, 짝수달 2회차)</span></p>
+        </div>
+      </details>
     </div>
   );
 }

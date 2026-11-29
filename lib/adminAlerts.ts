@@ -10,15 +10,17 @@ export type RecentItem = { id: string; at: string; type: "수강" | "인강"; na
 const YBM = { pending: "입금 대기", paid: "발송 대기", shipped: "발송 완료", cancelled: "취소" } as const;
 
 export async function recentApplications(limit = 300): Promise<RecentItem[]> {
-  const [apps, ybm] = await Promise.all([listApplications(), listYbmOrders()]);
+  const [apps, ybm, cohort] = await Promise.all([listApplications(), listYbmOrders(), currentCohort()]);
+  // 지난 기수 신청은 보여주지 않아요 (2026-11-29 Vella): 수강은 현재 모집 기수부터, 인강 주문(기수 없음)은 최근 30일
+  const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const items: RecentItem[] = [
-    ...apps.filter(visibleToAdmin).map((a) => ({
+    ...apps.filter(visibleToAdmin).filter((a) => a.cohort >= cohort).map((a) => ({
       id: a.id, at: a.created_at, type: "수강" as const, name: a.name,
       detail: `${COURSES[a.course].label} ${TRACKS[a.track]} · ${a.slot ? TIME_SLOTS[a.slot] : "시간 미정"} · ${KINDS[a.kind].short}`,
       warn: a.status === "pending" ? "미납" : a.status === "refunded" ? "환불" : a.status === "cancelled" ? "취소" : undefined,
       href: `/admin/students/${a.id}`,
     })),
-    ...ybm.filter(visibleToAdmin).map((o) => ({
+    ...ybm.filter(visibleToAdmin).filter((o) => o.created_at >= monthAgo).map((o) => ({
       id: o.id, at: o.created_at, type: "인강" as const, name: o.name,
       detail: `개념 zip · ${YBM[o.status]}`,
       warn: o.status === "pending" ? "입금 대기" : o.status === "cancelled" ? "취소" : undefined,

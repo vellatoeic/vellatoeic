@@ -78,6 +78,7 @@ test("자동 취소는 관리자 목록에 안 보이고, 관리자 취소는 �
   await updateApplication(m.id, { status: "cancelled", cancel_reason: "admin", cancelled_at: new Date().toISOString() });
   assert.equal(visibleToAdmin((await getApplication(t.id))!), false);
   assert.equal(visibleToAdmin((await getApplication(m.id))!), true);
+  await setSetting("current_cohort", "2026-11"); // 최근 신청은 현재 모집 기수부터만 보여요
   const recent = await recentApplications();
   assert.equal(recent.some((x) => x.id === t.id), false);
   assert.equal(recent.find((x) => x.id === m.id)?.warn, "취소");
