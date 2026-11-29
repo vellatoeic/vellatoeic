@@ -22,8 +22,7 @@ export function stepsLeft(p: Pick<Profile, "phone" | "target_score" | "reasons">
   const out: Step[] = [];
   if (needLink) out.push("link");
   if (!p?.phone) out.push("phone");
-  if (!p?.target_score) out.push("target");
-  if (!p?.reasons?.length) out.push("reason");
+  // 목표 점수·공부 이유는 묻지 않아요 (2026-11-29 Vella: 첫 수업 미션 소개에서 받아요). 이미 적은 값과 '내 정보' 화면은 그대로 둬요.
   return out;
 }
 export const profileDone = (p: Pick<Profile, "phone" | "target_score" | "reasons"> | null) => stepsLeft(p, false).length === 0;

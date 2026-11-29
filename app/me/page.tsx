@@ -52,8 +52,9 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <section className="card divide-y divide-sky-soft !py-2">
             <Row label="이름" value={name} />
             <Row label="휴대폰" value={phoneLabel(profile?.phone ?? null)} edit="phone" />
-            <Row label="목표 점수" value={profile?.target_score ? `${profile.target_score}점` : ""} edit="target" />
-            <Row label="공부 이유" value={profile?.reasons?.length ? [...profile.reasons.map(reasonLabel), ...(profile.reason_note ? [`(${profile.reason_note})`] : [])].join(" · ") : ""} edit="reason" />
+            {/* 목표 점수·공부 이유는 새로 묻지 않아요(첫 수업 미션에서 받아요). 예전에 적은 학생만 보여요 */}
+            {profile?.target_score ? <Row label="목표 점수" value={profile?.target_score ? `${profile.target_score}점` : ""} edit="target" /> : null}
+            {profile?.reasons?.length ? <Row label="공부 이유" value={profile?.reasons?.length ? [...profile.reasons.map(reasonLabel), ...(profile.reason_note ? [`(${profile.reason_note})`] : [])].join(" · ") : ""} edit="reason" /> : null}
           </section>
         </div>
 
