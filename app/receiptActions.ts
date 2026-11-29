@@ -35,6 +35,7 @@ export type ReceiptResult = {
   message: string;
   classes: ReceiptClass[];
   kind: Kind | null;
+  receiptName?: string | null; // 수강증 수강생 칸에서 읽은 이름 (올린 본인 확인 창에만 보여줘요)
   schedules?: string[]; // classes와 같은 순서: [일정표] 기준 그 반 수업 기간 (예: 수업 12/1(화) ~ 12/24(목) · 16회)
 };
 
@@ -103,5 +104,5 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
   }, image);
 
   const classes = analysis?.classes ?? [];
-  return { id, status: outcome, message, classes, kind: analysis?.kind ?? null, schedules: table ? classes.map(table.line) : [] };
+  return { id, status: outcome, message, classes, kind: analysis?.kind ?? null, receiptName: analysis?.receiptName ?? null, schedules: table ? classes.map(table.line) : [] };
 }

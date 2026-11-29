@@ -108,3 +108,13 @@ test("관리자 카카오·구글 계정: 계정 고유번호로 등록하고, �
   assert.equal(isAdminOAuth("add"), true);
   assert.equal(isAdminOAuth("admin"), false);
 });
+
+test("예약 전환: 12/1 0시 전에는 저장된 방식, 그 뒤에는 예약한 방식 · 잘못된 예약은 무시", async () => {
+  const { scheduledMode, parseLoginSchedule } = await import("@/lib/socialLogin");
+  const raw = "social|2026-12-01T00:00:00+09:00";
+  assert.equal(scheduledMode("both", raw, Date.parse("2026-11-30T23:59:59+09:00")), "both");
+  assert.equal(scheduledMode("both", raw, Date.parse("2026-12-01T00:00:00+09:00")), "social");
+  assert.equal(scheduledMode("both", "", Date.parse("2026-12-02T00:00:00+09:00")), "both");
+  assert.equal(parseLoginSchedule("social|언젠가"), null);
+  assert.equal(parseLoginSchedule("naver|2026-12-01T00:00:00+09:00"), null);
+});

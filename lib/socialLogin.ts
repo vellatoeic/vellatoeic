@@ -20,6 +20,18 @@ export const LOGIN_MODES: { id: LoginMode; label: string; desc: string }[] = [
 ];
 export const loginModeOf = (v: string | null | undefined): LoginMode => (v === "both" || v === "social" ? v : "pin");
 
+// 예약 전환 (settings.login_mode_schedule = "방식|시각", 예: "social|2026-12-01T00:00:00+09:00")
+// 그 시각부터는 저장된 방식 대신 예약한 방식으로 동작해요. 관리자가 [저장]으로 방식을 직접 고르면 예약은 지워져요(바로 되돌리기).
+export function parseLoginSchedule(raw: string | null | undefined): { mode: LoginMode; at: string } | null {
+  const [mode, at] = (raw ?? "").split("|");
+  if (!["pin", "both", "social"].includes(mode) || !Number.isFinite(Date.parse(at ?? ""))) return null;
+  return { mode: mode as LoginMode, at };
+}
+export function scheduledMode(saved: LoginMode, scheduleRaw: string | null | undefined, nowMs = Date.now()): LoginMode {
+  const s = parseLoginSchedule(scheduleRaw);
+  return s && nowMs >= Date.parse(s.at) ? s.mode : saved;
+}
+
 type Env = Record<string, string | undefined>;
 // 키가 들어 있는 로그인만 켜져요 (카카오는 키를 넣는 순간 버튼이 생겨요)
 export function providerReady(p: Provider, env: Env = process.env) {

@@ -1,5 +1,5 @@
 import { COURSES, KINDS, TRACKS, TIME_SLOTS, cohortLabel } from "@/lib/config";
-import { currentCohort, isPreview, listApplications, listExamResults, listExams, type Application, type ExamInfoRow, type ExamResultRow } from "@/lib/db";
+import { currentCohort, isPreview, listApplications, listExamResults, listExams, listProspects, type Application, type ExamInfoRow, type ExamResultRow } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { isActive } from "@/lib/access";
 import { PART_NAMES, REVIEW_REASONS, examStats, reviewReason, sameName, type ReviewReason } from "@/lib/mockScores";
@@ -14,8 +14,8 @@ import AdminTabs from "../AdminTabs";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "모의고사 · vella_toeic", robots: { index: false } };
 
-type Student = { no: string; name: string; app: Application };
-const label = (a: Application) => `${cohortLabel(a.cohort)} ${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""} · ${KINDS[a.kind].short}`;
+type Student = { no: string; name: string; app: Application | null }; // app이 없으면 비수강생(특강만 신청한 사람)
+const label = (a: Application | null) => !a ? "비수강생 · 카카오·구글 가입" : `${cohortLabel(a.cohort)} ${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""} · ${KINDS[a.kind].short}`;
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
 // 관리 [모의고사] (첫토익 성적 연동 · 결과화면 가이드 3장)
@@ -34,6 +34,8 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
   // 개인번호별 학생 (가장 최근 신청으로 표시)
   const byNo = new Map<string, Student>();
   for (const a of apps.filter((x) => x.student_no && isActive(x)).sort((x, y) => x.created_at.localeCompare(y.created_at))) byNo.set(a.student_no!, { no: a.student_no!, name: a.name, app: a });
+  // 비수강생(특강만 신청, 개인번호 있음)도 후보에 넣어요. 같은 번호의 수강 신청이 있으면 수강생 쪽을 써요.
+  for (const g of await safe("scores.prospects", () => listProspects(), [])) if (g.student_no && !byNo.has(g.student_no)) byNo.set(g.student_no, { no: g.student_no, name: g.name, app: null });
   const students = [...byNo.values()];
   const candidatesOf = (name: string) => students.filter((s) => sameName(s.name, name));
 
@@ -192,7 +194,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
                             </label>
                           ))}
                           {cands.length > 1 && <span className="text-xs font-bold text-amber-700">동명이인 {cands.length}명 · 직접 골라 주세요</span>}
-                          {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름 학생이 없어요{x.match_note === "일치하는 학생 없음" ? " (가입 안내 또는 이름 확인)" : ""}</span>}
+                          {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름의 수강생·비수강생이 없어요. 비수강생이면 <b>vellatoeic.vercel.app/special?guest=1</b>에서 카카오·구글로 가입하면 여기 후보로 나와요.</span>}
                           <input name={`typed:${x.result_id}`} inputMode="numeric" maxLength={6} placeholder="개인번호 직접" className="input !w-36 !py-1.5 text-sm" />
                         </div>
                       </div>

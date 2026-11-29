@@ -435,6 +435,7 @@ export async function markChatKicked() {
 export async function saveLoginMode(fd: FormData) {
   if (!(await isAdmin())) return;
   await setSetting("login_mode", loginModeOf(clean(fd.get("login_mode"))));
+  await setSetting("login_mode_schedule", ""); // 직접 고르면 예약 전환은 지워요 (문제가 생기면 바로 되돌릴 수 있게)
   revalidatePath("/", "layout");
 }
 

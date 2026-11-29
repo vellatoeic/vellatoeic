@@ -7,13 +7,16 @@ import { getSetting, listCohortApplications } from "@/lib/db";
 import { isActive } from "@/lib/access";
 import { cohortLabel, thisMonthKST } from "@/lib/config";
 import { shiftMonth } from "@/lib/signupMonths";
-import { LOGIN_MODES, PROVIDERS, PROVIDER_LABEL, effectiveMode, loginModeOf, providerReady, readyProviders } from "@/lib/socialLogin";
+import { LOGIN_MODES, PROVIDERS, PROVIDER_LABEL, effectiveMode, loginModeOf, parseLoginSchedule, providerReady, readyProviders, scheduledMode } from "@/lib/socialLogin";
 
 const KEY_NAME = { google: "GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET", kakao: "KAKAO_REST_API_KEY" } as const;
 
 // 관리 첫 화면 '학생 로그인 방식': 이름+비밀번호만 / 둘 다 / 구글·카카오만 + 이번 달·다음 달 연결한 학생 수
 export default async function LoginModeCard() {
-  const saved = loginModeOf(await getSetting("login_mode"));
+  const stored = loginModeOf(await getSetting("login_mode"));
+  const schedule = parseLoginSchedule(await getSetting("login_mode_schedule"));
+  const saved = scheduledMode(stored, schedule ? `${schedule.mode}|${schedule.at}` : "");
+  const upcoming = schedule && Date.now() < Date.parse(schedule.at) ? schedule : null;
   const admins = await adminLogins();
   const ready = readyProviders();
   const mode = effectiveMode(saved, ready);
@@ -35,6 +38,11 @@ export default async function LoginModeCard() {
             </span>
           ))}
         </div>
+        {upcoming && (
+          <p className="rounded-xl bg-amber-50 p-3 font-bold text-amber-800">
+            예약: {new Date(upcoming.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}부터 &lsquo;{LOGIN_MODES.find((m) => m.id === upcoming.mode)!.label}&rsquo;(으)로 자동으로 바뀌어요. 아래에서 방식을 골라 [저장]하면 예약이 지워져요.
+          </p>
+        )}
         {saved !== mode && <p className="font-bold text-amber-700">켜진 구글·카카오 로그인이 없어서 지금은 이름 + 비밀번호로 동작해요.</p>}
         <CloseOnSubmitForm action={saveLoginMode} className="space-y-2">
           {LOGIN_MODES.map((m) => (

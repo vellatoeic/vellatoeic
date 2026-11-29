@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { appsByAccount, getApplications, getLoginLink, getProspectByAccount, getSetting, linkAccount, saveLoginLink, setSetting, touchLoginLink } from "./db";
 import { getStudentIds, isAdmin, setAccount, setAdmin, setPendingLink, setStudent } from "./auth";
 import { isActive, loginApps } from "./access";
-import { effectiveMode, isAdminLogin, isSignupNext, isSpecialNext, loginModeOf, parseAdminLogins, planLink, readyProviders, showPinLogin, showSocialLogin, withAdminLogin, type Provider } from "./socialLogin";
+import { effectiveMode, isAdminLogin, isSignupNext, isSpecialNext, loginModeOf, parseAdminLogins, planLink, readyProviders, scheduledMode, showPinLogin, showSocialLogin, withAdminLogin, type Provider } from "./socialLogin";
 import type { Profile } from "./socialAuth";
 import { recordLogin, recordProspectLogin } from "./loginActivity";
 import { safe } from "./safe";
@@ -11,7 +11,7 @@ import { safe } from "./safe";
 // 지금 학생 로그인 화면에 보여줄 것: 켜진 구글·카카오 버튼 + 이름·비밀번호 칸을 보여줄지
 export async function loginSetup() {
   const ready = readyProviders();
-  const mode = effectiveMode(loginModeOf(await getSetting("login_mode")), ready);
+  const mode = effectiveMode(scheduledMode(loginModeOf(await getSetting("login_mode")), await getSetting("login_mode_schedule")), ready);
   return { mode, providers: showSocialLogin(mode) ? ready : ([] as Provider[]), pin: showPinLogin(mode) };
 }
 
