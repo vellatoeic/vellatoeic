@@ -119,7 +119,12 @@ export type FaqItem = {
   published: boolean;
   sort_order: number;
   created_at: string;
+  audience?: FaqAudience; // public = 첫 화면·/faq에 누구나 · student = 로그인한 수강생에게 강의실 안에서만 (SQL 51)
 };
+export type FaqAudience = "public" | "student";
+// 공개 화면에는 수업·운영 노하우가 드러나지 않게 '공개' 질문만 보여요
+export const publicFaq = (items: FaqItem[]) => items.filter((f) => f.audience !== "student");
+export const studentFaq = (items: FaqItem[]) => items.filter((f) => f.audience === "student");
 
 export type StudentQuestion = {
   id: string;
@@ -907,7 +912,7 @@ export async function getFaq(id: string): Promise<FaqItem | null> {
   return mem.faq.find((f) => f.id === id) ?? null;
 }
 
-export async function createFaq(item: Pick<FaqItem, "category" | "question" | "answer" | "published" | "sort_order">) {
+export async function createFaq(item: Pick<FaqItem, "category" | "question" | "answer" | "published" | "sort_order" | "audience">) {
   if (sb) {
     const { error } = await sb.from("faq_items").insert(item);
     if (error) throw error;
@@ -916,7 +921,7 @@ export async function createFaq(item: Pick<FaqItem, "category" | "question" | "a
   mem.faq.push({ ...item, id: crypto.randomUUID(), created_at: new Date().toISOString() });
 }
 
-export async function updateFaq(id: string, patch: Partial<Pick<FaqItem, "category" | "question" | "answer" | "published" | "sort_order">>) {
+export async function updateFaq(id: string, patch: Partial<Pick<FaqItem, "category" | "question" | "answer" | "published" | "sort_order" | "audience">>) {
   if (!isUuid(id)) return;
   if (sb) {
     const { error } = await sb.from("faq_items").update(patch).eq("id", id);

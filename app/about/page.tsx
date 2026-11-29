@@ -16,7 +16,7 @@ export const metadata = pageMeta(
 const YBM_SIGNUP_URL = "https://www.ybmedu.com/seomyon/vellatoeic";
 
 const CLASSES = [
-  { icon: "reading", name: "시작반", goal: "토익 650 목표", body: "토익을 처음 시작하거나 다시 기초부터 잡고 싶은 분을 위한 개념반이에요. 개념집과 RC·LC 교재로 문법·어휘·듣기의 뼈대를 차근차근 쌓아요." },
+  { icon: "reading", name: "시작반", goal: "토익 650 목표", body: "토익을 처음 시작하거나 다시 기초부터 잡고 싶은 분을 위한 개념반이에요. 기초부터 토익의 뼈대를 차근차근 쌓아요." },
   { icon: "target", name: "문풀반", goal: "토익 750 목표", body: "개념을 아는 분을 위한 실전반이에요. 점수가 오르는 풀이 감각을 집중해서 끌어올려요." },
   { icon: "stopwatch", name: "속성반", goal: "한 달 집중", body: "한 달 동안 시작반과 문풀반을 함께 듣는 주 4일 집중 과정이에요. 짧은 기간에 개념과 실전을 한 번에 끝내고 싶은 분께 맞아요." },
   { icon: "calendar", name: "격일반", goal: "2달 완성", body: "월·수 또는 화·목, 주 2일씩 두 달 이어 들으면 한 과정이 완성돼요. 일정이 바쁜 직장인·대학생에게 좋아요." },
@@ -25,7 +25,7 @@ const CLASSES = [
 
 const CARE = [
   { icon: "stopwatch", title: "데일리 테스트", body: "매 수업 짧은 테스트로 실력이 쌓이는 걸 직접 확인해요." },
-  { icon: "star", title: "출석·숙제 스티커판", body: "QR로 출석하고 숙제를 내면 스티커판에 별이 쌓여요. 한 달 스티커판을 다 채우면 작은 선물도 준비돼 있어요." },
+  { icon: "star", title: "출석·숙제 스티커판", body: "출석과 숙제가 스티커로 쌓여요. 다 채우면 깜짝 선물이 기다려요 :)" },
   { icon: "mic", title: "특강", body: "매달 두 번, 수강생만을 위한 특강이 열려요. 현장 또는 라이브로 참여할 수 있어요." },
   { icon: "replay", title: "강의 다시 보기", body: "놓친 수업은 강의실에서 종강일까지 다시 볼 수 있어요." },
 ];

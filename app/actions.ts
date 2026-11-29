@@ -890,7 +890,8 @@ function faqFields(fd: FormData) {
   const category = clean(fd.get("category")) || clean(fd.get("new_category"));
   const question = clean(fd.get("question"));
   const answer = String(fd.get("answer") ?? "").trim().slice(0, 3000);
-  return category && question ? { category, question, answer } : null;
+  const audience: "public" | "student" = clean(fd.get("audience")) === "student" ? "student" : "public";
+  return category && question ? { category, question, answer, audience } : null;
 }
 
 export async function addFaq(fd: FormData) {
@@ -901,6 +902,8 @@ export async function addFaq(fd: FormData) {
   await createFaq({ ...fields, published: !!fd.get("published"), sort_order: last + 10 });
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 export async function saveFaq(fd: FormData) {
@@ -910,6 +913,8 @@ export async function saveFaq(fd: FormData) {
   await updateFaq(clean(fd.get("id")), { ...fields, published: !!fd.get("published") });
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 // 카테고리 이름 바꾸기: 그 카테고리의 모든 질문을 한 번에 새 이름으로 옮겨요.
@@ -921,6 +926,8 @@ export async function renameFaqCategory(fd: FormData) {
   for (const f of (await listFaq()).filter((x) => x.category === from)) await updateFaq(f.id, { category: to });
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 export async function toggleFaq(fd: FormData) {
@@ -929,6 +936,8 @@ export async function toggleFaq(fd: FormData) {
   if (item) await updateFaq(item.id, { published: !item.published });
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 // 같은 카테고리 안에서 한 칸 위/아래로 옮겨요.
@@ -944,6 +953,8 @@ export async function moveFaq(fd: FormData) {
   await Promise.all([updateFaq(list[i].id, { sort_order: list[j].sort_order }), updateFaq(list[j].id, { sort_order: list[i].sort_order })]);
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 export async function removeFaq(fd: FormData) {
@@ -951,6 +962,8 @@ export async function removeFaq(fd: FormData) {
   await deleteFaq(clean(fd.get("id")));
   revalidatePath("/admin/faq");
   revalidatePath("/faq");
+  revalidatePath("/");
+  revalidatePath("/class/faq");
 }
 
 export async function toggleQuestionChecked(fd: FormData) {

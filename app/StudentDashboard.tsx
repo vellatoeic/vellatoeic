@@ -224,7 +224,8 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
         <Row href="/class/scores" icon="trophy" title="내 모의고사 성적" sub="개인번호 · 총점 · 틀린 문항" />
         <Row href="/special" icon="mic" title="특강" sub="신청 · 자료 · 다시 보기" />
         <Row href="/notices" icon="megaphone" title="공지" />
-        <Row href="/faq" icon="book" title="자주 묻는 질문" />
+        <Row href="/class/faq" icon="book" title="수강생 자주 묻는 질문" />
+        <Row href="/faq" icon="book" title="교재·신청 자주 묻는 질문" />
         <Row href="/?home=1" icon="school" title="벨라토익 홈" sub="소개 · 강좌 시간표" />
       </section>
 

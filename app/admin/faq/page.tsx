@@ -22,6 +22,12 @@ function Fields({ item, categories }: { item?: FaqItem; categories: string[] }) 
       </div>
       <label><span className="text-xs text-slate-500">질문</span><input name="question" defaultValue={item?.question} required className="input !py-2" /></label>
       <label><span className="text-xs text-slate-500">답</span><textarea name="answer" defaultValue={item?.answer} rows={3} className="input !py-2" /></label>
+      <label><span className="text-xs text-slate-500">누구에게 보여줄까요</span>
+        <select name="audience" defaultValue={item?.audience ?? "public"} className="input !py-2">
+          <option value="public">공개 (첫 화면 · 자주 묻는 질문에 누구나)</option>
+          <option value="student">수강생 전용 (로그인한 수강생에게 강의실 안에서만)</option>
+        </select>
+      </label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={item ? item.published : true} className="h-4 w-4 accent-sky-deep" /> 학생에게 공개</label>
     </>
   );
@@ -64,6 +70,7 @@ export default async function FaqAdmin() {
                 <li key={f.id} className="py-2">
                   <div className="flex items-start gap-2">
                     <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${f.published ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{f.published ? "공개" : "숨김"}</span>
+                    <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${f.audience === "student" ? "bg-sky-soft text-sky-ink" : "bg-amber-50 text-amber-700"}`}>{f.audience === "student" ? "수강생 전용" : "누구나"}</span>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-slate-800">{f.question}</p>
                       <p className={`text-sm ${f.answer ? "text-slate-500" : "text-amber-600"}`}>{f.answer || "답을 채워 주세요"}</p>

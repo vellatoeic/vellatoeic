@@ -7,7 +7,7 @@ import Reveal from "@/components/home/Reveal";
 import ClassFinder from "@/components/home/ClassFinder";
 import Reviews from "@/components/home/Reviews";
 import Courses from "@/components/home/Courses";
-import { getSetting, listFaq, listSpecialLectures } from "@/lib/db";
+import { getSetting, listFaq, listSpecialLectures, publicFaq } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import { publicSpecials } from "@/lib/specialPlan";
 import { jsonLdHtml } from "@/lib/seo";
@@ -85,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
   const [specials, courseMonth, faq, kakaoSetting] = await Promise.all([
     safe("home.specials", () => listSpecialLectures(), []),
     safe("home.courseMonth", () => homeCourseMonth(), null),
-    safe("home.faq", () => listFaq(), []),
+    safe("home.faq", async () => publicFaq(await listFaq()), []),
     safe("home.kakao", () => getSetting("kakao_channel_url"), ""),
   ]);
   const thisMonth = publicSpecials(specials).filter((event) => event.event_date.startsWith(month)); // 공개 전 초안 제외
@@ -158,7 +158,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
             ) : thisMonth.length > 0 && (
               <QuickItem href="/special" ic="mic" title="특강 다시 보기" sub="신청한 학생은 이번 달 말까지 다시 볼 수 있어요" />
             )}
-            <QuickItem href="/faq" ic="feedback" title="자주 묻는 질문" sub="교재 · 강의실 · 라이브 · 출석 · 숙제" />
+            <QuickItem href="/faq" ic="feedback" title="자주 묻는 질문" sub="교재 선택 · 교재비 · 교재 수령 · 라이브" />
           </div>
         </div>
       </section>
@@ -166,7 +166,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       {/* ── 나에게 맞는 반 찾기 ── */}
       <section className="sec" id="finder">
         <div className="wrap">
-          <SecHead eyebrow="CLASS FINDER" title="나에게 맞는 반 찾기" sub="세 문제면 충분해요. 소개 자료 속 '선택 길잡이' 문장 그대로!" />
+          <SecHead eyebrow="CLASS FINDER" title="나에게 맞는 반 찾기" sub="세 문제면 충분해요." />
           <div className="finder-grid">
             <div className="rv"><ClassFinder kakaoUrl={kakaoUrl} /></div>
             <div className="class-list">{CLASSES_INTRO.map((c) => <ClassCard key={c.id} c={c} />)}</div>
@@ -296,7 +296,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       {/* ── 자주 묻는 질문 (관리 [FAQ]와 같은 내용) ── */}
       <section className="sec faq-sec" id="faq">
         <div className="wrap narrow">
-          <SecHead eyebrow="FAQ" title="자주 묻는 질문" sub="교재비 · 강의실 · 라이브 · 출석 · 숙제 · LC 음원 · 특강 · 데일리 테스트" />
+          <SecHead eyebrow="FAQ" title="자주 묻는 질문" sub="교재 선택 · 교재비 · 입금 확인 · 교재 수령 · 라이브" />
           <FaqList items={faq} />
         </div>
       </section>

@@ -1,15 +1,15 @@
-import { listFaq } from "@/lib/db";
+import { listFaq, publicFaq } from "@/lib/db";
 import { pageMeta } from "@/lib/seo";
 import FaqList from "@/components/FaqList";
 import FaqSearch from "@/components/FaqSearch";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMeta("자주 묻는 질문 | 부산 서면 토익 벨라토익", "부산 서면 토익 벨라토익 자주 묻는 질문. 교재비 납부, 교재 수령, 강의실·라이브, 출석·숙제, 특강 안내를 모았어요.", "/faq");
+export const metadata = pageMeta("자주 묻는 질문 | 부산 서면 토익 벨라토익", "부산 서면 토익 벨라토익 자주 묻는 질문. 교재 선택과 교재비, 입금 확인, 교재 수령, 라이브 수강 안내를 모았어요.", "/faq");
 
 export default async function FaqPage() {
   let items: Awaited<ReturnType<typeof listFaq>>;
   try {
-    items = await listFaq();
+    items = publicFaq(await listFaq());
   } catch (e) {
     // 원인을 바로 알 수 있게 오류 내용을 작게 보여줘요.
     const detail = e instanceof Error ? e.message : typeof e === "object" && e ? JSON.stringify(e) : String(e);

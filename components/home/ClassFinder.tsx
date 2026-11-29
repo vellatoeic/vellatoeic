@@ -90,7 +90,7 @@ export default function ClassFinder({ kakaoUrl }: { kakaoUrl: string }) {
           <a className="h-btn gold" href={kakaoUrl} target="_blank" rel="noopener noreferrer">카톡으로 반 상담</a>
           <button type="button" className="h-btn line" onClick={() => { setStep(0); setNote(""); }}>다시 하기</button>
         </div>
-        <p className="fine">이 결과는 벨라토익 소개 자료의 &lsquo;선택 길잡이&rsquo;를 바탕으로 한 참고용이에요.</p>
+        <p className="fine">이 결과는 참고용이에요.</p>
       </div>
     );
   }
