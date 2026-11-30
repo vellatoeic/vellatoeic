@@ -3,7 +3,8 @@ import { listMissions, type Application, type Mission } from "./db";
 import { activeStudentApps } from "./student";
 import { classAppsFor } from "./classCohort";
 
-export const MISSION_STEPS = ["intro_at", "cafe_at", "blog_at", "insta_at"] as const;
+// 첫 수업 미션 3개: 소개 · 블로그 서로이웃 · 인스타 팔로우 (네이버 카페 가입은 2026-11-30에 뺐어요: 숙제를 사이트에서 내요. 예전 기록 cafe_at 칸은 그대로 둬요)
+export const MISSION_STEPS = ["intro_at", "blog_at", "insta_at"] as const;
 export type MissionStep = (typeof MISSION_STEPS)[number];
 
 export function missionCount(m: Mission | null | undefined) {

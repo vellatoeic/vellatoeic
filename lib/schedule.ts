@@ -120,7 +120,26 @@ export function homeworkAssignmentDays(scheduleDays: string[]): string[] {
   return [...new Set(scheduleDays)].sort(); // 첫 수업은 [숙제 확인]만 눌러도 별을 받아요.
 }
 
-// 숙제는 언제든 제출할 수 있지만, 수업일 당일 또는 다음 날 제출한 것만 별을 받아요.
+// 숙제 별 기한 (2026-11-30 Vella): 보통은 수업 당일 또는 다음 날. 그 주의 마지막 수업(다음 수업이 다음 주) 숙제는 다음 수업일까지.
+// classDays = 그 학생 반 수업일(일정표). 예: 12/4(금) 숙제 → 12/7(월)까지 / 격일 월수반 수요일 숙제 → 다음 월요일까지.
+const weekStart = (day: string) => {
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+};
+export function homeworkDeadlineDay(lessonDay: string, classDays: string[]): string {
+  const nextDay = new Date(Date.parse(`${lessonDay}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const nextClass = [...classDays].sort().find((d) => d > lessonDay);
+  return nextClass && weekStart(nextClass) !== weekStart(lessonDay) && nextClass > nextDay ? nextClass : nextDay;
+}
+// 기한 안에 냈으면 저장할 제출 시각: 다음 날을 넘겨 냈어도(주 마지막 수업) 별로 인정되게 '다음 날 23:59'로 적어요. 기한이 지났으면 null(지금 시각 그대로).
+export function homeworkStampTime(lessonDay: string, classDays: string[], nowMs = Date.now()): string | null {
+  const todayKst = new Date(nowMs + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const nextDay = new Date(Date.parse(`${lessonDay}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  if (todayKst <= nextDay || todayKst > homeworkDeadlineDay(lessonDay, classDays)) return null;
+  return `${nextDay}T14:59:59.000Z`;
+}
+
+// 숙제는 언제든 제출할 수 있지만, 수업일 당일 또는 다음 날 제출한 것만 별을 받아요. (주 마지막 수업은 제출할 때 homeworkStampTime으로 맞춰 적어요)
 export function isHomeworkStickerEligible(lessonDay: string, submittedAt: string | null | undefined): boolean {
   if (!submittedAt) return false;
   const submitted = Date.parse(submittedAt);

@@ -5,7 +5,7 @@ import StudentTabBar from "@/components/StudentTabBar";
 import NoticePopupHost from "@/components/notices/NoticePopupHost";
 import AudioPopup from "@/components/audio/AudioPopup";
 import AddToHome from "@/components/AddToHome";
-import { COURSES, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
+import { COURSES, KINDS, TIME_SLOTS, TRACKS, MISSION_TOTAL } from "@/lib/config";
 import { specialDay } from "@/lib/special";
 import type { Dashboard } from "@/lib/dashboard";
 import PreCourseCard from "@/components/PreCourseCard";
@@ -194,10 +194,10 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
           <b>모의고사 성적</b>
           <small>{a.student_no ? `개인번호 ${a.student_no}` : "개인번호 · 성적 보기"}</small>
         </Link>
-        {d.mission < 4 && (
+        {d.mission < MISSION_TOTAL && (
           <Link href="/mission" className="sd-card sd-mini">
             <Icon name="clipboard" size={40} />
-            <b>첫 수업 미션 {d.mission}/4</b>
+            <b>첫 수업 미션 {d.mission}/{MISSION_TOTAL}</b>
             <small>다 하면 웰컴 배지</small>
           </Link>
         )}

@@ -22,12 +22,13 @@ export type Notice = {
   pinned: boolean;
   repeat_monthly?: boolean; // 매달 반복: 학생 반 개강일(중간 등록생은 첫 수업일)부터 repeat_days일 동안
   repeat_days?: number | null;
+  repeat_after_week1?: boolean; // 반복 공지를 개강 1주차 마지막 수업 다음 날부터 띄워요 (SQL 54, 예: 스터디 안내)
   cohort?: string | null; // 대상 수강 월 (예: 2026-12 = 12월 수강생만, 비어 있으면 모든 달 · 반복 공지는 늘 비어 있음, SQL 48)
   created_at: string;
 };
 
 // start = 학생 첫 수업일(반복 공지용), cohort = 수업 기수(반복 공지 '확인했어요'는 기수마다 따로)
-type Student = { course: CourseId; track: Track; kind: Kind; slot: TimeSlot | null; cohort?: string; start?: string | null };
+type Student = { course: CourseId; track: Track; kind: Kind; slot: TimeSlot | null; cohort?: string; start?: string | null; week1End?: string | null }; // week1End = 그 반 개강 주의 마지막 수업일
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -58,6 +59,14 @@ export const isForEveryone = (n: Pick<Notice, "targets" | "cohort">) => n.target
 // 학생(신청 여러 개면 하나라도)이 대상인지. 로그인 안 한 방문자(students 빈 배열)는 '전체' 공지만.
 // 수강 월을 고른 공지(2026-11-28 Vella: 신규생에게 지난달 공지는 안 보여요)는 그 달 신청으로만 판단해요.
 // others = 수업 기수가 아닌 다른 달 신청(예: 11월 수업 중인 학생의 12월 신청) — 수강 월 공지에서만 같이 봐요.
+// 그 반 수업일 중 개강 주(첫 수업일이 있는 주, 월요일 시작)의 마지막 수업일
+export function week1LastDay(classDays: string[]): string | null {
+  const days = [...new Set(classDays)].sort();
+  if (days.length === 0) return null;
+  const wk = (d: string) => { const t = Date.parse(`${d}T00:00:00Z`); return t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000; };
+  return days.filter((d) => wk(d) === wk(days[0])).at(-1) ?? null;
+}
+
 export function noticeMatches(n: Pick<Notice, "targets" | "cohort">, students: Student[], others: Student[] = []) {
   const pool = n.cohort ? [...students, ...others].filter((s) => s.cohort === n.cohort) : students;
   if (n.cohort && pool.length === 0) return false;
@@ -72,7 +81,12 @@ export function liveFor(n: Notice, students: Student[], today: string) {
   if (!n.repeat_monthly) return isLive(n, today);
   if (n.starts_on > today) return false;
   const days = Math.max(1, n.repeat_days ?? 7);
-  return students.some((s) => !!s.start && s.start <= today && today <= addDays(s.start, days - 1));
+  // 시작: 개강일(첫 수업일) 또는 '1주차 수업이 끝난 뒤'(그 학생 반 1주차 마지막 수업 다음 날). 끝: 개강일부터 n일
+  return students.some((s) => {
+    if (!s.start) return false;
+    const from = n.repeat_after_week1 ? (s.week1End ? addDays(s.week1End, 1) : s.start) : s.start;
+    return from <= today && today <= addDays(s.start, days - 1);
+  });
 }
 
 // 지금 띄울 팝업: 게시 중 · 팝업 · 대상 · 아직 확인 안 함. 최신순 (상단 고정 먼저)

@@ -44,6 +44,8 @@ export const readyProviders = (env: Env = process.env) => PROVIDERS.filter((p) =
 export function effectiveMode(mode: LoginMode, providers: Provider[]): LoginMode {
   return providers.length === 0 ? "pin" : mode;
 }
+// '둘 다' 기간의 이름+비밀번호 로그인: 지난 기수(현재 모집 기수보다 앞) 신청이 있는 학생만. 이번 달부터 신청한 학생은 카카오·구글로.
+export const pinLoginAllowed = (apps: { cohort: string }[], recruitCohort: string) => apps.some((a) => a.cohort < recruitCohort);
 export const showPinLogin = (m: LoginMode) => m !== "social";
 export const showSocialLogin = (m: LoginMode) => m !== "pin";
 

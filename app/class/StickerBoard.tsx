@@ -382,7 +382,7 @@ export default function StickerBoard({
           {firstLessonSelected && !selectedHomework && <p className="mt-2 text-center text-xs text-[#a7741a]">첫 수업은 [숙제 확인]만 눌러도 별 스티커를 받아요 <Icon name="star" size={16} /></p>}
           {selectedHomework && firstLessonSelected ? null : selectedHomework ? (
             <div className="mt-2 rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
-              <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 제출일이 수업 다음 날 이후라 스티커는 없어요."}</p>
+              <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
               <form action={cancelMyHomeworkDone} className="mt-1">
                 <input type="hidden" name="app_id" value={appId} />
                 <input type="hidden" name="day" value={homeworkTargetDay} />

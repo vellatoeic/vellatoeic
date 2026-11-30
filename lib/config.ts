@@ -257,3 +257,6 @@ export function slotLabel(a: { course: CourseId; track: Track }, slot: TimeSlot)
   const s = KLASS_TIME[klassOf(a)][slot === "am" ? 0 : 1];
   return `${TIME_SLOTS[slot]} ${s.from}~${s.to}`;
 }
+
+// 첫 수업 미션 개수 (lib/mission.ts MISSION_STEPS와 같아요): 소개 · 블로그 서로이웃 · 인스타 팔로우
+export const MISSION_TOTAL = 3;

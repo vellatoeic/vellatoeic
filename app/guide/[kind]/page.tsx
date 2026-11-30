@@ -60,7 +60,8 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
   // 로그인한 학생 번호로 신청해서 비밀번호 칸이 없어요. '둘 다' 방식만 아래 작은 링크로 이름+비밀번호 신청도 돼요.
   const login = await loginSetup();
   const accountId = login.mode !== "pin" ? await getAccountId() : null;
-  const gate = login.mode !== "pin" && !accountId && !(login.mode === "both" && pinParam === "1");
+  const gate = login.mode !== "pin" && !accountId; // 새 신청은 카카오·구글로만 (이름+비밀번호 신청은 닫았어요, 2026-11-30)
+  void pinParam;
   const link = accountId ? (await listLoginLinks([accountId])).sort((a, b) => (b.last_login_at ?? "").localeCompare(a.last_login_at ?? ""))[0] : null;
   const accountLabel = accountId ? (link ? `${PROVIDER_LABEL[link.provider]}${link.email || link.nickname ? ` (${link.email ?? link.nickname})` : ""}` : "로그인한") : null;
 
@@ -98,7 +99,6 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
           <p className="font-jua text-2xl text-sky-ink">먼저 로그인해 주세요</p>
           <p className="text-sm text-slate-600">카카오 또는 구글로 로그인하면 비밀번호 없이 신청하고, 강의실·특강도 같은 버튼으로 들어와요.</p>
           <SocialButtons providers={login.providers} next={`/guide/${kind}`} />
-          {login.mode === "both" && <a href={`/guide/${kind}?pin=1#apply`} className="block text-xs text-slate-400 underline underline-offset-2">카카오·구글 없이 이름 + 비밀번호로 신청하기</a>}
         </section>
       ) : (
         <ApplyForm kind={kind} months={months} today={todayKST()} account={accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={NOTICE[kind]} />

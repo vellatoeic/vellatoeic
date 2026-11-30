@@ -22,7 +22,7 @@ import { classDaysOf as calendarDaysOf } from "@/lib/classCalendar";
 import { noticeIdentity } from "@/lib/noticeView";
 import type { NoticeSection, NoticeTarget } from "@/lib/notices";
 import { activeStudentApps } from "@/lib/student";
-import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
+import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, homeworkStampTime, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
 import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, specialWhen } from "@/lib/special";
 import { MISSION_STEPS, studentMission, type MissionStep } from "@/lib/mission";
 import { audioExpiresOn, autoCleanupAudios, isAudioBook } from "@/lib/audio";
@@ -58,7 +58,7 @@ import {
   setAccount, getAccountId, getPendingLink, clearPendingLink, logoutAll,
   isViewOnly, setViewing, clearViewing,
 } from "@/lib/auth";
-import { isProvider, isSignupNext, loginModeOf, parseAdminLogins, planLink, safeNext } from "@/lib/socialLogin";
+import { isProvider, isSignupNext, loginModeOf, parseAdminLogins, planLink, safeNext, pinLoginAllowed } from "@/lib/socialLogin";
 import { loginSetup } from "@/lib/socialServer";
 import { allow } from "@/lib/rateLimit";
 import { randomUUID } from "crypto";
@@ -238,6 +238,10 @@ export async function studentLogin(_: FormState, fd: FormData): Promise<FormStat
   if (!result.apps) {
     await sleep(800);
     return { error: result.error };
+  }
+  // 옮겨 가는 기간('둘 다'): 이름+비밀번호 로그인은 지난 기수 수강생만 (2026-11-30 Vella: 11월 학생만, 12월 학생은 카카오·구글)
+  if ((await loginSetup()).mode === "both" && !pinLoginAllowed(result.apps, await currentCohort())) {
+    return { error: "이번 달 수강생은 카카오 또는 구글로 로그인해 주세요. (처음 한 번만 이름·비밀번호로 내 신청과 연결돼요)" };
   }
   await setStudent(result.apps.map((a) => a.id));
   await safe("recordLogin.pin", () => recordLogin(result.apps!, "pin"), undefined); // 학생 명단: 마지막 로그인(이름+비밀번호)
@@ -799,6 +803,7 @@ export async function saveNoticeAction(fd: FormData) {
     pinned: !!fd.get("pinned"),
     repeat_monthly,
     repeat_days,
+    repeat_after_week1: repeat_monthly && !!fd.get("repeat_after_week1"),
     // 대상 수강 월: 그 달 수강생에게만 (비우면 모든 달). 매달 반복 공지는 모든 달.
     cohort: !repeat_monthly && /^\d{4}-(0[1-9]|1[0-2])$/.test(clean(fd.get("cohort"))) ? clean(fd.get("cohort")) : null,
   };
@@ -1179,6 +1184,9 @@ export async function specialLogin(_: FormState, fd: FormData): Promise<FormStat
     await sleep(800);
     return { error: result.error };
   }
+  if ((await loginSetup()).mode === "both" && !pinLoginAllowed(result.apps, await currentCohort())) {
+    return { error: "이번 달 수강생은 카카오 또는 구글로 로그인해 주세요." };
+  }
   await setStudent(result.apps.map((a) => a.id));
   redirect("/special");
 }
@@ -1432,7 +1440,8 @@ export async function markHomeworkDone(fd: FormData) {
   if (!app || !canWatch(app)) return;
   const savedDays = await calendarDaysOf(app); // 공휴일 제외 (lib/classCalendar 한곳)
   if (!homeworkAssignmentDays(savedDays).includes(day)) return;
-  await addHomeworkSticker(app.id, day);
+  // 그 주 마지막 수업 숙제는 다음 수업일까지 별로 인정해요 (lib/schedule.ts homeworkDeadlineDay)
+  await addHomeworkSticker(app.id, day, homeworkStampTime(day, savedDays) ?? undefined);
   revalidatePath("/class");
 }
 

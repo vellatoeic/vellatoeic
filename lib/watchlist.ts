@@ -3,6 +3,7 @@
 // - 연속 결석: 가장 최근 수업일부터 거꾸로 이어진 결석 수
 // - 숙제 미제출: 첫 수업일을 빼고, 다음 날 제출 기한까지 지난 수업일 중 숙제 기록이 없는 날
 
+import { homeworkDeadlineDay } from "./schedule";
 export const WATCH_RULES = { absent: 3, streak: 2, homework: 3 } as const;
 
 export type WatchSummary = {
@@ -30,7 +31,7 @@ export function watchSummary(classDays: string[], attendance: { day: string; lat
   let streak = 0;
   for (let i = past.length - 1; i >= 0 && !came.has(past[i]); i--) streak++;
   // 첫 수업일과 마지막 수업일(출석만)은 숙제를 세지 않아요
-  const hwDueDays = days.slice(1).filter((d) => d !== days.at(-1) && addDays(d, 1) < today);
+  const hwDueDays = days.slice(1).filter((d) => d !== days.at(-1) && homeworkDeadlineDay(d, days) < today); // 주 마지막 수업 숙제는 다음 수업일까지 기한
   const hw = new Set(homeworkDays);
   const hwMissing = hwDueDays.filter((d) => !hw.has(d)).length;
   const reasons: string[] = [];
