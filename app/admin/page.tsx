@@ -317,24 +317,19 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
 
   return (
-    <div className="space-y-5 pt-8">
-      <AdminTabs active="apps" />
-      {/* ── 화면 순서 (2026-11-29 Vella: 혼자 운영, 한눈에): ① 지금 처리할 일 ② 이번 달 준비 ③ 신청 목록 ④ 설정(맨 아래) ── */}
-      <nav aria-label="이 화면에서 바로 가기" className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-sky-main/40">
-        <b className="font-jua px-1 text-lg text-sky-ink">지금 처리할 일</b>
-        {todoChips.length === 0
-          ? <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700">모두 처리했어요</span>
-          : todoChips.map((x) => <a key={x.href} href={x.href} className="rounded-full bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200">{x.label} <b className="text-red-500">{x.n}</b></a>)}
-        <span className="ml-auto flex flex-wrap gap-1.5 text-sm">
-          <a href="#list" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">신청 목록</a>
-          <a href="#recent" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">최근 신청</a>
-          <a href="#month" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">이번 달 준비</a>
-          <a href="#setup" className="rounded-full bg-sky-soft px-3 py-1.5 font-bold text-sky-ink">설정</a>
-        </span>
+    <div className="space-y-6 pt-8">
+      <AdminTabs active="apps" home more={todoChips.filter((x) => ["#early", "#alt", "#slot"].includes(x.href))} />
+      {/* 이 화면 안 바로가기: 작은 글자 링크 (칩을 줄였어요, 2026-11-30) */}
+      <nav aria-label="이 화면에서 바로 가기" className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-slate-500">
+        <a href="#list" className="underline-offset-4 hover:text-sky-deep hover:underline">신청 목록</a>
+        <a href="#recent" className="underline-offset-4 hover:text-sky-deep hover:underline">최근 신청</a>
+        <a href="#month" className="underline-offset-4 hover:text-sky-deep hover:underline">이번 달 준비{checkTodo > 0 ? ` · 남은 일 ${checkTodo}` : ""}</a>
+        <a href="#setup" className="underline-offset-4 hover:text-sky-deep hover:underline">설정</a>
       </nav>
+      {/* ── 화면 순서 (2026-11-29 Vella: 혼자 운영, 한눈에): ① 지금 처리할 일 ② 이번 달 준비 ③ 신청 목록 ④ 설정(맨 아래) ── */}
       {linked && <p className="card !bg-emerald-50 text-center font-bold text-emerald-700"><Icon name="card" size={20} className="mr-1" />입금을 학생 신청에 연결하고 납부 확인했어요</p>}
       {roundFix && (
-        <div className="space-y-1 rounded-3xl border-2 border-sky-main bg-white p-4 text-sm">
+        <div className="space-y-1 rounded-3xl bg-white p-4 shadow-sm text-sm">
           <p className="font-jua text-lg text-sky-ink"><Icon name="book" size={22} className="mr-1" />교재 회차 바로잡음 {roundFix.count}건 (홀수달 1회차·짝수달 2회차로 자동)</p>
           {roundFix.diffs && <p className="font-bold text-amber-700"><Icon name="coins" size={20} className="mr-1" />납부 완료라 금액은 그대로, 차이: {roundFix.diffs}</p>}
         </div>
@@ -342,7 +337,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       {mv && (() => {
         const [target, n, changed, errors] = mv.split("|");
         return (
-          <div className="space-y-1 rounded-3xl border-2 border-sky-main bg-white p-4 text-sm">
+          <div className="space-y-1 rounded-3xl bg-white p-4 shadow-sm text-sm">
             {Number(n) > 0 && <p className="font-jua text-lg text-sky-ink"><Icon name="repeat" size={22} className="mr-1" />{cohortLabel(target)}(으)로 {n}명 옮겼어요 · 교재를 새 기수 회차로 다시 계산했어요</p>}
             {changed && <p className="font-bold text-amber-700"><Icon name="coins" size={20} className="mr-1" />금액 변경됨: {changed}</p>}
             {errors && <p className="font-bold text-red-600"><Icon name="alert" size={20} className="mr-1" />옮기지 못함: {errors}</p>}
@@ -351,7 +346,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       })()}
 
       {waiting.length > 0 && (
-        <CloseOnSubmitForm id="pay" action={bulkConfirmPayment} className="block scroll-mt-24 rounded-3xl border-2 border-amber-300 bg-amber-50 p-5">
+        <CloseOnSubmitForm id="pay" action={bulkConfirmPayment} className="block scroll-mt-24 rounded-3xl bg-amber-50 p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-2xl text-amber-700"><Icon name="alert" size={30} />수업 전 입금 대기 {waiting.length}명</p>
           <p className="mt-1 text-sm text-slate-600">입금 문자 자동 확인이 켜져 있으면 입금자명·금액이 맞는 학생은 자동으로 납부 확인돼요. 남은 학생은 통장과 맞춰 보고 체크한 뒤 [납부 확인]을 눌러 주세요.</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="pending-alert" /> {waiting.length}명 전체 선택</label>
@@ -375,7 +370,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       )}
 
       {altList.length > 0 && (
-        <section id="alt" className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5">
+        <section id="alt" className="rounded-3xl bg-amber-50 p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-xl text-amber-700"><Icon name="alert" size={26} />격일반 확인 필요 {altList.length}건</p>
           <p className="mt-1 text-sm text-slate-600">이번 달·다음 달 격일반 신청을 지난달 기록(같은 이름·반·격일반·납부 완료)과 비교했어요. 관리 화면에서는 비밀번호를 비교할 수 없어 같은 이름으로 찾아요 — 동명이인이면 [무시]를 눌러 주세요.</p>
           <ul className="mt-3 space-y-2">
@@ -399,10 +394,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
         </section>
       )}
 
-      <ReceiptReviewBox apps={everything} />
+      <ReceiptReviewBox apps={everything} part="review" />
 
       {waitingDeposits.length > 0 && (
-        <section id="early" className="scroll-mt-24 rounded-3xl border-2 border-amber-200 bg-amber-50 p-5">
+        <section id="early" className="scroll-mt-24 rounded-3xl bg-amber-50 p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-xl text-amber-700"><Icon name="mail" size={26} />신청서 없는 입금 {waitingDeposits.length}건</p>
           <p className="mt-1 text-sm text-slate-600">교재비로 보이는 입금이 먼저 왔어요. 14일 안에 입금자명·금액이 같은 신청서(또는 인강 주문)가 들어오면 자동으로 납부 확인되고 여기서 빠져요.</p>
           <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -423,7 +418,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       )}
 
       {bookChecks.length > 0 && (
-        <section id="sms" className="scroll-mt-24 rounded-3xl border-2 border-red-200 bg-red-50 p-5">
+        <section id="sms" className="scroll-mt-24 rounded-3xl bg-red-50 p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-xl text-red-600"><Icon name="siren" size={26} />교재비 입금 문자 확인 필요 {bookChecks.length}건</p>
           <p className="mt-1 text-sm text-slate-600">입금자명이 같은 학생이 여러 명이거나 금액이 달라서 자동으로 확정하지 못했어요. 맞는 학생을 골라 [처리]하거나, 관계없으면 무시해 주세요.</p>
           <ul className="mt-3 space-y-2">
@@ -464,7 +459,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       )}
 
       {unslotted.length > 0 && (
-        <CloseOnSubmitForm id="slot" action={bulkChangeSlot} className="block scroll-mt-24 rounded-3xl border-2 border-sky-main bg-white p-5">
+        <CloseOnSubmitForm id="slot" action={bulkChangeSlot} className="block scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-xl text-sky-ink"><Icon name="clock" size={26} />수강 시간을 정해야 하는 학생 {unslotted.length}명</p>
           <p className="mt-1 text-sm text-slate-600">예전에 신청해서 오전/저녁이 비어 있어요. 체크한 뒤 오전반 또는 저녁반을 눌러 주세요.</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="unslotted" /> {unslotted.length}명 전체 선택</label>
@@ -687,6 +682,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
 
       <h2 id="setup" className="scroll-mt-24 pt-4 font-jua text-2xl text-sky-ink">설정</h2>
       <LoginModeCard />
+      <ReceiptReviewBox apps={everything} part="setup" />
 
       <details id="settings" className="card !p-4">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="settings" size={24} className="mr-1" />기본 설정 (모집 기수 · 계좌 · 카페·블로그 주소)</summary>

@@ -11,7 +11,8 @@ import SelectAll from "./SelectAll";
 const STORAGE_LIMIT = 1024 ** 3; // Supabase 무료 보관함 1GB
 const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.round(bytes / 1024)}KB`);
 
-export default async function ReceiptReviewBox({ apps }: { apps: Application[] }) {
+// part: 'review' = 확인 필요 명단(없으면 안 보여요, 맨 위 처리 칸) / 'setup' = 자동 읽기 스위치·사용량(맨 아래 설정). 2026-11-30: 매일 볼 정보가 아니라 나눴어요.
+export default async function ReceiptReviewBox({ apps, part }: { apps: Application[]; part: "review" | "setup" }) {
   const byId = new Map(apps.map((a) => [a.id, a]));
   const [checks, usage, images] = await Promise.all([listReceiptChecks("review"), ocrUsage(), receiptImageUsage()]);
   // 취소·환불된 신청의 수강증은 빼요 (사진은 자동 정리돼요)
@@ -24,10 +25,12 @@ export default async function ReceiptReviewBox({ apps }: { apps: Application[] }
   const storagePct = (images.bytes / STORAGE_LIMIT) * 100;
   const warn = ocrPct >= 70 || storagePct >= 70;
 
+  if (part === "review" && rows.length === 0 && !warn) return null;
   return (
-    <section id="receipts" className={`rounded-3xl border-2 p-5 ${rows.length ? "border-amber-300 bg-amber-50" : "border-sky-main/60 bg-white"}`}>
+    <section id={part === "review" ? "receipts" : undefined} className={`scroll-mt-24 rounded-3xl p-5 shadow-sm ${part === "review" ? "bg-amber-50" : "bg-white"}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className={`font-jua text-xl ${rows.length ? "text-amber-700" : "text-sky-ink"}`}>{rows.length ? `수강증 확인 필요 ${rows.length}명` : "수강증 자동 확인"}</p>
+        <p className={`font-jua text-xl ${part === "review" ? "text-amber-700" : "text-sky-ink"}`}>{part === "review" ? `수강증 확인 필요 ${rows.length}명` : "수강증 자동 확인"}</p>
+        {part === "setup" && <>
         <span className="text-sm text-slate-600">
           자동 읽기 <b className={usage.on ? "text-emerald-700" : "text-red-600"}>{usage.on ? "켜짐" : "꺼짐"}</b>
           {" · "}이번 달 {usage.count}/{usage.cap}장 ({ocrPct}%)
@@ -45,6 +48,7 @@ export default async function ReceiptReviewBox({ apps }: { apps: Application[] }
             <span className="w-full text-xs text-slate-500">끄거나 상한에 닿으면 학생이 반을 직접 고르고, 올린 수강증은 여기서 확인해요. 신청은 계속 받아요.</span>
           </CloseOnSubmitForm>
         </details>
+        </>}
       </div>
       {warn && (
         <p className="mt-2 rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">
@@ -53,7 +57,7 @@ export default async function ReceiptReviewBox({ apps }: { apps: Application[] }
         </p>
       )}
 
-      {rows.length > 0 && (
+      {part === "review" && rows.length > 0 && (
         <CloseOnSubmitForm action={approveReceipts} className="mt-3 block space-y-2">
           <p className="text-sm text-slate-600">수강증과 신청한 반을 비교해 주세요. 반이 다르면 이름을 눌러 반을 고친 뒤 [확인했어요]를 눌러요. 확인한 사진은 7일 뒤 자동으로 지워져요.</p>
           <label className="flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="receipts" /> {rows.length}명 전체 선택</label>

@@ -7,7 +7,8 @@ import { safe } from "@/lib/safe";
 import { countExamReview, purgeReceipts } from "@/lib/db";
 import { ADMIN_GROUPS, groupOf, type AdminKey } from "@/lib/adminMenu";
 
-export default async function AdminTabs({ active }: { active: AdminKey }) {
+// home = 관리 첫 화면: 할 일이 없어도 '모두 처리했어요' 한 줄, more = 첫 화면에서만 세는 할 일(신청서 없는 입금·격일반·수강 시간)
+export default async function AdminTabs({ active, home = false, more = [] }: { active: AdminKey; home?: boolean; more?: { href: string; label: string; n: number }[] }) {
   // 관리 화면을 열 때마다: 30분 지난 입금 대기 자동 취소 + 자동 취소 7일 지난 것 삭제
   await safe("expireUnpaid", () => expireUnpaid(Date.now()), null);
   await safe("purgeTimedOut", () => purgeTimedOut(), undefined);
@@ -21,7 +22,7 @@ export default async function AdminTabs({ active }: { active: AdminKey }) {
     <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[11px] text-white">{n}</span>
   );
   const appsTodo = fresh.length + waiting + checks + receipts;
-  const chip = "rounded-full px-3 py-1.5 text-sm font-bold";
+  const chip = "rounded-full bg-sky-soft px-3.5 py-1.5 text-sm font-bold text-sky-ink hover:bg-[#d9eefb]";
   // 메뉴별 할 일 숫자 (빨간 숫자) · 지금 화면이 속한 묶음
   const todo: Partial<Record<AdminKey, number>> = { apps: appsTodo, delivery: delivery + desk, scores: examReview, special: refunds };
   const group = groupOf(active);
@@ -48,8 +49,7 @@ export default async function AdminTabs({ active }: { active: AdminKey }) {
         </div>
       </div>
 
-      <nav aria-label={`${group.title} 메뉴`} className="flex flex-wrap items-center gap-2 rounded-3xl bg-white/70 p-2 ring-1 ring-sky-main/40">
-        <span className="px-2 text-xs font-bold text-slate-400">{group.hint}</span>
+      <nav aria-label={`${group.title} 메뉴`} className="flex flex-wrap items-center gap-1.5">
         {group.items.map((i) => (
           <Link key={i.key} href={i.href} aria-current={active === i.key ? "page" : undefined} className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold ${active === i.key ? "bg-sky-soft text-sky-ink ring-2 ring-sky-deep" : "text-slate-600 hover:bg-sky-soft"}`}>
             <Icon name={i.icon} size={18} />{i.label}{dot(todo[i.key] ?? 0)}
@@ -57,23 +57,24 @@ export default async function AdminTabs({ active }: { active: AdminKey }) {
         ))}
       </nav>
 
-      {appsTodo + delivery + desk > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-3xl border-2 border-red-200 bg-white p-3 shadow-sm">
-          <span className="inline-flex items-center gap-1 font-jua px-1 text-lg text-red-500"><Icon name="bell" size={22} />할 일</span>
+      {/* 할 일 한 장 (2026-11-30 Vella: '할 일' 줄과 '지금 처리할 일' 줄을 하나로, 색은 숫자에만) */}
+      {(appsTodo + delivery + desk + more.length > 0 || home) && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-3xl bg-white px-5 py-4 shadow-sm">
+          <b className="mr-2 font-jua text-xl text-sky-ink">지금 처리할 일</b>
+          {appsTodo + delivery + desk + more.length === 0 && <span className="text-sm font-bold text-emerald-700">모두 처리했어요</span>}
+          {waiting > 0 && <Link href="/admin#pay" className={chip}>입금 대기 <b className="text-red-500">{waiting}</b></Link>}
+          {checks > 0 && <Link href="/admin#sms" className={chip}>입금 문자 확인 <b className="text-red-500">{checks}</b></Link>}
+          {receipts > 0 && <Link href="/admin#receipts" className={chip}>수강증 확인 <b className="text-red-500">{receipts}</b></Link>}
+          {more.map((x) => <a key={x.href} href={x.href} className={chip}>{x.label} <b className="text-red-500">{x.n}</b></a>)}
+          {delivery > 0 && <Link href="/admin/delivery?pick=ship" className={chip}>택배 발송 대기 <b className="text-red-500">{delivery}</b></Link>}
+          {desk > 0 && <Link href="/admin/delivery?pick=desk" className={chip}>현장 수령 준비 <b className="text-red-500">{desk}</b></Link>}
           {fresh.length > 0 && (
-            <form action={markAppsSeen} className="flex flex-wrap items-center gap-1.5 rounded-full bg-sky-soft py-1 pl-3 pr-1">
-              <Link href="/admin#recent" className="text-sm font-bold text-sky-ink">
-                <Icon name="new" size={16} className="mr-1" />새 신청 {fresh.length}건
-                <span className="ml-1 font-normal text-slate-500">{fresh.slice(0, 3).map((x) => `${x.name}(${x.type})`).join(", ")}{fresh.length > 3 ? " 외" : ""}</span>
-              </Link>
-              <button className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep">확인했어요 ✓</button>
+            <form action={markAppsSeen} className="flex w-full flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-sm">
+              <Link href="/admin#recent" className="font-bold text-sky-ink">새 신청 <b className="text-red-500">{fresh.length}</b></Link>
+              <span className="min-w-0 flex-1 truncate text-slate-500">{fresh.slice(0, 3).map((x) => `${x.name}(${x.type})`).join(", ")}{fresh.length > 3 ? " 외" : ""}</span>
+              <button className="rounded-full bg-sky-soft px-3 py-1 text-xs font-bold text-sky-deep">확인했어요</button>
             </form>
           )}
-          {waiting > 0 && <Link href="/admin" className={`${chip} bg-amber-50 text-amber-700`}><Icon name="coins" size={16} className="mr-1" />입금 대기 {waiting}명</Link>}
-          {checks > 0 && <Link href="/admin" className={`${chip} bg-red-50 text-red-600`}><Icon name="alert" size={16} className="mr-1" />입금 문자 확인 {checks}건</Link>}
-          {receipts > 0 && <Link href="/admin#receipts" className={`${chip} bg-amber-50 text-amber-700`}><Icon name="clipboard" size={16} className="mr-1" />수강증 확인 {receipts}명</Link>}
-          {delivery > 0 && <Link href="/admin/delivery?pick=ship" className={`${chip} bg-sky-deep text-white`}><Icon name="parcel" size={16} className="mr-1" />택배 발송 대기 {delivery}건</Link>}
-          {desk > 0 && <Link href="/admin/delivery?pick=desk" className={`${chip} bg-sky-soft text-sky-ink ring-1 ring-sky-main`}><Icon name="school" size={16} className="mr-1" />현장 수령 준비 {desk}명</Link>}
         </div>
       )}
     </div>

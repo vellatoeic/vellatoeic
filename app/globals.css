@@ -95,8 +95,8 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
 
 /* ── 메뉴 서랍 ── */
 /* 사파리(맥)에서 배경 흐림(backdrop-filter) + 나타나는 움직임이 겹치면 배경만 뜨고 서랍이 안 그려져서(2026-11-30), 흐림을 빼고 서랍은 배경과 따로(형제) 고정해요. */
-.drawer-bg { position: fixed; inset: 0; z-index: 60; background: rgba(18, 64, 92, 0.38); animation: fadein 0.2s ease-out; }
-.drawer { position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(86vw, 340px); background: #fff; display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(18, 64, 92, 0.18); animation: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer-bg { position: fixed; inset: 0; z-index: 60; background: rgba(18, 64, 92, 0.38); }
+.drawer { position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(86vw, 340px); background: #fff; display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(18, 64, 92, 0.18); } /* 밀려 나오는 움직임 없음: 움직임이 시작 위치(화면 밖)에서 멈추면 서랍이 안 보여요 (2026-11-30) */
 .dr-head { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 8px 0 18px; border-bottom: 1px solid rgba(43, 143, 199, 0.14); }
 .dr-body { flex: 1; overflow-y: auto; padding: 8px 10px 24px; }
 .dr-label { margin: 14px 10px 6px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; color: var(--color-sky-muted); }
