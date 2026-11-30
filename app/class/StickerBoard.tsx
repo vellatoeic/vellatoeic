@@ -244,7 +244,7 @@ export default function StickerBoard({
   };
 
   return (
-    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[600px] overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
+    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-none overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
       <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
         <div>
@@ -254,10 +254,12 @@ export default function StickerBoard({
         <span className="rounded-full bg-[#9fd8f5] px-3 py-2 text-[13px] font-bold text-[#1f5a80]">강의실</span>
       </header>
 
-      <main className="relative z-[1] px-[14px] pb-[22px] pt-[18px]">
+      <main className="relative z-[1] px-[14px] pb-[22px] pt-[18px] lg:px-6 lg:pb-7">
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
 
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+        <div>
         {complete ? (
           <div className="sticker-complete mt-[14px] rounded-[22px] px-4 py-4 text-center">
             <b className="flex items-center justify-center gap-1.5 font-jua text-2xl font-normal"><Icon name="sparkle" size={28} />{monthName} 스티커판 완성!</b>
@@ -341,10 +343,12 @@ export default function StickerBoard({
           <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[#5b88a6]">
             <span className="flex items-center gap-[3px]"><CloudSticker fill="#79c6ef" size={22} />출석</span>
             <span className="flex items-center gap-[3px]"><StarSticker size={18} />숙제</span>
-            {!readOnly && <span className="w-full text-center font-bold text-[#2b8fc7]">수업 날짜를 누르면 그날 강의와 숙제가 아래에 나와요</span>}
+            {!readOnly && <span className="w-full text-center font-bold text-[#2b8fc7]">수업 날짜를 누르면 그날 강의와 숙제가 나와요</span>}
           </div>
         </div>
 
+        </div>
+        <div>
         {!readOnly && panelDay && (
           <div className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
@@ -373,7 +377,7 @@ export default function StickerBoard({
           {homeworkAssignments.length > 0 ? (
             <div className="mb-3 text-center">
               <p className="font-jua text-base text-[#7d6728]">숙제</p>
-              <p className="mt-0.5 text-xs text-[#a7741a]">위 달력에서 날짜를 눌러요 · 지금 <b>{Number(homeworkTargetDay.slice(5, 7))}/{Number(homeworkTargetDay.slice(8, 10))} 수업</b></p>
+              <p className="mt-0.5 text-xs text-[#a7741a]">달력에서 날짜를 눌러요 · 지금 <b>{Number(homeworkTargetDay.slice(5, 7))}/{Number(homeworkTargetDay.slice(8, 10))} 수업</b></p>
             </div>
           ) : (
             <p className="mb-3 text-center text-sm text-[#a7741a]">첫 수업 날부터 숙제를 확인할 수 있어요.</p>
@@ -399,6 +403,8 @@ export default function StickerBoard({
         </div>}
 
         <button type="button" onClick={downloadBoard} className="mt-[14px] block w-full rounded-[18px] bg-[#2b8fc7] px-3 py-3.5 font-jua text-lg text-white shadow-[0_4px_0_#1f6f9d]"><Icon name="camera" size={24} className="mr-1.5" />스티커판 이미지로 저장</button>
+        </div>
+        </div>
       </main>
     </section>
   );

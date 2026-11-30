@@ -223,7 +223,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     <div className="stagger wide space-y-6 pt-8">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-slate-500">{name}님의{myNo && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{myNo}</b></span>}</p>
+          <p className="text-slate-500">{name}님의{myNo && <Link href="/class/scores" className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]" aria-label="개인번호 · 모의고사 성적 보기">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{myNo}</b><span aria-hidden="true">›</span></Link>}</p>
           <h1 className="font-jua text-4xl text-sky-ink">강의실</h1>
         </div>
         <form action={studentLogout}>
@@ -365,15 +365,13 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </Link>
       )}
 
-      {/* 모의고사 개인번호 + 성적 (SQL 43) */}
-      {(() => {
-        return (
-          <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
-            <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
-            <span className="text-sky-main">›</span>
-          </Link>
-        );
-      })()}
+      {/* 모의고사 성적은 맨 위 이름 옆 '개인번호' 칩을 누르면 열려요. 개인번호가 아직 없는 학생만 여기 한 줄 */}
+      {!myNo && (
+        <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
+          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
+          <span className="text-sky-main">›</span>
+        </Link>
+      )}
 
       {latestMission < MISSION_TOTAL && (
         <Link href="/mission" className="flex items-center gap-3 rounded-[20px] border-2 border-[#ffd23f] bg-white p-4 shadow-[0_3px_0_#cfe6f5]">
@@ -386,7 +384,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </Link>
       )}
 
-      <p className="rounded-2xl bg-sky-soft px-4 py-3 text-sm text-sky-deep">강의 영상은 개강일 이후부터 열람할 수 있어요.</p>
+      {paid.some((a) => !opened(a.cohort)) && <p className="rounded-2xl bg-sky-soft px-4 py-3 text-sm text-sky-deep">강의 영상은 개강일 이후부터 열람할 수 있어요.</p>}
 
       {/* 카카오·구글 연결 안내: 로그인 방식이 '둘 다'·'구글·카카오만'이고 아직 연결 안 한 학생에게만 */}
       {loginInfo.providers.length > 0 && !apps.some((a) => a.account_id) && (
@@ -420,8 +418,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
               </h2>
             </div>
             {/* 컴퓨터: 왼쪽 스티커판(휴대폰 크기 그대로, 이미지 저장용) / 오른쪽 LC 음원·지난 강의. 휴대폰은 음원 → 스티커판 → 강의 순서 그대로 */}
-            <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-            <div className="lg:col-start-2 lg:row-start-1">
+            <div className="lg:mt-2">
+            <div>
             {(() => {
               const box = audioBoxes.get(a.id);
               if (!box?.period || today > box.period.end) return null;
@@ -446,7 +444,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
               );
             })()}
             </div>
-            <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+            <div>
             <div id="sticker" className="scroll-mt-20" />
             {(() => {
               const klass = scheduleClassFor(a.course, a.track);
