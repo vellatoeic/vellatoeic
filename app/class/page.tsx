@@ -218,11 +218,12 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     );
   })();
 
+  const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
     <div className="stagger wide space-y-6 pt-8">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-slate-500">{name}님의</p>
+          <p className="text-slate-500">{name}님의{myNo && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{myNo}</b></span>}</p>
           <h1 className="font-jua text-4xl text-sky-ink">강의실</h1>
         </div>
         <form action={studentLogout}>
@@ -366,10 +367,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
       {/* 모의고사 개인번호 + 성적 (SQL 43) */}
       {(() => {
-        const no = apps.map((a) => a.student_no).find((x) => !!x);
         return (
           <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
-            <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적{no && <span className="text-sm font-normal text-slate-500">· 개인번호 <b className="tracking-widest text-sky-deep">{no}</b></span>}</span>
+            <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
             <span className="text-sky-main">›</span>
           </Link>
         );
@@ -420,7 +420,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
               </h2>
             </div>
             {/* 컴퓨터: 왼쪽 스티커판(휴대폰 크기 그대로, 이미지 저장용) / 오른쪽 LC 음원·지난 강의. 휴대폰은 음원 → 스티커판 → 강의 순서 그대로 */}
-            <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+            <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
             <div className="lg:col-start-2 lg:row-start-1">
             {(() => {
               const box = audioBoxes.get(a.id);

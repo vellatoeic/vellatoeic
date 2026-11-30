@@ -63,7 +63,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       {d.audio && d.audio.count > 0 && <AudioPopup cohort={a.cohort} end={d.audio.end} />}
 
       <header className="sd-head">
-        <p className="sd-hello">안녕하세요, {d.name}님</p>
+        <p className="sd-hello">안녕하세요, {d.name}님{a.student_no && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{a.student_no}</b></span>}</p>
         <h1>{d.cohortMonth}월 강의실</h1>
         <p className="sd-chips">
           <span className="sd-chip">{COURSES[a.course].label} {TRACKS[a.track]}</span>
@@ -192,7 +192,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
         <Link href="/class/scores" className="sd-card sd-mini">
           <Icon name="trophy" size={40} />
           <b>모의고사 성적</b>
-          <small>{a.student_no ? `개인번호 ${a.student_no}` : "개인번호 · 성적 보기"}</small>
+          <small>회차별 점수 보기</small>
         </Link>
         {d.mission < MISSION_TOTAL && (
           <Link href="/mission" className="sd-card sd-mini">
@@ -221,7 +221,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       <section className="sd-card sd-menu">
         <Row href="/class" icon="star" title="강의실 전체 보기" sub="스티커판 · 지난 강의 · LC 음원 · 선물" />
         {d.tests && <Row href="/class/tests" icon="chart" title="내 테스트 기록" sub="점수 그래프 · 밀린 테스트" />}
-        <Row href="/class/scores" icon="trophy" title="내 모의고사 성적" sub="개인번호 · 총점 · 틀린 문항" />
+        <Row href="/class/scores" icon="trophy" title="내 모의고사 성적" sub="총점 · 틀린 문항" />
         <Row href="/special" icon="mic" title="특강" sub="신청 · 자료 · 다시 보기" />
         <Row href="/notices" icon="megaphone" title="공지" />
         <Row href="/class/faq" icon="book" title="수강생 자주 묻는 질문" />

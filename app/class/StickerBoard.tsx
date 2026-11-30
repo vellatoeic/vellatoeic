@@ -244,7 +244,7 @@ export default function StickerBoard({
   };
 
   return (
-    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
+    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[600px] overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
       <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
         <div>
@@ -301,7 +301,7 @@ export default function StickerBoard({
           </div>
           <div className="grid grid-cols-5 gap-[5px]">
             {weeks.flatMap((week, weekIndex) => week.map((day, dayIndex) => {
-              if (!day) return <div key={`blank-${weekIndex}-${dayIndex}`} className="invisible min-h-[74px]" />;
+              if (!day) return <div key={`blank-${weekIndex}-${dayIndex}`} className="invisible min-h-[74px] lg:min-h-[100px]" />;
               const isLesson = lessonDays.has(day);
               const holiday = holidays[day];
               const isToday = day === today;
@@ -322,11 +322,11 @@ export default function StickerBoard({
                   aria-label={pickable ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(-2))}일 강의·숙제 보기` : undefined}
                   onClick={pickable ? () => pickHomeworkDay(day) : undefined}
                   onKeyDown={pickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickHomeworkDay(day); } } : undefined}
-                  className={`relative min-h-[74px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
+                  className={`relative min-h-[74px] lg:min-h-[100px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
                   {isToday && <span className="absolute -right-1 -top-2 rounded-full bg-[#2b8fc7] px-1.5 py-0.5 font-jua text-[10px] text-white">오늘</span>}
-                  <div className={`pl-1 text-left font-jua text-sm ${holiday ? "text-[#e5707e]" : isToday ? "text-[#2b8fc7]" : isLesson ? "text-[#5b88a6]" : "text-[#c6dceb]"}`}>{dayNumberLabel(day, cohort)}</div>
+                  <div className={`pl-1 text-left font-jua text-sm lg:pl-2 lg:text-lg ${holiday ? "text-[#e5707e]" : isToday ? "text-[#2b8fc7]" : isLesson ? "text-[#5b88a6]" : "text-[#c6dceb]"}`}>{dayNumberLabel(day, cohort)}</div>
                   {holiday && <div className="mt-2 truncate font-jua text-[10px] text-[#e5707e]">{holiday}</div>}
-                  {isLesson && <div className="mt-[3px] flex h-[30px] justify-center">
+                  {isLesson && <div className="mt-[3px] flex h-[30px] justify-center lg:mt-4 lg:origin-top lg:scale-[1.45]">
                     <div className="grid w-7 place-items-center">
                       {att ? <span className={cloudNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${rotation}deg)`, ["--r" as string]: `${rotation}deg` } as React.CSSProperties}><CloudSticker fill="#79c6ef" size={27} /></span> : <EmptySlot />}
                     </div>
