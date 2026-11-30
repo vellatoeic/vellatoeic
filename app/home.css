@@ -15,7 +15,7 @@
   --r: 20px;
   --shadow: 0 6px 22px rgba(18, 64, 92, 0.08);
   /* 바깥 틀(max-w-3xl)을 벗어나 화면 가득 */
-  margin-inline: calc(50% - 50vw);
+  margin-inline: calc(50% - 50vw / var(--z, 1));
   margin-bottom: -4rem;
   color: var(--ink);
   font-size: 16px;
@@ -270,7 +270,7 @@
 }
 
 /* 후기 전체 읽기 창 */
-.vh .h-sheet { width: min(100%, 640px); max-width: 100%; max-height: 88vh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--ink); }
+.vh .h-sheet { width: min(100%, 640px); max-width: 100%; max-height: calc(88vh / var(--z, 1)); margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--ink); }
 .vh .h-sheet::backdrop { background: rgba(18, 64, 92, 0.4); }
 .vh .h-sheet-in { position: relative; padding: 28px 22px max(28px, env(safe-area-inset-bottom)); display: grid; gap: 10px; }
 .vh .h-sheet-in h3 { font-size: 1.2rem; font-weight: 900; padding-right: 32px; }

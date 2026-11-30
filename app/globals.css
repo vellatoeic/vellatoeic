@@ -163,7 +163,7 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
 }
 
 /* 컴퓨터에서 넓게 쓰는 학생 화면 (2026-11-26 반응형): 바깥 기본 폭(max-w-3xl)을 벗어나 최대 72rem. 휴대폰·태블릿은 그대로 */
-@media (min-width: 1024px) { .wide { margin-inline: calc(50% - min(36rem, 50vw - 1rem)); } }
+@media (min-width: 1024px) { .wide { margin-inline: calc(50% - min(36rem, 50vw / var(--z, 1) - 1rem)); } }
 
 /* 메뉴 서랍 묶음 (2026-11-27): 닫힌 채로 시작, 누르면 열려요 */
 .dr-group { border-radius: 16px; }
@@ -195,3 +195,14 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
   .site-hdr-in .mode-switch a { padding: 0 9px; }
   .site-hdr-in .hdr-class, .site-hdr-in .hdr-login { padding: 0 11px; }
 }
+
+/* 큰 모니터 배율 (2026-11-30 Vella: 넓은 화면에서 내용이 너무 작게 보여요): 화면이 넓을수록 전체를 같은 비율로 키워요.
+   글자·카드·간격·사진이 함께 커져서 모양은 그대로예요. 노트북(1700px 미만)·휴대폰은 그대로.
+   화면 폭(vw)·높이(vh)를 쓰는 곳은 var(--z)로 나눠서 써요 (안 그러면 배율만큼 넘쳐요). */
+:root { --z: 1; }
+@media (min-width: 1700px) { :root { --z: 1.15; } }
+@media (min-width: 2000px) { :root { --z: 1.3; } }
+@media (min-width: 2400px) { :root { --z: 1.5; } }
+@media (min-width: 2800px) { :root { --z: 1.7; } }
+body { zoom: var(--z); }
+@media print { body { zoom: 1; } }

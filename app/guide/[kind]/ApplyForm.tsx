@@ -444,7 +444,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
 
       {confirm && course && slot && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true">
-          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+          <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">입력한 내용이 맞나요?</p>
             {chosen && <p className="rounded-2xl bg-sky-deep py-2 text-center font-jua text-3xl text-white">{chosen.label} <span className="text-base opacity-90">· {chosen.range}</span></p>}
             <div className="rounded-2xl bg-sky-soft p-4 text-center">

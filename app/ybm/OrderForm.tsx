@@ -128,7 +128,7 @@ export default function OrderForm({ amountLabel }: { amountLabel: string }) {
 
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true">
-          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+          <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">입력한 내용이 맞나요?</p>
             <dl className="grid grid-cols-[5rem_1fr] gap-y-2 text-[15px]">
               <dt className="text-slate-500">이름</dt><dd className="font-bold">{String(confirm.get("name"))}</dd>

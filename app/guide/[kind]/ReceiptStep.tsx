@@ -110,7 +110,7 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
 
       {confirming && result?.status === "match" && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="수강증 내용 확인">
-          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+          <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">수강증 내용이 맞나요?</p>
             <p className="rounded-2xl bg-red-50 p-3 text-center text-sm font-bold leading-relaxed text-red-600">
               잘못 등록하면 수강에 차질이 생길 수 있어요.<br />이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!
