@@ -57,14 +57,12 @@ export default function StickerBoard({
     const all = homeworkAssignmentDays(scheduleDays);
     return all.filter((day) => day <= today && day !== all.at(-1));
   }, [scheduleDays, today]);
-  const [selectedHomeworkDay, setSelectedHomeworkDay] = useState("");
   const homeworkBox = useRef<HTMLDivElement>(null);
   // 달력에서 수업 날짜를 누르면 아래 숙제 칸에서 그 날짜를 골라요.
   // 2026-11-29 Vella: 달력에서 날짜를 누르면 그날 강의와 숙제를 바로 아래에서 봐요 (다른 곳으로 스크롤하지 않아요)
   const [selectedDay, setSelectedDay] = useState("");
   function pickHomeworkDay(day: string) {
     setSelectedDay(day);
-    setSelectedHomeworkDay(day);
     homeworkBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   // 고른 날이 없으면 오늘(수업일이면) 또는 가장 최근 수업일
@@ -72,9 +70,8 @@ export default function StickerBoard({
   const panelDay = selectedDay && pastLessonDays.includes(selectedDay) ? selectedDay : pastLessonDays.at(-1) ?? "";
   const dayLectures = useMemo(() => lectures.filter((l) => l.day === panelDay), [lectures, panelDay]);
   const dayLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${"일월화수목금토"[new Date(`${d}T00:00:00Z`).getUTCDay()]})`;
-  const homeworkTargetDay = homeworkAssignments.includes(selectedHomeworkDay)
-    ? selectedHomeworkDay
-    : homeworkAssignments.find((day) => !homeworkByDay.has(day)) ?? homeworkAssignments[homeworkAssignments.length - 1] ?? "";
+  // 숙제는 따로 칸을 두지 않고 '그날 칸'(DAY n) 안에서 강의 아래에 보여요 (2026-11-30 Vella). 마지막 수업일은 숙제 없음.
+  const homeworkTargetDay = homeworkAssignments.includes(panelDay) ? panelDay : "";
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
   // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
   const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
@@ -244,7 +241,7 @@ export default function StickerBoard({
   };
 
   return (
-    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-none overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
+    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
       <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
         <div>
@@ -258,8 +255,6 @@ export default function StickerBoard({
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-        <div>
         {complete ? (
           <div className="sticker-complete mt-[14px] rounded-[22px] px-4 py-4 text-center">
             <b className="flex items-center justify-center gap-1.5 font-jua text-2xl font-normal"><Icon name="sparkle" size={28} />{monthName} 스티커판 완성!</b>
@@ -347,10 +342,8 @@ export default function StickerBoard({
           </div>
         </div>
 
-        </div>
-        <div>
         {!readOnly && panelDay && (
-          <div className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
+          <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
               <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
               <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
@@ -370,41 +363,34 @@ export default function StickerBoard({
               </div>
             )}
             {panelDay === lastDay && <p className="mt-3 text-center text-xs text-[#7aa3bd]">마지막 수업은 숙제 없이 출석만 해요.</p>}
+            {homeworkTargetDay && (
+              <div className="mt-4 border-t border-dashed border-[#cfe9f8] pt-3">
+                <p className="mb-2 font-jua text-sm text-[#5b88a6]">숙제</p>
+          <a href={cafeUrl || undefined} target="_blank" rel="noreferrer" aria-disabled={!cafeUrl} onClick={checkFirstHomework} className={`block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400] ${cafeUrl ? "" : "pointer-events-none opacity-50"}`}><Icon name="homework" size={24} className="mr-1" />숙제 확인</a>
+                {firstLessonSelected && !selectedHomework && <p className="mt-2 text-center text-xs text-[#a7741a]">첫 수업은 [숙제 확인]만 눌러도 별 스티커를 받아요 <Icon name="star" size={16} /></p>}
+                {selectedHomework && firstLessonSelected ? null : selectedHomework ? (
+                  <div className="mt-2 rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
+                    <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
+                    <form action={cancelMyHomeworkDone} className="mt-1">
+                      <input type="hidden" name="app_id" value={appId} />
+                      <input type="hidden" name="day" value={homeworkTargetDay} />
+                      <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">잘못 선택했어요 · 취소 후 다시 제출</button>
+                    </form>
+                  </div>
+                ) : homeworkTargetDay && (!firstLessonSelected || !cafeUrl) ? (
+                  <form action={markHomeworkDone} className="mt-2">
+                    <input type="hidden" name="app_id" value={appId} />
+                    <input type="hidden" name="day" value={homeworkTargetDay} />
+                    <button className="block w-full rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 font-jua text-[15px] text-[#a7741a]">카페에 올렸어요 ✓ 별 받기</button>
+                  </form>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
 
-        {!readOnly && <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#ffe58a] bg-gradient-to-br from-[#fff9e0] to-white p-4 shadow-[0_2px_0_#d5ecf9]">
-          {homeworkAssignments.length > 0 ? (
-            <div className="mb-3 text-center">
-              <p className="font-jua text-base text-[#7d6728]">숙제</p>
-              <p className="mt-0.5 text-xs text-[#a7741a]">달력에서 날짜를 눌러요 · 지금 <b>{Number(homeworkTargetDay.slice(5, 7))}/{Number(homeworkTargetDay.slice(8, 10))} 수업</b></p>
-            </div>
-          ) : (
-            <p className="mb-3 text-center text-sm text-[#a7741a]">첫 수업 날부터 숙제를 확인할 수 있어요.</p>
-          )}
-          <a href={cafeUrl || undefined} target="_blank" rel="noreferrer" aria-disabled={!cafeUrl} onClick={checkFirstHomework} className={`block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400] ${cafeUrl ? "" : "pointer-events-none opacity-50"}`}><Icon name="homework" size={24} className="mr-1" />숙제 확인</a>
-          {firstLessonSelected && !selectedHomework && <p className="mt-2 text-center text-xs text-[#a7741a]">첫 수업은 [숙제 확인]만 눌러도 별 스티커를 받아요 <Icon name="star" size={16} /></p>}
-          {selectedHomework && firstLessonSelected ? null : selectedHomework ? (
-            <div className="mt-2 rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
-              <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
-              <form action={cancelMyHomeworkDone} className="mt-1">
-                <input type="hidden" name="app_id" value={appId} />
-                <input type="hidden" name="day" value={homeworkTargetDay} />
-                <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">잘못 선택했어요 · 취소 후 다시 제출</button>
-              </form>
-            </div>
-          ) : homeworkTargetDay && (!firstLessonSelected || !cafeUrl) ? (
-            <form action={markHomeworkDone} className="mt-2">
-              <input type="hidden" name="app_id" value={appId} />
-              <input type="hidden" name="day" value={homeworkTargetDay} />
-              <button className="block w-full rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 font-jua text-[15px] text-[#a7741a]">카페에 올렸어요 ✓ 별 받기</button>
-            </form>
-          ) : null}
-        </div>}
 
         <button type="button" onClick={downloadBoard} className="mt-[14px] block w-full rounded-[18px] bg-[#2b8fc7] px-3 py-3.5 font-jua text-lg text-white shadow-[0_4px_0_#1f6f9d]"><Icon name="camera" size={24} className="mr-1.5" />스티커판 이미지로 저장</button>
-        </div>
-        </div>
       </main>
     </section>
   );

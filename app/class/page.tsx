@@ -220,7 +220,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
-    <div className="stagger wide space-y-6 pt-8">
+    <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
       <div className="flex items-end justify-between">
         <div>
           <p className="text-slate-500">{name}님의{myNo && <Link href="/class/scores" className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]" aria-label="개인번호 · 모의고사 성적 보기">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{myNo}</b><span aria-hidden="true">›</span></Link>}</p>
@@ -275,7 +275,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {pre && <PreCourseCard pre={pre} chat={chat} />}
 
       {/* 컴퓨터(1024px 이상): 왼쪽 탭·라이브·특강·오늘의 테스트 / 오른쪽 미션·안내·연결·단톡방 (휴대폰은 위아래 같은 순서) */}
-      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-6">
       <div className="space-y-6">
       {paid.length > 0 && (
         <div>
