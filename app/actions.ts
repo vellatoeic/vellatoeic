@@ -5,8 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
-  type CourseId, type Kind, type Part, type Pickup, type Status, type Track,
-} from "@/lib/config";
+  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
@@ -258,6 +257,7 @@ export async function linkWithPin(_: FormState, fd: FormData): Promise<FormState
   if (!pending) return { error: "시간이 지났어요. 구글·카카오 로그인 버튼을 다시 눌러 주세요." };
   const name = clean(fd.get("name"));
   const pin = clean(fd.get("pin"));
+  if (todayKST() > PIN_LINK_UNTIL) return { error: "이름+비밀번호 연결 기간이 끝났어요. Vella쌤에게 알려 주세요." };
   if (!name || !/^\d{4}$/.test(pin)) return { error: "이름과 비밀번호 4자리를 입력해 주세요." };
   if (!allow(`link:${pending.p}:${pending.sub}`, 10, 10 * 60 * 1000)) return { error: "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." };
   const found = await findByName(name);
@@ -289,6 +289,12 @@ export async function startFresh(fd: FormData) {
   await clearPendingLink();
   await setAccount(accountId);
   redirect(isSignupNext(next) ? next : "/guide");
+}
+
+// 둘러보러 온 방문자: 연결 대기를 지우고 소개 첫 화면으로
+export async function browseOnly() {
+  await clearPendingLink();
+  redirect("/?home=1");
 }
 
 export async function cancelLink() {

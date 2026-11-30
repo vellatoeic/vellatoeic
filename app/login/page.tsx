@@ -3,7 +3,8 @@ import { getPendingLink } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { PROVIDER_LABEL, safeNext } from "@/lib/socialLogin";
 import { myZone } from "@/lib/zones";
-import { cancelLink, startFresh } from "@/app/actions";
+import { browseOnly, cancelLink, startFresh } from "@/app/actions";
+import { PIN_LINK_UNTIL, todayKST } from "@/lib/config";
 import StudentLogin from "@/app/class/StudentLogin";
 import LinkForm from "./LinkForm";
 
@@ -26,37 +27,49 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const who = pending.email ?? pending.nick;
   const channel = await getSetting("kakao_channel_url");
 
+  const linkOpen = todayKST() <= PIN_LINK_UNTIL; // '전에 이름+비밀번호로 신청했어요' 칸은 이 날짜까지만
+  const [, lm, ld] = PIN_LINK_UNTIL.split("-").map(Number);
+
+  // 한 화면에 한 질문: 등록한 학생인지 / 둘러보러 왔는지. 예전(이름+비밀번호) 신청 연결은 작게 접어 둬요.
   return (
-    <div className="mx-auto max-w-md space-y-5 pt-8">
+    <div className="mx-auto max-w-md space-y-4 pt-8">
       <div className="text-center">
-        <h1 className="font-jua text-3xl text-sky-ink">처음 한 번만 연결해요</h1>
-        <p className="mt-2 text-slate-600">
-          {label} 계정{who ? ` (${who})` : ""}으로 {pending.none ? "들어왔는데, 연결된 수강 신청이 없어요." : "처음 들어왔어요."}
-        </p>
+        <h1 className="font-jua text-3xl text-sky-ink">어떻게 오셨어요?</h1>
+        <p className="mt-2 text-sm text-slate-500">{label} 계정{who ? ` (${who})` : ""}으로 로그인했어요.</p>
       </div>
 
-      {/* 12월부터 새로 오는 학생이 대부분이라 '처음이에요'가 위, 이미 신청한 학생의 연결 칸은 아래 */}
-      <section className="card space-y-3">
-        <h2 className="font-jua text-xl text-sky-ink">벨라토익 수업이 처음이에요</h2>
-        <p className="text-sm text-slate-600">이 {label} 계정으로 교재 신청해요. 이후 강의실 입장 가능해요.</p>
-        <form action={startFresh}>
-          <input type="hidden" name="next" value={next} />
-          <button className="btn w-full">수강 등록하러 가기</button>
-          <p className="mt-2 text-xs text-slate-500">학원에서 수강 신청을 마쳤다면 다시 신청하지 않아요. YBM 수강증 캡처만 올리면 반이 자동으로 등록돼요.</p>
-        </form>
-      </section>
+      <form action={startFresh} className="card space-y-3 !border-sky-deep">
+        <input type="hidden" name="next" value={next} />
+        <div>
+          <h2 className="font-jua text-xl text-sky-ink">학원 등록을 마쳤어요</h2>
+          <p className="mt-1 text-sm text-slate-600">YBM 수강증 캡처만 올리면 반이 자동으로 등록돼요.</p>
+        </div>
+        <button className="btn w-full">교재 신청하러 가기</button>
+      </form>
 
-      <section className="card space-y-3">
-        <h2 className="font-jua text-xl text-sky-ink">전에 교재 신청을 한 적이 있어요</h2>
-        <p className="text-sm text-slate-600">
-          지난달 수강생이거나 이미 신청서를 냈다면, 신청할 때 정한 <b>이름과 비밀번호 4자리</b>를 한 번만 입력하면 연결돼요. 다음부터는 {label} 버튼만 누르면 돼요.
-        </p>
-        <LinkForm next={next} />
-        <p className="text-xs text-slate-500">
-          비밀번호가 기억나지 않으면 Vella쌤에게 카톡으로 알려 주세요.
-          {channel && <> <a href={channel} target="_blank" rel="noreferrer" className="text-sky-deep underline">카톡 채널 열기 ↗</a></>}
-        </p>
-      </section>
+      <form action={browseOnly} className="card space-y-3">
+        <div>
+          <h2 className="font-jua text-xl text-sky-ink">둘러보러 왔어요</h2>
+          <p className="mt-1 text-sm text-slate-600">아직 학원 등록 전이에요. 반 소개와 시간표를 볼게요.</p>
+        </div>
+        <button className="btn-ghost w-full">홈페이지 둘러보기</button>
+      </form>
+
+      {linkOpen ? (
+        <details className="rounded-2xl bg-slate-50 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-bold text-slate-600">전에 이름 + 비밀번호로 신청했어요 <span className="font-normal text-slate-400">· {lm}/{ld}까지</span></summary>
+          <div className="mt-3 space-y-3">
+            <p className="text-sm text-slate-600">신청할 때 정한 <b>이름과 비밀번호 4자리</b>를 한 번만 입력하면 연결돼요. 다음부터는 {label} 버튼만 누르면 돼요.</p>
+            <LinkForm next={next} />
+            <p className="text-xs text-slate-500">
+              비밀번호가 기억나지 않으면 Vella쌤에게 알려 주세요.
+              {channel && <> <a href={channel} target="_blank" rel="noreferrer" className="text-sky-deep underline">카톡 채널 열기 ↗</a></>}
+            </p>
+          </div>
+        </details>
+      ) : (
+        <p className="text-center text-xs text-slate-400">전에 이름 + 비밀번호로 신청했는데 강의실이 안 보이면 Vella쌤에게 알려 주세요.</p>
+      )}
 
       <form action={cancelLink} className="text-center">
         <button className="text-sm text-slate-500 underline">다른 계정으로 로그인하기</button>
