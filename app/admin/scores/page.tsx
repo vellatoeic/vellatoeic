@@ -6,7 +6,7 @@ import { PART_NAMES, REVIEW_REASONS, examStats, reviewReason, sameName, type Rev
 import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { specialDay } from "@/lib/special";
 import { safe } from "@/lib/safe";
-import { linkExamResults, rejudgeExamReview, removeExamResults, setExamPublish, unlinkExamResult, markExamGuests } from "@/app/actions";
+import { linkExamResults, rejudgeExamReview, removeExamResult, setExamPublish, unlinkExamResult, markExamGuest } from "@/app/actions";
 import Icon from "@/components/Icon";
 import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
@@ -196,10 +196,10 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
                           {cands.length > 1 && <span className="text-xs font-bold text-amber-700">동명이인 {cands.length}명 · 직접 골라 주세요</span>}
                           {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름의 수강생·비수강생이 없어요. 비수강생이면 <b>vellatoeic.vercel.app/special?guest=1</b>에서 카카오·구글로 가입하면 여기 후보로 나와요.</span>}
                           <input name={`typed:${x.result_id}`} inputMode="numeric" maxLength={6} placeholder="개인번호 직접" className="input !w-36 !py-1.5 text-sm" />
-                          <button formAction={markExamGuests} name="guest" value={x.result_id} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-sky-soft">비수강생으로 정리</button>
+                          <button formAction={markExamGuest.bind(null, x.result_id)} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-sky-soft">비수강생으로 정리</button>
                         </div>
                       </div>
-                      <button formAction={removeExamResults} name="del" value={x.result_id} className="justify-self-start text-xs text-slate-400 underline hover:text-red-500">삭제</button>
+                      <button formAction={removeExamResult.bind(null, x.result_id)} className="justify-self-start text-xs text-slate-400 underline hover:text-red-500">삭제</button>
                     </li>
                   );
                 })}

@@ -1785,6 +1785,15 @@ export async function markExamGuests(fd: FormData) {
   }
   revalidatePath("/admin/scores");
 }
+// 버튼 하나로 바로 처리 (버튼에 함수 동작(formAction)을 쓰면 버튼의 name·value가 전송되지 않아서 id를 bind로 넘겨요)
+export async function markExamGuest(id: string) {
+  const fd = new FormData(); fd.set("guest", id);
+  await markExamGuests(fd);
+}
+export async function removeExamResult(id: string) {
+  const fd = new FormData(); fd.set("del", id);
+  await removeExamResults(fd);
+}
 export async function unlinkExamResult(fd: FormData) {
   if (!(await isAdmin())) return;
   await updateExamResult(clean(fd.get("unlink")), { linked_no: null, match_status: "review", match_note: "선생님이 연결을 풀었어요" });
