@@ -182,3 +182,15 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
 .dr-tile img { width: 28px; height: 28px; object-fit: contain; flex: none; }
 .dr-tile:hover, .dr-tile[aria-current="true"] { background: var(--color-sky-soft); box-shadow: inset 0 0 0 2px var(--color-sky-main); }
 .dr-badge { padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 800; color: #fff; background: var(--color-sky-deep); }
+
+/* 머리 줄이 좁은 휴대폰·큰 글씨 설정에서도 ☰ 메뉴가 화면 밖으로 밀리지 않게 (2026-11-30):
+   오른쪽 버튼 묶음은 줄어들지 않고, 로고가 대신 줄어들어요. 아주 좁으면 버튼 간격·크기도 조금 줄여요. */
+.site-hdr-in > .wordmark { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.site-hdr-in > .ml-auto { flex: none; }
+@media (max-width: 420px) {
+  .site-hdr-in { gap: 6px; padding: 0 4px 0 12px; }
+  .site-hdr-in > .wordmark { font-size: 1.02rem; }
+  .site-hdr-in .icon-btn { width: 40px; }
+  .site-hdr-in .mode-switch a { padding: 0 9px; }
+  .site-hdr-in .hdr-class, .site-hdr-in .hdr-login { padding: 0 11px; }
+}
