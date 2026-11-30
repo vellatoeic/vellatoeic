@@ -347,9 +347,9 @@ export default function StickerBoard({
 
         {!readOnly && panelDay && (
           <div className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
-            <p className="flex items-center justify-between font-jua text-lg text-[#1f5a80]">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
               <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
-              <span className="font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
+              <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
             </p>
             <p className="mb-2 mt-2 font-jua text-sm text-[#5b88a6]">강의</p>
             {dayLectures.length === 0 ? (
