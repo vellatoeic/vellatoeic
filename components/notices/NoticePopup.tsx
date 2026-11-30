@@ -48,7 +48,7 @@ export default function NoticePopup({ notices, loggedIn, cohort }: { notices: No
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(18,52,74,.45)] p-2.5 pb-3.5 backdrop-blur-[2px] sm:items-center" role="dialog" aria-modal="true" aria-label="새 공지">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(18,52,74,.5)] p-2.5 pb-3.5 sm:items-center" role="dialog" aria-modal="true" aria-label="새 공지">
       <div className="flex max-h-[88dvh] w-full max-w-md animate-[notice-up_.45s_cubic-bezier(.2,1,.3,1)] flex-col overflow-hidden rounded-[28px] bg-white">
         <NoticeHeader notice={n} page={`${Math.min(i, list.length - 1) + 1} / ${list.length}`} />
         <div className="overflow-y-auto"><NoticeBody notice={n} /></div>

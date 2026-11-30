@@ -68,7 +68,8 @@ export default function SiteMenu({ loggedIn = false, admin = false }: { loggedIn
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
       </button>
       {open && createPortal(
-        <div className="drawer-bg" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <>
+          <div className="drawer-bg" onClick={() => setOpen(false)} />
           <aside className="drawer" role="dialog" aria-modal="true" aria-label="메뉴">
             <div className="dr-head">
               <span className="wordmark">VELLA <i>TOEIC</i></span>
@@ -131,7 +132,7 @@ export default function SiteMenu({ loggedIn = false, admin = false }: { loggedIn
               </form>
             )}
           </aside>
-        </div>,
+        </>,
         document.body,
       )}
     </>
