@@ -699,11 +699,11 @@ export async function receiptImageUsage(): Promise<{ images: number; bytes: numb
   return { images: rows.length, bytes: rows.reduce((s, r) => s + (r.image_bytes ?? 0), 0) };
 }
 
-// 자동 정리 (관리 화면을 열 때): ① 제출하지 않은 기록은 하루 뒤 기록째 삭제 ② 확인이 끝난 수강증은 7일 뒤 사진·원문만 삭제
+// 자동 정리 (관리 화면을 열 때): ① 제출하지 않은 기록은 3일 뒤 기록째 삭제 ② 확인이 끝난 수강증은 7일 뒤 사진·원문만 삭제
 // ③ 신청이 지워져 연결이 풀린 기록은 7일 뒤 삭제. 읽은 값·까닭은 남겨요(같은 수강증 다시 쓰기 확인용).
 export async function purgeReceipts(nowMs = Date.now(), keepDays = 7) {
   const day = 24 * 3600 * 1000;
-  const unsentBefore = new Date(nowMs - day).toISOString();
+  const unsentBefore = new Date(nowMs - 3 * day).toISOString(); // 제출 못 한 수강증은 3일 보관 (관리 '수강증 읽기 기록'에서 확인, 2026-12-01)
   const decidedBefore = new Date(nowMs - keepDays * day).toISOString();
   let rows: ReceiptCheck[];
   if (sb) {

@@ -27,6 +27,7 @@ import { altFixResult } from "@/lib/altContinue";
 import { classBookOptions } from "@/lib/manualLink";
 import { fixRoundsOnce } from "@/lib/roundFixServer";
 import ReceiptReviewBox from "./ReceiptReviewBox";
+import ReceiptLog from "./ReceiptLog";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
@@ -324,6 +325,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
         <a href="#list" className="underline-offset-4 hover:text-sky-deep hover:underline">신청 목록</a>
         <a href="#recent" className="underline-offset-4 hover:text-sky-deep hover:underline">최근 신청</a>
         <a href="#month" className="underline-offset-4 hover:text-sky-deep hover:underline">이번 달 준비{checkTodo > 0 ? ` · 남은 일 ${checkTodo}` : ""}</a>
+        <a href="#receipt-log" className="underline-offset-4 hover:text-sky-deep hover:underline">수강증 읽기 기록</a>
         <a href="#setup" className="underline-offset-4 hover:text-sky-deep hover:underline">설정</a>
       </nav>
       {/* ── 화면 순서 (2026-11-29 Vella: 혼자 운영, 한눈에): ① 지금 처리할 일 ② 이번 달 준비 ③ 신청 목록 ④ 설정(맨 아래) ── */}
@@ -683,6 +685,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       <h2 id="setup" className="scroll-mt-24 pt-4 font-jua text-2xl text-sky-ink">설정</h2>
       <LoginModeCard />
       <ReceiptReviewBox apps={everything} part="setup" />
+      <ReceiptLog />
 
       <details id="settings" className="card !p-4">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="settings" size={24} className="mr-1" />기본 설정 (모집 기수 · 계좌 · 카페·블로그 주소)</summary>

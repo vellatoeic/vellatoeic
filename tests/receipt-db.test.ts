@@ -20,7 +20,7 @@ test("확인이 필요할 때만 사진을 저장하고, 용량을 셀 수 있�
   assert.ok(u.images >= 1 && u.bytes >= 1000);
 });
 
-test("자동 정리: 제출 안 한 기록은 하루 뒤 삭제, 확인한 수강증은 7일 뒤 사진·원문만 삭제, 확인 대기는 그대로", async () => {
+test("자동 정리: 제출 안 한 기록은 3일 뒤 삭제, 확인한 수강증은 7일 뒤 사진·원문만 삭제, 확인 대기는 그대로", async () => {
   const now = Date.now();
   const unsent = await createReceiptCheck({ ...base, image_hash: "u" }, Buffer.alloc(10));
   const approved = await createReceiptCheck({ ...base, image_hash: "a" }, Buffer.alloc(10));
@@ -29,7 +29,7 @@ test("자동 정리: 제출 안 한 기록은 하루 뒤 삭제, 확인한 수�
   await updateReceiptChecks([approved], { application_id: appId, status: "approved", decided_at: new Date(now - 8 * DAY).toISOString() });
   await updateReceiptChecks([waiting], { application_id: appId, status: "review" });
 
-  // 아직 하루 안 됨 → 아무것도 안 지워요(확인한 지 8일 된 사진만)
+  // 아직 3일 안 됨 → 아무것도 안 지워요(확인한 지 8일 된 사진만)
   const first = await purgeReceipts(now);
   assert.equal(first.stripped >= 1, true);
   assert.ok(await getReceiptCheck(unsent));
@@ -39,8 +39,8 @@ test("자동 정리: 제출 안 한 기록은 하루 뒤 삭제, 확인한 수�
   assert.ok(a.image_deleted_at);
   assert.deepEqual(a.reasons, ["반을 못 찾음"]); // 읽은 값·까닭은 남아요
 
-  // 이틀 뒤 → 제출 안 한 기록은 삭제, 확인 대기는 사진까지 그대로
-  await purgeReceipts(now + 2 * DAY);
+  // 나흘 뒤 → 제출 안 한 기록은 삭제, 확인 대기는 사진까지 그대로
+  await purgeReceipts(now + 4 * DAY);
   assert.equal(await getReceiptCheck(unsent), null);
   const w = (await getReceiptCheck(waiting))!;
   assert.ok(w.image_path);

@@ -253,7 +253,9 @@ export const classSlotLabel = (a: { course: CourseId; track: Track; slot: TimeSl
 export const TRACK_ORDER: Track[] = ["all", "alt_mw", "alt_tt", "alt", "rc", "lc"];
 
 // 예: "오전반 10:00~12:10"
+// RC·LC 단과는 그 과목 수업 시간만 (2026-12-01: 단과 수강증 확인 창에 종합반 시간 18:00~20:10이 떠서 학생이 '수강증과 다르다'고 계속 다시 올렸어요)
 export function slotLabel(a: { course: CourseId; track: Track }, slot: TimeSlot) {
+  if ((a.track === "rc" || a.track === "lc") && a.course !== "intensive") return `${TIME_SLOTS[slot]} ${SINGLE_TIME[a.course][a.track][slot === "am" ? 0 : 1]}`;
   const s = KLASS_TIME[klassOf(a)][slot === "am" ? 0 : 1];
   return `${TIME_SLOTS[slot]} ${s.from}~${s.to}`;
 }
