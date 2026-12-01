@@ -28,6 +28,7 @@ import { classBookOptions } from "@/lib/manualLink";
 import { fixRoundsOnce } from "@/lib/roundFixServer";
 import ReceiptReviewBox from "./ReceiptReviewBox";
 import ReceiptLog from "./ReceiptLog";
+import TodayBoard from "./TodayBoard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
@@ -320,6 +321,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="apps" home more={todoChips.filter((x) => ["#early", "#alt", "#slot"].includes(x.href))} />
+      <TodayBoard />
       {/* 이 화면 안 바로가기: 작은 글자 링크 (칩을 줄였어요, 2026-11-30) */}
       <nav aria-label="이 화면에서 바로 가기" className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-slate-500">
         <a href="#list" className="underline-offset-4 hover:text-sky-deep hover:underline">신청 목록</a>

@@ -16,6 +16,7 @@ import SelectAll from "../SelectAll";
 import GiftAdmin from "./GiftAdmin";
 import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
+import TodayBoard from "../TodayBoard";
 import { classCohortNow } from "@/lib/classCohort";
 import { studentDays, studentStartDay } from "@/lib/studentDays";
 
@@ -108,6 +109,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="stamps" />
+      <TodayBoard />
 
       {/* 🎁 스티커판 완성 선물 (기본: 수업 기수) */}
       <GiftAdmin cohort={/^\d{4}-\d{2}$/.test(sp.gc ?? "") ? sp.gc! : cohort} q={sp.gq ?? ""} />
