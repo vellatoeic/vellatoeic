@@ -41,7 +41,7 @@ const BOOK_FILTERS = [["all", "전체"], ["todo", "수령·발송 대기"], ["do
 // 수강증 자동 확인 (SQL 40): 확인 필요 = 선생님이 봐야 하는 신청, 확인됨 = 자동 확인·선생님 확인, 없음 = 수강증 없이 받은 예전 신청
 const RECEIPT_FILTERS = [["all", "전체"], ["review", "확인 필요"], ["ok", "확인됨"], ["none", "수강증 없음"]] as const;
 const receiptIs = (a: Application, v: string) =>
-  v === "review" ? a.receipt_status === "review" : v === "ok" ? a.receipt_status === "auto" || a.receipt_status === "approved" : v === "none" ? !a.receipt_status : true;
+  v === "review" ? a.receipt_status === "review" || a.receipt_status === "retry" : v === "ok" ? a.receipt_status === "auto" || a.receipt_status === "approved" : v === "none" ? !a.receipt_status : true;
 // 필터 칩 옆 인원수 (기수 안, 취소는 '취소' 칩에서만)
 function chipCount(key: "k" | "p" | "b" | "r", v: string, all: Application[], withCancelled: Application[]) {
   if (v === "all") return all.length;
@@ -78,7 +78,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
             {a.kind === "online" && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
-            {a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
+            {a.receipt_status === "retry" ? <Badge tone="amber">수강증 다시 요청함</Badge> : a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
             <Badge tone={missionCount(mission) === MISSION_TOTAL ? "green" : "slate"}>미션 {missionCount(mission)}/{MISSION_TOTAL}</Badge>
           </div>
           {sum && sum.past > 0 && (

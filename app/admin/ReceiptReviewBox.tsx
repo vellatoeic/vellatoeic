@@ -1,6 +1,6 @@
 // [신청 관리] 수강증 확인 상자: 선생님 확인이 필요한 수강증(최신순) + 자동 읽기 스위치·이번 달 사용량·보관 사진 용량.
 // 무료 한도: Vercel 서버 계산 시간 월 4시간(글자 읽기 상한으로 보호) · Supabase 사진 보관함 1GB.
-import { approveReceipts, saveReceiptOcr } from "@/app/actions";
+import { approveReceipts, askReceiptAgain, saveReceiptOcr } from "@/app/actions";
 import { KINDS } from "@/lib/config";
 import { listReceiptChecks, receiptImageUrl, receiptImageUsage, type Application } from "@/lib/db";
 import { classTextWithLevel } from "@/lib/receipt/classes";
@@ -68,6 +68,7 @@ export default async function ReceiptReviewBox({ apps, part }: { apps: Applicati
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p>
                     <a href={`/admin/students/${a.id}`} className="font-bold text-sky-ink underline decoration-sky-main underline-offset-2">{a.name}</a>
+                    {a.receipt_status === "retry" && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">다시 올려 달라고 함</span>}
                     <span className="ml-2 text-slate-600">신청: {a.slot ? classTextWithLevel({ cohort: a.cohort, course: a.course, track: a.track, slot: a.slot }) : "-"} · {KINDS[a.kind].short}</span>
                   </p>
                   <p className="text-slate-600">
@@ -86,6 +87,8 @@ export default async function ReceiptReviewBox({ apps, part }: { apps: Applicati
             ))}
           </ul>
           <button className="btn w-full !py-3 !text-base">체크한 수강증 확인했어요</button>
+          <button formAction={askReceiptAgain} className="btn-ghost w-full !py-2.5 text-sm">체크한 학생에게 수강증 다시 올려 달라고 하기</button>
+          <p className="text-xs text-slate-500">다시 요청하면 그 학생 강의실·첫 화면 맨 위에 빨간 안내 &apos;안내된 수강증 확인 후 재업로드 해 주세요!&apos;가 떠요. 학생이 수강증을 다시 올리면 자동으로 확인돼요.</p>
         </CloseOnSubmitForm>
       )}
     </section>

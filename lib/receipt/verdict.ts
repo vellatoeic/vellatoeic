@@ -13,10 +13,13 @@ export type CheckForVerdict = {
   receipt_name: string | null;
   ocr_text: string | null;
   reasons: string[];
+  reading?: { card?: boolean } | Record<string, unknown> | null; // card = 수강증 카드의 칸(수강생·강사·수강시간…)이 다 보였는지
 };
 export type Submitted = { cohort: string; course: CourseId; track: Track; slot: TimeSlot; kind: Kind; name: string };
 
 export { classText };
+
+export const NOT_RECEIPT = "YBM 수강증(파란 카드) 화면이 아니에요. 수강생 · 강사 · 수강시간이 한 화면에 보이게 캡처해서 다시 올려 주세요.";
 
 const same = (a: ReceiptClass, s: Submitted) => a.cohort === s.cohort && a.course === s.course && a.track === s.track && a.slot === s.slot;
 
@@ -26,6 +29,11 @@ const same = (a: ReceiptClass, s: Submitted) => a.cohort === s.cohort && a.cours
  */
 export function receiptVerdict(check: CheckForVerdict, s: Submitted, override: boolean, twinNames: string[] = []):
   { status: "auto" | "review"; reasons: string[] } | { error: string } {
+  // 2026-12-01 Vella: 안내된 수강증(파란 카드)이 아니면 등록 불가. 글자를 읽었는데(원문 있음) 거절이거나 카드 칸이 안 보이면 막아요.
+  // 글자 읽기를 못 한 경우(꺼짐·상한·시간 초과)는 알 수 없어서 예전처럼 선생님 확인으로 받아요.
+  if (check.outcome === "reject" || (check.outcome === "review" && !!check.ocr_text && (check.reading as { card?: boolean } | null | undefined)?.card === false)) {
+    return { error: NOT_RECEIPT };
+  }
   const extra: string[] = [];
 
   if (check.outcome === "match") {

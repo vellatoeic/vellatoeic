@@ -71,9 +71,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   const receiptClasses = (receipt?.classes ?? []).filter((c) => months.some((m) => m.cohort === c.cohort));
   const locked = receipt?.status === "match" && !override && receiptClasses.length > 0;
   const wrongPage = receipt?.status === "match" && receipt.kind === "online" && kind === "onsite" && !override;
-  const needOverride = receipt?.status === "reject" && !override;
+  const needOverride = false; // 거절된 사진은 직접 고르기로도 진행할 수 없어요 (다시 올려야 해요)
   // 2단계(수강 월·반·과정·시간·이름·교재 받는 방법)는 수강증을 읽은 뒤에만 보여요 (학생이 반을 먼저 고르는 것처럼 보이지 않게)
-  const ready = !!receipt?.id && (receipt.status !== "reject" || override);
+  const ready = !!receipt?.id && receipt.status !== "reject" && !receipt.notReceipt; // 수강증 카드가 아니면 진행 불가 (2026-12-01)
 
   const applyClass = (c: ReceiptClass) => {
     setMonth(c.cohort);

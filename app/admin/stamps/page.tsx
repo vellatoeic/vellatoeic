@@ -1,7 +1,7 @@
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, dayLabel, todayKST, type CourseId, type Track } from "@/lib/config";
-import { listCohortApplications, listHomeworkPosts, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
+import { getSetting, listCohortApplications, listHomeworkPosts, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { canWatch } from "@/lib/access";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
@@ -38,6 +38,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const cohort = await classCohortNow(); // 수업 기수(날짜 기준)
   const hwPosts = await listHomeworkPosts(cohort).catch(() => []); // 그날 숙제 글 (SQL 55)
+  const answerUrls = { start: await getSetting(`answer_url:${cohort}:start`), solve: await getSetting(`answer_url:${cohort}:solve`) }; // 답안 확인 링크 (반별)
   const today = todayKST();
   const t = sp.t ?? "am";
 
@@ -163,9 +164,15 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                 </span>
               </label>
             ))}
+            {(["start", "solve"] as const).map((c) => (
+              <label key={`answer-${c}`} className="block">
+                <span className="label">{COURSES[c].label} 답안 확인 링크 <span className="font-normal text-slate-400">(블로그 글 주소 · {cohortLabel(cohort)} 내내 보여요)</span></span>
+                <input type="url" name={`answer_${c}`} defaultValue={answerUrls[c]} placeholder="https://blog.naver.com/vella_toeic/…" className="input" />
+              </label>
+            ))}
             <div className="lg:col-span-2">
               <button className="btn w-full !py-3">숙제 저장</button>
-              <p className="mt-1.5 text-xs text-slate-500">카페에 쓰던 글을 그대로 붙여 넣으면 돼요: 'RC' / 'LC'만 쓴 줄은 과목 제목, '1. …'로 시작하는 줄은 숙제 항목, 그 아래 줄은 설명으로 보여요. RC·LC 단과 학생은 자기 과목만 봐요. 사진은 고르면 바로 붙어요(글은 [숙제 저장]). 학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>
+              <p className="mt-1.5 text-xs text-slate-500">카페에 쓰던 글을 그대로 붙여 넣으면 돼요: 'RC' / 'LC'만 쓴 줄은 과목 제목, '1. …'로 시작하는 줄은 숙제 항목, 그 아래 줄은 설명으로 보여요. RC·LC 단과 학생은 자기 과목만 봐요. 글에 주소(https://…)를 쓰면 버튼으로 바뀌고, '답안 확인 링크'를 넣으면 학생 숙제 칸에 [답안 확인] 버튼이 항상 보여요. 사진은 고르면 바로 붙어요(글은 [숙제 저장]). 학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>
             </div>
           </CloseOnSubmitForm>
         </details>

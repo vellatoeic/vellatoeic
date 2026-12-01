@@ -127,7 +127,7 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
             </div>
             {result.status !== "reject" && <p className="text-center text-xs text-slate-500">마이페이지 · 결제 내역 · 수강 신청 화면은 수강증이 아니에요.</p>}
             <button type="button" onClick={() => { setWarning(false); onResult(null); setPreview(null); }} className="btn w-full">수강증 다시 올릴게요</button>
-            <button type="button" onClick={() => setWarning(false)} className="block w-full text-center text-xs text-slate-400 underline underline-offset-2">그래도 이 사진으로 계속할게요 (선생님이 직접 확인해요)</button>
+            <p className="text-center text-xs text-slate-400">수강증이 확인돼야 교재 신청을 할 수 있어요.</p>
           </div>
         </div>
       )}

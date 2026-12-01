@@ -34,7 +34,7 @@ export type Application = {
   books_adjusted?: boolean; // 관리자가 교재를 직접 고른 신청 (회차 재계산·반 변경에서 교재를 자동으로 바꾸지 않아요)
   audio_extended_until?: string | null; // 관리자가 음원 기간을 다시 열어준 마지막 날
   account_id?: string | null; // 구글·카카오 로그인으로 묶인 학생 번호 (연결 전 신청은 비어 있어요, SQL 39)
-  receipt_status?: ReceiptStatus | null; // 수강증 확인 (비어 있음 = 수강증 없이 받은 예전 신청)
+  receipt_status?: ReceiptStatus | "retry" | null; // retry = 선생님이 수강증을 다시 올려 달라고 함 // 수강증 확인 (비어 있음 = 수강증 없이 받은 예전 신청)
   student_no?: string | null; // 개인번호 6자리 (모의고사 답안지 '수험번호' 칸, 같은 학생 = 같은 번호, SQL 43)
 };
 

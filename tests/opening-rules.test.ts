@@ -55,3 +55,19 @@ test("스터디 공지(1주차 수업 뒤): 12/4(금) 수업 다음 날 12/5부�
   assert.equal(liveFor(n, s, "2026-12-26"), false);
   assert.equal(liveFor({ ...n, repeat_after_week1: false }, s, "2026-12-01"), true); // 다른 반복 공지는 개강일부터 그대로
 });
+
+// ── 안내된 수강증이 아니면 등록 불가 (2026-12-01) ──
+import { receiptVerdict, NOT_RECEIPT } from "@/lib/receipt/verdict";
+
+test("수강증 카드가 아닌 사진: 직접 고르기로도 막고, 글자를 못 읽은 경우만 선생님 확인", () => {
+  const s = { cohort: "2026-12", course: "start" as const, track: "all" as const, slot: "am" as const, kind: "onsite" as const, name: "홍길동" };
+  const base = { classes: [], kind: null, receipt_name: null, reasons: [] };
+  // 마이페이지 같은 다른 화면: 글자는 읽었지만 카드 칸이 없음
+  assert.deepEqual(receiptVerdict({ ...base, outcome: "review", ocr_text: "회원번호 본인인증완료 YBM Money", reading: { card: false } }, s, true), { error: NOT_RECEIPT });
+  assert.deepEqual(receiptVerdict({ ...base, outcome: "reject", ocr_text: "카카오톡", reading: { card: false } }, s, true), { error: NOT_RECEIPT });
+  // 카드는 보이는데 몇 칸이 애매함 → 선생님 확인
+  assert.equal("status" in receiptVerdict({ ...base, outcome: "review", ocr_text: "수강생 홍길동 강사 벨라(김지민)", reading: { card: true } }, s, false), true);
+  // 글자 읽기를 못 함(꺼짐·상한·시간 초과) → 알 수 없으니 선생님 확인
+  assert.equal("status" in receiptVerdict({ ...base, outcome: "skipped", ocr_text: null, reading: {} }, s, false), true);
+  assert.equal("status" in receiptVerdict({ ...base, outcome: "review", ocr_text: null, reading: {} }, s, false), true);
+});

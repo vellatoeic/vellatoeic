@@ -62,6 +62,12 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       <NoticePopupHost />
       {d.audio && d.audio.count > 0 && <AudioPopup cohort={a.cohort} end={d.audio.end} />}
 
+      {a.receipt_status === "retry" && (
+        <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
+          <b className="block font-jua text-xl text-red-600">안내된 수강증 확인 후 재업로드 해 주세요!</b>
+          <span className="mt-1 block text-sm text-red-500">전에 올린 사진이 YBM 수강증 화면이 아니었어요. 눌러서 다시 올려 주세요 ›</span>
+        </Link>
+      )}
       <header className="sd-head">
         <p className="sd-hello">안녕하세요, {d.name}님{a.student_no && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{a.student_no}</b></span>}</p>
         <h1>{d.cohortMonth}월 강의실</h1>

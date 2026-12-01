@@ -35,3 +35,11 @@ export function sectionsForTrack(sections: HwSection[], track: string): HwSectio
   const mine = track.toUpperCase();
   return sections.filter((x) => x.subject === null || x.subject === mine);
 }
+
+// 글 속 주소(https://…)가 있는 줄 → 버튼. 예) '답안 확인 https://blog.naver.com/…' → [답안 확인 ↗]
+export function linkOf(line: string): { label: string; url: string } | null {
+  const m = line.match(/https?:\/\/[^\s)]+/);
+  if (!m) return null;
+  const label = line.replace(m[0], "").replace(/[\s:·\-–—>→]+$/g, "").replace(/^[\s:·\-–—>→]+/g, "").trim();
+  return { label: label || "링크 열기", url: m[0] };
+}

@@ -378,6 +378,41 @@ export async function resetPin(fd: FormData) {
   revalidatePath("/admin");
 }
 
+// [신청 관리] 수강증 다시 요청 (2026-12-01): 엉뚱한 화면을 올린 학생에게 '안내된 수강증 확인 후 재업로드'를 띄워요.
+// 학생 강의실·첫 화면 맨 위 빨간 카드 → /class/receipt 에서 다시 올리면 자동 확인(반이 같을 때) 또는 선생님 확인.
+export async function askReceiptAgain(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const ids = fd.getAll("receipt_ids").map(clean).filter(Boolean);
+  const checks = (await listReceiptChecks("review")).filter((c) => ids.includes(c.id));
+  await updateApplications(checks.flatMap((c) => (c.application_id ? [c.application_id] : [])), { receipt_status: "retry" });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/class");
+}
+
+// 학생: 수강증 다시 제출. 신청한 반과 수강증이 같으면 자동 확인, 이름이 흐리면 선생님 확인, 반이 다르면 안내.
+export async function resubmitReceipt(appId: string, receiptId: string): Promise<{ error?: string } | void> {
+  if (await isViewOnly()) return { error: "보기 전용 화면에서는 제출할 수 없어요." };
+  const ids = await getStudentIds();
+  const [app] = ids.includes(appId) ? await getApplications([appId]) : [];
+  if (!app || app.receipt_status !== "retry" || !app.slot) return { error: "다시 로그인한 뒤 시도해 주세요." };
+  const receipt = await getReceiptCheck(receiptId);
+  if (!receipt || receipt.status !== "read" || Date.parse(receipt.created_at) < Date.now() - 6 * 3600 * 1000) return { error: "수강증을 다시 올려 주세요." };
+  const twins = (await findReceiptTwins(receipt.image_hash, receipt.captured_at)).filter((c) => c.application_id !== app.id);
+  const twinNames = (await getApplications(twins.flatMap((c) => (c.application_id ? [c.application_id] : [])))).map((a) => a.name);
+  const verdict = receiptVerdict(receipt, { cohort: app.cohort, course: app.course, track: app.track, slot: app.slot, kind: app.kind, name: app.name }, false, twinNames);
+  if ("error" in verdict) return { error: verdict.error.includes("다른 반") ? `${verdict.error} 반을 바꿔야 하면 Vella쌤에게 알려 주세요.` : verdict.error };
+  if (receipt.outcome !== "match") return { error: "수강증을 또렷이 읽지 못했어요. 수강증 화면만 보이게 다시 캡처해서 올려 주세요." };
+  // 예전(엉뚱한) 수강증 기록은 처리 완료로 닫고, 새 수강증을 신청에 연결해요
+  const old = (await listReceiptChecks("review")).filter((c) => c.application_id === app.id);
+  await updateReceiptChecks(old.map((c) => c.id), { status: "approved", decided_at: new Date().toISOString() });
+  if (verdict.status === "auto") await safe("dropReceiptImage", () => dropReceiptImage(receipt.id, receipt.image_path), undefined);
+  await updateReceiptChecks([receipt.id], { application_id: app.id, status: verdict.status, reasons: verdict.status === "auto" ? [] : ["수강증 다시 올림", ...verdict.reasons], ocr_text: verdict.status === "auto" ? null : receipt.ocr_text, decided_at: verdict.status === "auto" ? new Date().toISOString() : null });
+  await updateApplications([app.id], { receipt_status: verdict.status });
+  revalidatePath("/class");
+  revalidatePath("/admin", "layout");
+  redirect(`/class/receipt?done=${verdict.status}`);
+}
+
 // [신청 관리] 수강증 확인: 선생님이 수강증과 신청 반을 비교하고 [확인했어요] (반이 틀리면 먼저 [관리]에서 반을 고쳐요)
 // 확인한 수강증 사진·원문은 7일 뒤 자동으로 지워요(purgeReceipts).
 export async function approveReceipts(fd: FormData) {
@@ -1515,6 +1550,12 @@ export async function saveHomeworkPosts(fd: FormData) {
   for (const course of ["start", "solve"] as const) {
     if (!fd.has(`body_${course}`)) continue;
     await saveHomeworkPost(cohort, course, day, String(fd.get(`body_${course}`) ?? "").replace(/\r/g, "").trim().slice(0, 2000));
+  }
+  // 답안 확인 링크 (반별 · 그 달 내내 같은 블로그 글): https 주소만, 비우면 버튼 없음
+  for (const course of ["start", "solve"] as const) {
+    if (!fd.has(`answer_${course}`)) continue;
+    const url = clean(fd.get(`answer_${course}`));
+    if (!url || /^https:\/\/\S+$/.test(url)) await setSetting(`answer_url:${cohort}:${course}`, url.slice(0, 500));
   }
   revalidatePath("/admin/stamps");
   revalidatePath("/class");

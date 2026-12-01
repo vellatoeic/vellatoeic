@@ -95,6 +95,17 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
   const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => h.photos ?? []), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
   const HW_LABEL = { start: "시작반 숙제", solve: "문풀반 숙제" } as const;
+  // 답안 확인 링크 (반별 · 달마다, settings answer_url:기수:반). 속성반은 두 반 모두.
+  const answersFor = async (a: (typeof paid)[number]) => {
+    const courses = a.course === "intensive" ? (["start", "solve"] as const) : ([a.course] as const);
+    const out: { label: string; url: string }[] = [];
+    for (const c of courses) {
+      const url = await getSetting(`answer_url:${a.cohort}:${c}`);
+      if (url) out.push({ label: courses.length > 1 ? `${c === "start" ? "시작반" : "문풀반"} 답안 확인` : "답안 확인", url });
+    }
+    return out;
+  };
+  const answersByApp = new Map(await safe("homeworkAnswers", () => Promise.all(paid.map(async (a) => [a.id, await answersFor(a)] as const)), []));
   // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두
   const postsFor = (a: (typeof paid)[number]) => {
     const out: Record<string, { label: string; body: string; images: string[] }[]> = {};
@@ -235,6 +246,12 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
+      {apps.some((a) => a.receipt_status === "retry") && (
+        <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
+          <b className="block font-jua text-xl text-red-600">안내된 수강증 확인 후 재업로드 해 주세요!</b>
+          <span className="mt-1 block text-sm text-red-500">전에 올린 사진이 YBM 수강증 화면이 아니었어요. 눌러서 다시 올려 주세요 ›</span>
+        </Link>
+      )}
       <div className="flex items-end justify-between">
         <div>
           <p className="text-slate-500">{name}님의{myNo && <Link href="/class/scores" className="ml-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 align-middle text-xs font-bold text-sky-deep shadow-[0_1px_0_#d5ecf9]" aria-label="개인번호 · 모의고사 성적 보기">개인번호 <b className="tabular-nums tracking-widest text-sky-ink">{myNo}</b><span aria-hidden="true">›</span></Link>}</p>
@@ -479,6 +496,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 dayNos={dayNoByApp.get(a.id) ?? {}}
                 posts={postsFor(a)}
                 track={a.track}
+                answers={answersByApp.get(a.id) ?? []}
                 photos={photosFor(a.id)}
                 lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "") || l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
               />;

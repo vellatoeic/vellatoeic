@@ -1,7 +1,7 @@
 "use client";
 
 import HomeworkUpload from "./HomeworkUpload";
-import { homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
+import { homeworkSections, linkOf, sectionsForTrack } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +33,7 @@ export default function StickerBoard({
   posts = {},
   photos = {},
   track = "all",
+  answers = [],
 }: {
   appId: string;
   name: string;
@@ -46,6 +47,7 @@ export default function StickerBoard({
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
   posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, string[]>;
+  answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
   welcome: boolean;
@@ -385,7 +387,12 @@ export default function StickerBoard({
                                 {it.no && <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full font-jua text-[11px] ${sec.subject === "LC" ? "bg-[#fff0b8] text-[#8a6a00]" : "bg-[#dff1fb] text-[#1f5a80]"}`}>{it.no}</span>}
                                 <span className="min-w-0 break-words">
                                   <b className="text-[#1f3d52]"><IconText text={it.title} /></b>
-                                  {it.notes.map((n, ni) => <span key={ni} className="block text-[13px] text-[#6b6f76]"><IconText text={n} /></span>)}
+                                  {it.notes.map((n, ni) => {
+                                    const link = linkOf(n);
+                                    return link
+                                      ? <a key={ni} href={link.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[#2b8fc7] ring-1 ring-[#bfe3f7]">{link.label} ↗</a>
+                                      : <span key={ni} className="block text-[13px] text-[#6b6f76]"><IconText text={n} /></span>;
+                                  })}
                                 </span>
                               </li>
                             ))}
@@ -399,6 +406,11 @@ export default function StickerBoard({
                       )}
                     </div>
                   ))}
+                {answers.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {answers.map((x) => <a key={x.url} href={x.url} target="_blank" rel="noreferrer" className="inline-flex flex-1 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2.5 font-jua text-[15px] text-[#1f5a80] ring-2 ring-[#bfe3f7]"><Icon name="book" size={20} />{x.label} ↗</a>)}
+                  </div>
+                )}
                 {selectedHomework ? (
                   <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
