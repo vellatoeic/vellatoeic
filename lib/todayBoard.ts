@@ -4,12 +4,14 @@
 //   ③ 오늘 출석: 수업이 시작된 시간대(한 명이라도 출석)만 안 온 학생을 세요. 수업 전에는 '수업 전'.
 // DB 없이 계산해요 (테스트 tests/today-board.test.ts).
 import type { BookId, CourseId, Kind, TimeSlot, Track } from "./config";
+import { homeworkDeadlineDay } from "./schedule";
 
 export type BoardStudent = {
   id: string; name: string; course: CourseId; track: Track; slot: TimeSlot | null; kind: Kind;
   status: string; // pending · paid · shipped (현장 shipped = 교재 받음으로 표시한 학생)
   books: BookId[];
   days: string[]; // 이 학생이 실제로 듣는 수업일 (중간 등록생은 첫 수업일부터)
+  phone?: string | null;
 };
 export type GiveRow = { s: BoardStudent; when: "today" | "next" | "later"; day: string | null; reason: string };
 export type BookCount = { slot: TimeSlot | null; students: number; counts: Partial<Record<BookId, number>> };
@@ -21,6 +23,8 @@ export type TodayBoard = {
   booksToday: BookCount[]; booksNext: BookCount[];
   streak: { s: BoardStudent; n: number }[]; // 연속 결석 2회 이상
   unpaid: BoardStudent[]; // 입금 대기인데 오늘·다음 수업 대상
+  // 수업 요약 (쌤이 한 화면에서): 가장 최근에 한 수업의 결석 · 기한이 지난 가장 최근 숙제를 안 낸 학생
+  recap: { day: string | null; absent: BoardStudent[]; hwMissing: { s: BoardStudent; day: string }[] };
 };
 
 const paid = (s: BoardStudent) => s.status === "paid" || s.status === "shipped";
@@ -37,7 +41,7 @@ function countBooks(list: BoardStudent[]): BookCount[] {
 }
 
 /** @param attended 학생 id → 출석한 날짜들 */
-export function buildTodayBoard(students: BoardStudent[], attended: Map<string, Set<string>>, today: string): TodayBoard {
+export function buildTodayBoard(students: BoardStudent[], attended: Map<string, Set<string>>, today: string, homework: Map<string, Set<string>> = new Map()): TodayBoard {
   const allDays = [...new Set(students.flatMap((s) => s.days))].sort();
   const next = allDays.find((d) => d > today) ?? null;
   const hasClassToday = allDays.includes(today);
@@ -76,8 +80,21 @@ export function buildTodayBoard(students: BoardStudent[], attended: Map<string, 
     .filter((x) => x.n >= 2)
     .sort((a, b) => b.n - a.n || a.s.name.localeCompare(b.s.name, "ko"));
 
+  // 수업 요약: 가장 최근에 한 수업 (오늘 수업이 시작됐으면 오늘, 아니면 지난 수업일)
+  const recapDay = startedSlots.size > 0 ? today : allDays.filter((d) => d < today).at(-1) ?? null;
+  const recapAbsent = recapDay
+    ? students.filter((s) => paid(s) && s.days.includes(recapDay) && !cameOn(s, recapDay) && (recapDay < today || startedSlots.has(s.slot ?? null)))
+    : [];
+  // 숙제: 학생마다 기한이 지난 가장 최근 숙제(마지막 수업일 제외)를 안 냈으면
+  const hwMissing = students.filter(paid).flatMap((s) => {
+    const last = s.days.at(-1);
+    const closed = s.days.filter((d) => d !== last && homeworkDeadlineDay(d, s.days) < today).at(-1);
+    return closed && !(homework.get(s.id)?.has(closed) ?? false) ? [{ s, day: closed }] : [];
+  });
+
   return {
     today, hasClassToday, next, todayBySlot, give,
+    recap: { day: recapDay, absent: recapAbsent, hwMissing },
     booksToday: countBooks(give.filter((g) => g.when === "today").map((g) => g.s)),
     booksNext: countBooks(give.filter((g) => g.when === "next").map((g) => g.s)),
     streak,

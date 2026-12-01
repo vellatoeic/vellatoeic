@@ -3,7 +3,8 @@
 // 수업 기수(날짜 기준) 학생만. 카드를 누르면 이름이 펼쳐지고, 이름을 누르면 학생 통합 화면으로 가요.
 import Link from "next/link";
 import { BOOKS, COURSES, TIME_SLOTS, TRACKS, dayLabel, todayKST, type BookId } from "@/lib/config";
-import { listAttendance, listCohortApplications } from "@/lib/db";
+import { getStudentProfiles, listStamps, listCohortApplications } from "@/lib/db";
+import CopyText from "./CopyText";
 import { classCohortNow } from "@/lib/classCohort";
 import { classDaysOf } from "@/lib/classCalendar";
 import { studentDays } from "@/lib/studentDays";
@@ -26,8 +27,17 @@ async function load(): Promise<Board | null> {
     students.push({ id: a.id, name: a.name, course: a.course, track: a.track, slot: a.slot ?? null, kind: a.kind, status: a.status, books: a.books as BookId[], days: studentDays(dayCache.get(k)!, a.created_at) });
   }
   const attended = new Map<string, Set<string>>();
-  for (const x of await listAttendance(apps.map((a) => a.id))) (attended.get(x.app_id) ?? attended.set(x.app_id, new Set()).get(x.app_id)!).add(x.day);
-  return buildTodayBoard(students, attended, today);
+  const homework = new Map<string, Set<string>>();
+  const stamps = await listStamps(apps.map((a) => a.id));
+  for (const x of stamps.attendance) (attended.get(x.app_id) ?? attended.set(x.app_id, new Set()).get(x.app_id)!).add(x.day);
+  for (const x of stamps.homework) (homework.get(x.app_id) ?? homework.set(x.app_id, new Set()).get(x.app_id)!).add(x.day);
+  // 연락처: 신청서(불라방) 번호 → 없으면 첫 수업 미션에서 적은 번호
+  const profiles = await safe("todayBoard.phones", () => getStudentProfiles(apps.map((a) => a.student_no ?? "").filter(Boolean)), []);
+  const phoneOf = new Map(profiles.map((p) => [p.student_no, p.phone]));
+  const noOf = new Map(apps.map((a) => [a.id, a.student_no ?? ""]));
+  const appPhone = new Map(apps.map((a) => [a.id, a.phone]));
+  for (const s of students) s.phone = appPhone.get(s.id) || phoneOf.get(noOf.get(s.id) ?? "") || null;
+  return buildTodayBoard(students, attended, today, homework);
 }
 
 const Chip = ({ s, note }: { s: BoardStudent; note?: string }) => (
@@ -67,6 +77,29 @@ export default async function TodayBoard() {
           <p className="text-xs text-slate-500">한 번이라도 출석하면 이 목록에서 빠져요. 출석 전에 교재를 줬다면 <Link href="/admin/roster" className="font-bold text-sky-deep underline">현장 명단</Link>에서 교재 수령 완료로 바꿔 주세요.</p>
         </div>
       </details>
+
+      {/* 수업 요약: 가장 최근 수업의 결석 · 기한이 지난 숙제 미제출 — 이름·연락처를 한 번에 복사 */}
+      {b.recap.day && (b.recap.absent.length > 0 || b.recap.hwMissing.length > 0) && (
+        <details className="group order-last rounded-3xl bg-white p-5 shadow-sm lg:col-span-3">
+          <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
+            <span className="text-sm font-bold text-slate-500">수업 요약 · {dayLabel(b.recap.day)}</span>
+            <span className="text-slate-700">결석 <b className="font-jua text-2xl text-red-500">{b.recap.absent.length}</b>명</span>
+            <span className="text-slate-700">숙제 미제출 <b className="font-jua text-2xl text-amber-600">{b.recap.hwMissing.length}</b>명</span>
+            <span className="text-xs text-sky-deep group-open:hidden">이름 보기 · 연락처 복사</span>
+          </summary>
+          <div className="mt-3 grid gap-4 border-t border-slate-100 pt-3 lg:grid-cols-2">
+            <div className="space-y-2">
+              <p className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500">{dayLabel(b.recap.day)} 결석 {b.recap.absent.length}명 <CopyText label="이름·연락처 복사" className="rounded-full bg-sky-soft px-3 py-1 text-xs font-bold text-sky-ink" text={b.recap.absent.map((s) => `${s.name}\t${klass(s)} ${slotName(s.slot)}\t${s.phone ?? ""}`).join("\n")} /></p>
+              <div className="flex flex-wrap gap-1.5">{b.recap.absent.length ? b.recap.absent.map((s) => <Chip key={s.id} s={s} note={s.phone ?? undefined} />) : <span className="text-sm text-slate-400">없어요</span>}</div>
+            </div>
+            <div className="space-y-2">
+              <p className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500">숙제 미제출 {b.recap.hwMissing.length}명 (기한이 지난 가장 최근 숙제) <CopyText label="이름·연락처 복사" className="rounded-full bg-sky-soft px-3 py-1 text-xs font-bold text-sky-ink" text={b.recap.hwMissing.map((x) => `${x.s.name}\t${klass(x.s)} ${slotName(x.s.slot)}\t${x.s.phone ?? ""}`).join("\n")} /></p>
+              <div className="flex flex-wrap gap-1.5">{b.recap.hwMissing.length ? b.recap.hwMissing.map((x) => <Chip key={x.s.id} s={x.s} note={`${dayLabel(x.day)} 숙제`} />) : <span className="text-sm text-slate-400">없어요</span>}</div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">이 학생들 강의실에는 &apos;숙제를 아직 안 냈어요&apos; · &apos;출석 기록이 없어요&apos; 안내가 저절로 떠요. 복사한 명단은 이름 · 반 · 연락처 순서(탭)라 엑셀·카톡에 바로 붙여 넣을 수 있어요.</p>
+        </details>
+      )}
 
       <div className="space-y-3">
         {/* ② 오늘 출석 (수업이 시작된 시간대만) */}

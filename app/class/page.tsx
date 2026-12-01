@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { studentNudges } from "@/lib/studentNudges";
 import { homeworkSourceDay } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
@@ -339,6 +340,31 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       )}
 
       {liveButton}
+
+      {/* 저절로 뜨는 안내 (2026-12-02 Vella): 아직 안 낸 숙제 · 지난 수업 결석. 수업 중인 달 · 납부 완료 · 개강 뒤에만 (lib/studentNudges.ts) */}
+      {(() => {
+        const a = paid.find((x) => x.cohort === cohort && opened(x.cohort));
+        const schedule = a ? schedulesByClass.get(`${a.cohort}:${scheduleClassFor(a.course, a.track)}`) : null;
+        if (!a || !schedule) return null;
+        const nudges = studentNudges(
+          studentDays(schedule.days, a.created_at).filter((d) => !schedule.holidays[d]),
+          new Set(stamps.attendance.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          today,
+        );
+        if (nudges.length === 0) return null;
+        return (
+          <div className="space-y-2">
+            {nudges.map((n) => (
+              <a key={n.kind} href="#sticker" className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${n.kind === "homework" ? "bg-[#fff7d6] text-[#7d6728]" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
+                <Icon name={n.kind === "homework" ? "homework" : "replay"} size={26} />
+                <span className="min-w-0 flex-1"><b className="block font-jua text-[17px]">{n.title}</b><span className="text-sm opacity-80">{n.sub}</span></span>
+                <span className="shrink-0 text-sm font-bold opacity-70">스티커판 ↓</span>
+              </a>
+            ))}
+          </div>
+        );
+      })()}
 
       {audioNow && (
         <>

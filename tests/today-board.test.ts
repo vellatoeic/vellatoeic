@@ -53,3 +53,13 @@ test("수업이 없는 날", () => {
   assert.equal(b.hasClassToday, false);
   assert.equal(b.next, null);
 });
+
+test("수업 요약: 가장 최근 수업의 결석 · 기한이 지난 가장 최근 숙제 미제출", () => {
+  const students = [s("개근"), s("어제결석"), s("숙제안냄"), s("미납", { status: "pending" })];
+  const hw = att({ 개근: ["2026-12-01", "2026-12-02"], 어제결석: ["2026-12-01", "2026-12-02"] });
+  // 12/3 아침(수업 전): 가장 최근 수업 = 12/2, 기한이 지난 가장 최근 숙제 = 12/1 숙제(12/2까지)
+  const b = buildTodayBoard(students, att({ 개근: ["2026-12-01", "2026-12-02"], 어제결석: ["2026-12-01"], 숙제안냄: ["2026-12-01", "2026-12-02"] }), "2026-12-03", hw);
+  assert.equal(b.recap.day, "2026-12-02");
+  assert.deepEqual(b.recap.absent.map((x) => x.id), ["어제결석"]);
+  assert.deepEqual(b.recap.hwMissing.map((x) => [x.s.id, x.day]), [["숙제안냄", "2026-12-01"]]);
+});
