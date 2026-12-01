@@ -16,7 +16,8 @@ type Option = { id: string; round?: string; title: string; when: string; closed:
 export default function SpecialForm({ events, needPin = true }: { events: Option[]; needPin?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(registerSpecialLecture, {});
   const [mode, setMode] = useState(""); // 신청 직후 제목: 불라방·보증금 없는 현장은 바로 확정, 보증금 있는 현장은 입금 후 확정
-  const [eventId, setEventId] = useState("");
+  const single = events.length === 1 && !events[0].closed ? events[0] : null; // 고를 특강이 하나면 고르는 칸 없이 바로
+  const [eventId, setEventId] = useState(single?.id ?? "");
   const picked = events.find((e) => e.id === eventId);
   const waitDeposit = mode === "onsite" && !!picked?.deposit;
   const [passed, setPassed] = useState<string[]>([]); // 방금 후기가 확인된 특강
@@ -34,8 +35,17 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
 
   return (
     <form onSubmit={keep(action)} className="card space-y-5">
+      {single ? (
+        <div>
+          <input type="hidden" name="event_id" value={single.id} />
+          <span className="flex flex-wrap items-center gap-x-2 text-sm text-sky-deep">{single.round && <span className="rounded-full bg-sky-deep px-2.5 py-0.5 font-jua text-xs text-white">{single.round}</span>}{single.when}{single.badge && <span className="rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{single.badge}</span>}</span>
+          <b className="mt-0.5 block font-jua text-xl text-sky-ink"><IconText text={single.title} /></b>
+          {single.review && !passed.includes(single.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 쓴 수강생만 신청해요</span>}
+          {single.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
+        </div>
+      ) : (
       <div>
-        <p className="label">1. 특강 선택</p>
+        <p className="label">특강 선택</p>
         <div className="space-y-2">
           {events.map((event) => (
             <label key={event.id} className={`flex items-start gap-3 rounded-xl p-3 ${event.closed ? "bg-slate-100 opacity-70" : "bg-sky-soft"}`}>
@@ -54,12 +64,13 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
           ))}
         </div>
       </div>
+      )}
 
       {needReview && picked && <ReviewUpload eventId={picked.id} onPass={() => setPassed((x) => [...x, picked.id])} />}
       {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기를 확인했어요. 이제 신청할 수 있어요!</p>}
 
       {picked && <div>
-        <p className="label">2. 참여 방법</p>
+        <p className="label">참여 방법</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className={`flex items-start gap-3 rounded-xl p-3 ${picked?.full ? "bg-slate-100 opacity-70" : "bg-sky-soft"}`}>
             <input type="radio" name="mode" value="onsite" required disabled={!!picked?.full} onChange={() => setMode("onsite")} className="mt-1 accent-sky-deep" />
@@ -73,7 +84,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       </div>}
 
       {needPin && picked && <div className="space-y-3">
-        <p className="label">3. 강의실 로그인 정보</p>
+        <p className="label">강의실 로그인 정보</p>
         <input name="name" className="input" placeholder="이름" autoComplete="name" />
         <input name="pin" className="input tracking-[0.3em]" placeholder="강의실 비밀번호 4자리" inputMode="numeric" maxLength={4} type="password" />
         <p className="text-xs text-slate-500">교재 신청할 때 정한 이름과 강의실 비밀번호를 입력해 주세요.</p>

@@ -81,6 +81,8 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
     return `${Number(month.slice(5, 7))}월 ${list.findIndex((e) => e.id === event.id) + 1}회차`;
   };
   const toApply = upcoming.filter((event) => !appliedIds.has(event.id)); // 이미 신청한 특강은 위 '신청 확인' 줄로
+  const applyNow = toApply.filter((event) => open.includes(event)); // 지금 신청할 수 있는 특강만 신청서에
+  const notYet = toApply.filter((event) => !open.includes(event)); // 아직 신청 전·마감: 안내 한 줄
   const eventById = new Map(events.map((event) => [event.id, event]));
   // 열람 기간: 그 특강 달 기수의 종강일(공식)·실제 마감일(다음 달 개강 전날). 마감일이 지나면 목록에서 빼요.
   const windowOf = async (registration: (typeof mine)[number], event: (typeof events)[number]) => {
@@ -229,7 +231,16 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
               <SocialButtons providers={login.providers} next="/special" />
             </div>
           )
-          : toApply.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={toApply.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+          : applyNow.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={applyNow.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+      {!guestView && (loggedIn || !socialOnly) && notYet.map((event) => (
+        <div key={event.id} className="card flex items-center gap-3 !p-4">
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 text-sm text-slate-500"><span className="rounded-full bg-slate-400 px-2.5 py-0.5 font-jua text-xs text-white">{roundOf(event)}</span>{specialWhen(event)}</span>
+            <b className="block font-jua text-lg text-slate-600"><IconText text={event.title} /></b>
+          </span>
+          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600">{opensLabel(event) ?? "신청 마감"}</span>
+        </div>
+      ))}
       {!guestView && !loggedIn && allUpcoming.length > 0 && (
         <Link href="/special?guest=1" className="card flex items-center justify-between gap-3 !py-4">
           <span>
