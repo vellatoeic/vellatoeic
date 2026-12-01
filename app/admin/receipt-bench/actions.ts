@@ -45,3 +45,32 @@ export async function benchReceipts(fd: FormData) {
   await setSetting("receipt_bench", JSON.stringify({ ran_at: new Date().toISOString(), width, candidates: all.length, rows }).slice(0, 6000));
   revalidatePath("/admin/receipt-bench");
 }
+
+// 변형별 시험: 수강증 한 장을 변형(흑백 · 흰 글자만 · 카드 자르기 등)마다 따로 읽어, 어느 변형이 얼마나 걸리고 그것만으로 충분한지 봐요.
+// → 어떤 순서로 읽어야 가장 빨리 끝나는지 정하는 자료. 결과만 settings.receipt_bench_variants 에 남겨요.
+export async function benchVariants() {
+  if (!(await isAdmin())) return;
+  const { listReceiptChecks, receiptImageBytes, setSetting } = await import("@/lib/db");
+  const { recognizeEachVariant } = await import("@/lib/receipt/ocr/engine");
+  const { readEnoughFor } = await import("@/lib/receipt/receipt");
+  const sharp = (await import("sharp")).default;
+  const all = (await listReceiptChecks("read")).filter((c) => c.image_path && c.outcome === "match");
+  // 종류가 다른 수강증부터 (같은 반만 여러 장 읽지 않게)
+  const seen = new Set<string>();
+  const picks = all.filter((c) => { const k = JSON.stringify(c.classes); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
+  const rows: { px: string; first_ms: number | null; steps: { name: string; ms: number; alone: boolean; upTo: boolean }[] }[] = [];
+  const started = Date.now();
+  for (const c of picks) {
+    if (Date.now() - started > 32_000) break;
+    const bytes = await receiptImageBytes(c.image_path!);
+    if (!bytes) continue;
+    const meta = await sharp(bytes).metadata();
+    try {
+      rows.push({ px: `${meta.width}x${meta.height}`, first_ms: c.ocr_ms, steps: await recognizeEachVariant(bytes, readEnoughFor(null)) });
+    } catch (err) {
+      rows.push({ px: `${meta.width}x${meta.height}`, first_ms: c.ocr_ms, steps: [{ name: `실패: ${err instanceof Error ? err.message.slice(0, 40) : "?"}`, ms: 0, alone: false, upTo: false }] });
+    }
+  }
+  await setSetting("receipt_bench_variants", JSON.stringify({ ran_at: new Date().toISOString(), candidates: all.length, rows }).slice(0, 6000));
+  revalidatePath("/admin/receipt-bench");
+}

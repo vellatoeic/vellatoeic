@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import { getSetting, isPreview } from "@/lib/db";
-import { benchReceipts } from "./actions";
+import { benchReceipts, benchVariants } from "./actions";
 import LoginForm from "../LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ type Bench = { ran_at: string; width: number; candidates: number; rows: { before
 // 수강증 속도 시험 (관리자 전용, 2026-12-01): 보관 중인 실제 수강증 사진을 실제 서버에서 다시 읽어, 줄인 사진으로도 같은 반이 나오는지·몇 초 걸리는지 재요.
 export default async function ReceiptBenchPage() {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
+  const variants = await getSetting("receipt_bench_variants").then((v) => (v ? (JSON.parse(v) as { ran_at: string; candidates: number; rows: { px: string; first_ms: number | null; steps: { name: string; ms: number; alone: boolean; upTo: boolean }[] }[] }) : null)).catch(() => null);
   const bench = await getSetting("receipt_bench").then((v) => (v ? (JSON.parse(v) as Bench) : null)).catch(() => null);
   return (
     <div className="mx-auto max-w-2xl space-y-4 pt-8">
@@ -24,6 +25,20 @@ export default async function ReceiptBenchPage() {
         <button name="width" value="900" className="btn !py-2.5 !text-sm">보관 사진(900px)으로 시험</button>
         <button name="width" value="700" className="btn-ghost !py-2.5 text-sm">더 작게(700px) 시험</button>
       </form>
+      <form action={benchVariants}>
+        <button className="btn !py-2.5 !text-sm">읽기 순서 시험 (변형별 · 30초쯤)</button>
+      </form>
+      {variants && (
+        <div className="card space-y-2 text-sm">
+          <p className="font-bold text-sky-ink">읽기 순서 시험 · {when(variants.ran_at)} · 대상 {variants.candidates}장 중 {variants.rows.length}장</p>
+          {variants.rows.map((r, i) => (
+            <div key={i} className="text-xs text-slate-600">
+              <p className="font-bold">{r.px} · 처음 읽을 때 {r.first_ms ? (r.first_ms / 1000).toFixed(1) : "-"}초</p>
+              <ul className="tabular-nums">{r.steps.map((x, j) => <li key={j}>{x.name} · {(x.ms / 1000).toFixed(1)}초 · 이것만으로 {x.alone ? "충분" : "부족"} · 여기까지 {x.upTo ? "충분" : "부족"}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      )}
       {bench ? (
         <div className="card space-y-2 text-sm">
           <p className="font-bold text-sky-ink">{when(bench.ran_at)} · 가로 {bench.width}px · 대상 {bench.candidates}장 중 {bench.rows.length}장 시험</p>

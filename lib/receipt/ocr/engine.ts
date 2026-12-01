@@ -153,6 +153,26 @@ export const tesseractOcr: OcrEngine = {
   },
 };
 
+/**
+ * 속도 시험용 (관리 '수강증 속도 시험'만 써요): 변형을 **하나씩 따로** 읽어, 변형마다 걸린 시간과
+ * 그 변형 하나만으로 / 거기까지 이어 붙였을 때 판정 키가 다 나왔는지를 돌려준다. 평소 읽기 경로는 건드리지 않는다.
+ */
+export async function recognizeEachVariant(bytes: Uint8Array, enough: (text: string) => boolean): Promise<{ name: string; ms: number; alone: boolean; upTo: boolean }[]> {
+  const variants = await receiptVariants(bytes);
+  return ocrQueue(async () => {
+    const worker = await getWorker();
+    const out: { name: string; ms: number; alone: boolean; upTo: boolean }[] = [];
+    const texts: string[] = [];
+    for (const v of variants) {
+      const t = Date.now();
+      const { data } = await withTimeout(worker.recognize(v.bytes), TIMEOUT_MS);
+      texts.push(data.text);
+      out.push({ name: v.name, ms: Date.now() - t, alone: enough(data.text), upTo: enough(texts.join("\n")) });
+    }
+    return out;
+  }, QUEUE_WAIT_MS);
+}
+
 export type OcrOutcome = { ok: true; result: OcrResult } | { ok: false; reason: string };
 
 /**
