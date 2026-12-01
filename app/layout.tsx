@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  other: { "apple-mobile-web-app-title": "벨라토익" }, // 아이폰 홈 화면에 추가했을 때 아이콘 아래 이름
   keywords: ["부산 서면 토익", "서면 토익", "YBM 서면", "벨라토익", "vella_toeic", "토익 650", "토익 750", "토익 인강 라이브", "부산 토익 학원"],
   alternates: { canonical: "/" },
   openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", siteName: SITE_NAME, locale: "ko_KR", type: "website" },
