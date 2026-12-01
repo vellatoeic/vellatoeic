@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { homeworkSourceDay } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, todayKST, won, MISSION_TOTAL } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -106,14 +107,22 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     return out;
   };
   const answersByApp = new Map(await safe("homeworkAnswers", () => Promise.all(paid.map(async (a) => [a.id, await answersFor(a)] as const)), []));
-  // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두
+  // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두 (RC·LC 단과는 스티커판에서 자기 과목 묶음만).
+  // 격일반은 내 수업일을 누르면 '다음 수업일'(안 듣는 날)에 올라온 숙제가 보여요 (lib/homeworkFormat.ts homeworkSourceDay).
   const postsFor = (a: (typeof paid)[number]) => {
     const out: Record<string, { label: string; body: string; images: string[] }[]> = {};
-    for (const post of hwPosts.get(a.cohort) ?? []) {
-      if (a.course !== "intensive" && post.course !== a.course) continue;
-      (out[post.day] ??= []).push({ label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []) });
+    const notes: Record<string, string> = {};
+    const mine = (hwPosts.get(a.cohort) ?? []).filter((post) => a.course === "intensive" || post.course === a.course);
+    const nos = dayNoByApp.get(a.id) ?? {};
+    const allDays = Object.keys(nos);
+    for (const d of classDays.get(a.id) ?? []) {
+      const src = homeworkSourceDay(d, allDays, isAlt(a.track));
+      if (!src) continue;
+      const list = mine.filter((post) => post.day === src && (post.body.trim() || post.photos?.length));
+      if (list.length) out[d] = list.map((post) => ({ label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []) }));
+      else if (src !== d) notes[d] = `DAY ${nos[src] ?? ""} 수업 후 공개됩니다`.replace("DAY  ", "다음 ");
     }
-    return out;
+    return { posts: out, notes };
   };
   const photosFor = (appId: string) => Object.fromEntries(stamps.homework.filter((h) => h.app_id === appId && h.photos?.length).map((h) => [h.day, (h.photos ?? []).flatMap((k) => hwUrls.get(k) ?? [])]));
   const missions = await safe("listMissions", () => listMissions(apps.map((a) => a.id)), []);
@@ -494,7 +503,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
                 dayNos={dayNoByApp.get(a.id) ?? {}}
-                posts={postsFor(a)}
+                posts={postsFor(a).posts}
+                hwNotes={postsFor(a).notes}
                 track={a.track}
                 answers={answersByApp.get(a.id) ?? []}
                 photos={photosFor(a.id)}

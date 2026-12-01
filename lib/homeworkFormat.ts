@@ -43,3 +43,11 @@ export function linkOf(line: string): { label: string; url: string } | null {
   const label = line.replace(m[0], "").replace(/[\s:·\-–—>→]+$/g, "").replace(/^[\s:·\-–—>→]+/g, "").trim();
   return { label: label || "링크 열기", url: m[0] };
 }
+
+// 어느 날 숙제 글을 보여줄지 (2026-12-01 Vella):
+// 주 4일반·단과·속성반 = 그 수업일의 글. 격일반 = 내 수업 '다음 수업일'(내가 안 듣는 날)에 올라온 글 —
+// 예: 월수반은 DAY 1을 듣고 DAY 2에 올라온 숙제를 한 뒤 DAY 3을 들어요. 다음 수업일이 없으면(마지막) null.
+export function homeworkSourceDay(lessonDay: string, allDays: string[], alt: boolean): string | null {
+  if (!alt) return lessonDay;
+  return [...allDays].sort().find((d) => d > lessonDay) ?? null;
+}

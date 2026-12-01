@@ -77,3 +77,13 @@ test("숙제 글 사진: 붙이기 · 글 저장해도 사진 유지 · 빼기",
   post = (await listHomeworkPosts("2027-01"))[0];
   assert.equal(post.photos?.length, 0);
 });
+
+test("격일반 숙제: 내 수업 다음 수업일(안 듣는 날)에 올라온 글", async () => {
+  const { homeworkSourceDay } = await import("@/lib/homeworkFormat");
+  const all = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"];
+  assert.equal(homeworkSourceDay("2026-12-01", all, true), "2026-12-02"); // 월수반 DAY 1 → DAY 2 글
+  assert.equal(homeworkSourceDay("2026-12-03", all, true), "2026-12-04"); // DAY 3 → DAY 4 글
+  assert.equal(homeworkSourceDay("2026-12-02", all, true), "2026-12-03"); // 화목반 DAY 2 → DAY 3 글
+  assert.equal(homeworkSourceDay("2026-12-07", all, true), null); // 마지막 수업 뒤에는 없음
+  assert.equal(homeworkSourceDay("2026-12-01", all, false), "2026-12-01"); // 주 4일·단과·속성반은 그날 글
+});

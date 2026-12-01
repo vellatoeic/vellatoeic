@@ -34,6 +34,7 @@ export default function StickerBoard({
   photos = {},
   track = "all",
   answers = [],
+  hwNotes = {},
 }: {
   appId: string;
   name: string;
@@ -48,6 +49,7 @@ export default function StickerBoard({
   posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, string[]>;
   answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
+  hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
   welcome: boolean;
@@ -373,7 +375,7 @@ export default function StickerBoard({
                 <p className="mb-2 font-jua text-sm text-[#5b88a6]">숙제</p>
                 {/* 쌤이 올린 숙제 글 (반별 · 속성반은 두 반 모두) → 사진으로 제출 (2026-12-01: 카페 대신 사이트에서) */}
                 {dayPosts.length === 0
-                  ? <p className="mb-2 rounded-[14px] bg-[#f2f9fd] px-3 py-3 text-center text-sm text-[#7aa3bd]">숙제가 올라오면 여기에 보여요.</p>
+                  ? <p className="mb-2 rounded-[14px] bg-[#f2f9fd] px-3 py-3 text-center text-sm text-[#7aa3bd]">{hwNotes[homeworkTargetDay] ?? "숙제가 올라오면 여기에 보여요."}</p>
                   : dayPosts.map((post) => (
                     <div key={post.label} className="mb-2 rounded-[14px] bg-[#fffbe6] px-3 py-2.5 text-sm leading-relaxed text-[#5a4a16]">
                       {dayPosts.length > 1 && <b className="mb-0.5 block font-jua text-xs text-[#a7741a]">{post.label}</b>}
