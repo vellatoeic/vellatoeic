@@ -10,7 +10,7 @@ import ReviewUpload from "./ReviewUpload";
 
 // full = 현장 정원(90명)이 다 참 · deposit = 보증금이 있는 특강(11월까지)
 // opens = 아직 신청 전(예: '12/14(월) 00:00부터 신청해요') · review = 네이버 후기 확인이 아직 필요한 특강
-type Option = { id: string; title: string; when: string; closed: boolean; badge: string | null; full?: boolean; deposit?: boolean; opens?: string | null; review?: boolean };
+type Option = { id: string; round?: string; title: string; when: string; closed: boolean; badge: string | null; full?: boolean; deposit?: boolean; opens?: string | null; review?: boolean };
 
 // needPin=false: 구글·카카오만 방식 (로그인한 학생 신청으로 확인해서 3번 칸이 없어요)
 export default function SpecialForm({ events, needPin = true }: { events: Option[]; needPin?: boolean }) {
@@ -41,6 +41,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
             <label key={event.id} className={`flex items-start gap-3 rounded-xl p-3 ${event.closed ? "bg-slate-100 opacity-70" : "bg-sky-soft"}`}>
               <input type="radio" name="event_id" value={event.id} required disabled={event.closed} onChange={() => setEventId(event.id)} className="mt-1 accent-sky-deep" />
               <span>
+                {event.round && <span className={`mb-1 inline-block rounded-full px-2.5 py-0.5 font-jua text-xs text-white ${event.closed ? "bg-slate-400" : "bg-sky-deep"}`}>{event.round}</span>}
                 <b className="block text-sky-ink"><IconText text={event.title} /></b>
                 <span className="text-sm text-slate-600">{event.when}</span>
                 {event.closed

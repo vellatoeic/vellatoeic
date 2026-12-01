@@ -60,8 +60,13 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   const appliedIds = new Set(mine.filter((r) => r.deposit !== "cancelled").map((r) => r.special_lecture_id));
   // 네이버 후기가 확인된 특강 (후기가 필요한 특강은 확인된 수강생만 신청)
   const passedIds = new Set((loggedIn ? await reviewPassesFor(myApps.map((a) => a.id)) : []).map((p) => p.special_lecture_id));
+  const guestRound = (event: (typeof events)[number]) => {
+    const month = event.event_date.slice(0, 7);
+    const list = events.filter((e) => e.event_date.startsWith(month)).sort((x, y) => x.event_date.localeCompare(y.event_date) || x.starts_at.localeCompare(y.starts_at));
+    return `${list.findIndex((e) => e.id === event.id) + 1}회차`;
+  };
   // 비수강생 목록: 남은 자리 수는 학생에게 보여주지 않아요(관리 화면에서만). deposit = 보증금이 있는 특강, mock = 개인번호 안내
-  const guestEvents = allUpcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !specialRegistrationOpen(event), full: fullOf(event.id), badge: deadlineBadge(event), mine: appliedIds.has(event.id), opens: opensLabel(event), deposit: needsDeposit(event), mock: isMockSpecial(event) }));
+  const guestEvents = allUpcoming.map((event) => ({ id: event.id, title: `${guestRound(event)} · ${event.title}`, when: specialWhen(event), closed: !specialRegistrationOpen(event), full: fullOf(event.id), badge: deadlineBadge(event), mine: appliedIds.has(event.id), opens: opensLabel(event), deposit: needsDeposit(event), mock: isMockSpecial(event) }));
   const guestProviders = readyProviders();
   // 이름 칸 미리 채우기: 비수강생 기록 → 수강 신청 이름 → 카카오 별명(한글 2~5자일 때만)
   const nick = pendingNew?.nick?.replace(/\s/g, "") ?? "";
@@ -69,6 +74,12 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   // 맨 위 글자: 다가오는 첫 특강 요일 (금 → 금요 특강, 토 → 토요 특강, 그 외·없음 → 특강)
   const firstDay = upcoming.length ? new Date(`${[...upcoming].sort((x, y) => x.event_date.localeCompare(y.event_date))[0].event_date}T00:00:00Z`).getUTCDay() : -1;
   const weekdayLabel = firstDay === 5 ? "금요 특강" : firstDay === 6 ? "토요 특강" : "특강";
+  // 몇 회차 특강인지 (그 달 특강을 날짜순으로 1회차·2회차…) — 학생이 한눈에 구분하게 (2026-12-01 Vella)
+  const roundOf = (event: (typeof events)[number]) => {
+    const month = event.event_date.slice(0, 7);
+    const list = events.filter((e) => e.event_date.startsWith(month)).sort((x, y) => x.event_date.localeCompare(y.event_date) || x.starts_at.localeCompare(y.starts_at));
+    return `${Number(month.slice(5, 7))}월 ${list.findIndex((e) => e.id === event.id) + 1}회차`;
+  };
   const toApply = upcoming.filter((event) => !appliedIds.has(event.id)); // 이미 신청한 특강은 위 '신청 확인' 줄로
   const eventById = new Map(events.map((event) => [event.id, event]));
   // 열람 기간: 그 특강 달 기수의 종강일(공식)·실제 마감일(다음 달 개강 전날). 마감일이 지나면 목록에서 빼요.
@@ -112,7 +123,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
             <details key={registration.id} className="card group !p-0" open={registration.deposit !== "cancelled" && !specialConfirmed(registration, event.event_date) && !past}>
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-sky-deep">{specialWhen(event)}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 text-sm text-sky-deep"><span className="rounded-full bg-sky-deep px-2.5 py-0.5 font-jua text-xs text-white">{roundOf(event)}</span>{specialWhen(event)}</span>
                   <b className="block font-jua text-lg text-sky-ink"><IconText text={event.title} /> · {registration.mode === "onsite" ? "현장" : "불라방"}</b>
                 </span>
                 {(() => {
@@ -218,7 +229,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
               <SocialButtons providers={login.providers} next="/special" />
             </div>
           )
-          : toApply.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={toApply.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+          : toApply.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={toApply.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
       {!guestView && !loggedIn && allUpcoming.length > 0 && (
         <Link href="/special?guest=1" className="card flex items-center justify-between gap-3 !py-4">
           <span>
