@@ -111,30 +111,6 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       <AdminTabs active="stamps" />
       <TodayBoard />
 
-      {/* 🎁 스티커판 완성 선물 (기본: 수업 기수) */}
-      <GiftAdmin cohort={/^\d{4}-\d{2}$/.test(sp.gc ?? "") ? sp.gc! : cohort} q={sp.gq ?? ""} />
-
-      <div className="card flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-jua text-xl text-sky-ink">출석 QR</p>
-          <p className="text-sm text-slate-500">QR 하나를 강의실에 붙이고 라이브에 띄워 주세요.<br />수업이 있는 날 찍으면 그날 출석으로 남아요(하루 한 번).</p>
-        </div>
-        <Link href="/admin/qr" target="_blank" className="btn !py-3">출석 QR 인쇄하기</Link>
-      </div>
-
-      {/* ── 학생 검색 ── */}
-      <section className="card space-y-3 !p-4">
-        <form className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="search" size={22} />학생 찾기</span>
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="이름 입력" className="input !w-44 !py-2" autoComplete="off" />
-          <button className="btn !py-2 !text-sm">검색</button>
-          {q && <a href="/admin/stamps" className="text-sm text-slate-400 underline">지우기</a>}
-        </form>
-        {q && (found.length === 0
-          ? <p className="text-sm text-slate-500">&apos;{sp.q}&apos; 학생을 찾지 못했어요. (이번 기수 납부 완료 학생만 찾아요)</p>
-          : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{found.map((a) => studentCard(a, summaryOf.get(a.id)))}</div>)}
-      </section>
-
       {/* ── 그날 수업 보드: 반·시간대마다 누가 왔고 누가 숙제를 냈는지 ── */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -178,7 +154,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             </div>
           </CloseOnSubmitForm>
         </details>
-        <p className="text-xs text-slate-500">이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석으로 돌아가요).</p>
+        <p className="text-xs text-slate-500">반마다 숫자만 보여요. [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {classTabs.filter((c) => c.days.includes(d)).flatMap((c) => slotsOf(c.students).map((sl) => {
             // 중간 등록생은 첫 수업일 전 날짜 보드에 나오지 않아요
@@ -209,18 +185,26 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                 </div>
                 <div>
                   <p className="mb-1.5 text-sm font-bold text-sky-ink"><Icon name="cloud" size={18} className="mr-1" />출석 {came.length} / {group.length}{came.some((a) => rec(a.id, d)?.late) ? ` · 지각 ${came.filter((a) => rec(a.id, d)?.late).length}` : ""}</p>
-                  <div className="flex flex-wrap gap-1.5">{came.map((a) => chip(a, "in"))}</div>
+                  {/* 이름은 숫자 뒤에 접어 둬요 (2026-12-02 Vella: 하나하나 나열하면 조잡해요). 안 온 학생이 6명 이하면 펼친 채로 */}
                   {notYet.length > 0 && (
-                    <>
-                      <p className="mb-1.5 mt-2 text-sm font-bold text-red-500">{d < today ? "결석" : "아직 안 옴"} {notYet.length}</p>
-                      <div className="flex flex-wrap gap-1.5">{notYet.map((a) => chip(a, "out"))}</div>
-                    </>
+                    <details className="group" open={came.length > 0 && notYet.length <= 6}>
+                      <summary className="cursor-pointer list-none text-sm font-bold text-red-500 [&::-webkit-details-marker]:hidden">{came.length === 0 && d >= today ? `수업 전 · ${notYet.length}명` : `${d < today ? "결석" : "아직 안 옴"} ${notYet.length}명`} <span className="text-xs font-normal text-sky-deep group-open:hidden">이름 보기</span></summary>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">{notYet.map((a) => chip(a, "out"))}</div>
+                    </details>
+                  )}
+                  {came.length > 0 && (
+                    <details className="group mt-1">
+                      <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">출석한 {came.length}명 <span className="text-sky-deep group-open:hidden">이름 보기 · 지각·결석으로 고치기</span></summary>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">{came.map((a) => chip(a, "in"))}</div>
+                    </details>
                   )}
                 </div>
                 <div className="border-t border-sky-soft pt-2">
-                  <p className="mb-1.5 text-sm font-bold text-amber-600"><Icon name="star" size={18} className="mr-1" />숙제 {did.length} / {group.length} <span className="font-normal text-slate-400">· 이름을 누르면 별 붙이기/떼기</span></p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[...did, ...notDid].map((a) => {
+                  <p className="mb-1.5 text-sm font-bold text-amber-600"><Icon name="star" size={18} className="mr-1" />숙제 {did.length} / {group.length}</p>
+                  <details className="group">
+                  <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">안 낸 학생 {notDid.length}명 <span className="text-sky-deep group-open:hidden">이름 보기 · 별 붙이기 · 사진 보기</span></summary>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {[...notDid, ...did].map((a) => {
                       const h = hw(a.id, d);
                       const star = !!h && isHomeworkStickerEligible(d, h.created_at);
                       return (
@@ -235,12 +219,37 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                       );
                     })}
                   </div>
+                  </details>
                 </div>
               </article>
             );
           }))}
         </div>
         {classTabs.every((c) => !c.days.includes(d)) && <p className="card text-center text-slate-500">이 날은 수업이 없어요.</p>}
+      </section>
+
+      {/* 🎁 스티커판 완성 선물 (기본: 수업 기수) */}
+      <GiftAdmin cohort={/^\d{4}-\d{2}$/.test(sp.gc ?? "") ? sp.gc! : cohort} q={sp.gq ?? ""} />
+
+      <div className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-jua text-xl text-sky-ink">출석 QR</p>
+          <p className="text-sm text-slate-500">QR 하나를 강의실에 붙이고 라이브에 띄워 주세요.<br />수업이 있는 날 찍으면 그날 출석으로 남아요(하루 한 번).</p>
+        </div>
+        <Link href="/admin/qr" target="_blank" className="btn !py-3">출석 QR 인쇄하기</Link>
+      </div>
+
+      {/* ── 학생 검색 ── */}
+      <section className="card space-y-3 !p-4">
+        <form className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="search" size={22} />학생 찾기</span>
+          <input name="q" defaultValue={sp.q ?? ""} placeholder="이름 입력" className="input !w-44 !py-2" autoComplete="off" />
+          <button className="btn !py-2 !text-sm">검색</button>
+          {q && <a href="/admin/stamps" className="text-sm text-slate-400 underline">지우기</a>}
+        </form>
+        {q && (found.length === 0
+          ? <p className="text-sm text-slate-500">&apos;{sp.q}&apos; 학생을 찾지 못했어요. (이번 기수 납부 완료 학생만 찾아요)</p>
+          : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{found.map((a) => studentCard(a, summaryOf.get(a.id)))}</div>)}
       </section>
 
       {/* ── 월간 출결표 (필요할 때만 펼쳐요) ── */}

@@ -1,4 +1,7 @@
 import "server-only";
+import { summariesFor } from "./studentSummary";
+import { classCohortNow } from "./classCohort";
+import type { WatchSummary } from "./watchlist";
 import { COURSES, KINDS, TIME_SLOTS, todayKST, type Track } from "./config";
 import { examResultsByNos, getStudentProfiles, listApplications, listLoginLinks, listProspects, listSpecialLectures, listSpecialRegistrations, type Application, type ExamResultRow, type LoginLink, type Prospect, type SpecialLecture, type SpecialRegistration, type StudentProfile } from "./db";
 import { specialDay } from "./special";
@@ -36,6 +39,7 @@ export type RosterRow = {
   lastSeenAt: string | null;
   phone: string | null;
   latestAt: string; // 가장 최근 신청 시각
+  study: { past: number; attended: number; absent: number; streak: number; hwDue: number; hwDone: number; flagged: boolean } | null; // 수업 중인 달의 출석·숙제 (학생 명단에서 바로 보기)
   search: string; // 이름·번호·휴대폰·입금자 (공백·- 없이)
 };
 
@@ -78,6 +82,13 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
     const last = [...list].sort((a, b) => b.exam_date.localeCompare(a.exam_date) || (b.session ?? -1) - (a.session ?? -1))[0];
     return last ? { total: last.total, date: last.exam_date, count: list.length } : null;
   };
+  // 수업 중인 달(수업 기수) 신청의 출석·숙제 요약 → 학생 명단에서 바로 보기 (관리 필요 기준은 lib/watchlist.ts)
+  const classCohort = await safe("roster.classCohort", () => classCohortNow(today), "");
+  const summaries = await safe("roster.summaries", () => summariesFor(apps.filter((a) => a.cohort === classCohort)), new Map<string, WatchSummary>());
+  const studyOf = (appId: string): RosterRow["study"] => {
+    const w = summaries.get(appId);
+    return w ? { past: w.past, attended: w.attended, absent: w.absent, streak: w.streak, hwDue: w.hwDue, hwDone: w.hwDue - w.hwMissing, flagged: w.reasons.length > 0 } : null;
+  };
   const usedProspects = new Set<string>();
   const rows = groups.map((g): RosterRow => {
     const sorted = [...g].sort((x, y) => y.cohort.localeCompare(x.cohort) || y.created_at.localeCompare(x.created_at));
@@ -95,6 +106,7 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
     return {
       key: no ?? [...accounts][0] ?? main.id,
       appId: main.id,
+      study: studyOf(main.id),
       name: main.name,
       no,
       photo: photoOf(myLinks),
@@ -123,6 +135,7 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
     rows.push({
       key: pr.student_no ?? pr.account_id,
       appId: "",
+      study: null,
       name: pr.name,
       no: pr.student_no,
       photo: photoOf(myLinks),
