@@ -33,7 +33,7 @@ export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }
     setPicked(`${r.id}:${key}`);
     if (key === "detail" || (key === "base" && !r.addr.detail)) setDoneRows((s) => new Set(s).add(r.id));
   }
-  const Cell = ({ r, k, text, label, wide }: { r: Row; k: string; text: string; label: string; wide?: boolean }) => {
+  const Cell = ({ r, k, text, label, wide, nowrap, span }: { r: Row; k: string; text: string; label: string; wide?: boolean; nowrap?: boolean; span?: boolean }) => {
     const on = picked === `${r.id}:${k}`;
     return (
       <button
@@ -41,11 +41,11 @@ export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }
         onClick={() => copyCell(r, k, text, label)}
         disabled={!text}
         title={`${label} 복사`}
-        className={`group flex min-w-0 items-start gap-1.5 rounded-xl border px-2.5 py-1.5 text-left transition ${wide ? "w-full" : ""} ${on ? "border-emerald-300 bg-emerald-50" : "border-sky-main/50 bg-white hover:border-sky-deep"} disabled:opacity-40`}
+        className={`group flex h-full min-w-0 items-start gap-1.5 rounded-xl border px-3 py-2 text-left transition ${wide ? "w-full" : ""} ${span ? "col-span-2 lg:col-span-1" : ""} ${on ? "border-emerald-300 bg-emerald-50" : "border-sky-main/50 bg-white hover:border-sky-deep"} disabled:opacity-40`}
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold text-slate-400">{label}</span>
-          <span className="block break-keep text-[15px] text-slate-800">{text || "없음"}</span>
+          <span className="block whitespace-nowrap text-[11px] font-bold text-slate-400">{label}</span>
+          <span className={`block text-[15px] text-slate-800 ${nowrap ? "whitespace-nowrap" : "break-keep"}`}>{text || "없음"}</span>
         </span>
         <Icon name={on ? "check" : "doc"} size={14} className={`mt-1 shrink-0 ${on ? "text-emerald-600" : "text-slate-300 group-hover:text-sky-deep"}`} />
       </button>
@@ -77,48 +77,43 @@ export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }
       {copied && <p className="mt-2 text-sm font-bold text-sky-deep">{copied}</p>}
       <p className="mt-1 text-xs text-slate-500 print:hidden">칸(이름·연락처·우편번호·기본주소·상세주소)을 누르면 그 칸만 복사돼요. 택배 사이트에 하나씩 붙여 넣으세요. [전체 복사]는 엑셀용으로 칸이 나뉘어요. 미납 학생은 체크·복사에서 빠져요.{ybmPending > 0 && " 입금 문자가 자동 확인되지 않은 YBM 인강 주문은 직접 체크해서 [입금 확인]을 눌러 주세요."}</p>
 
-      <div className="mt-4 hidden grid-cols-[2rem_8rem_8.5rem_1fr_5.5rem] gap-3 border-b border-sky-main pb-2 text-sm font-bold text-slate-500 lg:grid">
-        <span />
-        <span>이름 · 수강반</span>
-        <span>연락처</span>
-        <span>주소 (누르면 복사)</span>
-        <span className="text-right">상태</span>
-      </div>
       <ul className="divide-y divide-sky-soft">
         {rows.map((r) => (
           <li
             key={r.id}
-            className={`grid grid-cols-[2rem_1fr_auto] items-start gap-x-3 gap-y-2 py-3 lg:grid-cols-[2rem_8rem_8.5rem_1fr_5.5rem] ${r.status === "pending" ? "bg-amber-50" : r.status === "shipped" ? "opacity-50" : doneRows.has(r.id) ? "bg-emerald-50/40" : ""}`}
+            className={`flex gap-3 py-3.5 ${r.status === "pending" ? "bg-amber-50" : r.status === "shipped" ? "opacity-50" : doneRows.has(r.id) ? "bg-emerald-50/40" : ""}`}
           >
-            <span className="row-span-4 pt-1 lg:row-span-1">
+            <span className="w-5 shrink-0 pt-0.5">
               {(r.status === "paid" || (r.ybm && r.status === "pending")) && (
                 <input type="checkbox" name="ids" value={r.id} data-paid={r.status === "paid" ? "" : undefined} aria-label={`${r.name} 선택`} className="h-5 w-5 accent-sky-deep" />
               )}
             </span>
-            <span className="min-w-0">
-              <span className="flex items-center gap-1.5">
-                <Cell r={r} k="name" text={r.name} label="이름" />
-                {!r.ybm && <a href={`/admin/students/${r.id}`} className="text-xs text-sky-deep underline" title="학생 통합 화면">정보</a>}
-              </span>
-              <span className="mt-1 block text-sm">
+            <div className="min-w-0 flex-1 space-y-2">
+              {/* 윗줄: 누구인지 · 무슨 반 · 무슨 교재 · 상태 */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+                {r.ybm
+                  ? <b className="text-base text-sky-ink">{r.name}</b>
+                  : <a href={`/admin/students/${r.id}`} title="학생 통합 화면" className="text-base font-bold text-sky-ink underline decoration-sky-main underline-offset-2">{r.name}</a>}
                 {r.ybm ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">YBM 인강</span> : <span className="text-slate-600">{r.klass}</span>}
-                {r.proof && <a href={r.proof} target="_blank" rel="noreferrer" className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky-ink">수강증 보기</a>}
-                <span className="block text-xs text-slate-400">{r.books} · {new Date(r.at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" })} 신청</span>
-              </span>
-            </span>
-            <span className={`text-right text-sm font-bold lg:order-last ${r.status === "pending" ? "text-amber-600" : r.status === "paid" ? "text-sky-deep" : "text-slate-500"}`}>
-              {STATUS[r.status]}
-              {r.status === "paid" && (
-                <button type="button" onClick={() => copy(line(r), `${r.name} 학생 한 줄을 복사했어요.`)} className="mt-1 block w-full rounded-full bg-sky-soft px-2 py-0.5 text-xs text-sky-ink">한 줄 복사</button>
-              )}
-              {doneRows.has(r.id) && <span className="mt-1 block text-xs text-emerald-600">주소 복사함</span>}
-            </span>
-            <span className="col-span-2 lg:col-span-1"><Cell r={r} k="phone" text={r.phone} label="연락처" wide /></span>
-            <span className="col-span-2 grid gap-1.5 sm:grid-cols-[6rem_1fr_1fr] lg:col-span-1">
-              <Cell r={r} k="zip" text={r.addr.zip} label="우편번호" wide />
-              <Cell r={r} k="base" text={r.addr.base} label="기본주소" wide />
-              <Cell r={r} k="detail" text={r.addr.detail} label="상세주소" wide />
-            </span>
+                {r.proof && <a href={r.proof} target="_blank" rel="noreferrer" className="whitespace-nowrap rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky-ink">수강증 보기</a>}
+                <span className="text-xs text-slate-400">{r.books} · {new Date(r.at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" })} 신청</span>
+                <span className="ml-auto flex items-center gap-2">
+                  {doneRows.has(r.id) && <span className="text-xs text-emerald-600">주소 복사함</span>}
+                  {r.status === "paid" && (
+                    <button type="button" onClick={() => copy(line(r), `${r.name} 학생 한 줄을 복사했어요.`)} className="whitespace-nowrap rounded-full bg-sky-soft px-2.5 py-1 text-xs font-bold text-sky-ink">한 줄 복사</button>
+                  )}
+                  <span className={`whitespace-nowrap font-bold ${r.status === "pending" ? "text-amber-600" : r.status === "paid" ? "text-sky-deep" : "text-slate-500"}`}>{STATUS[r.status]}</span>
+                </span>
+              </div>
+              {/* 아랫줄: 누르면 복사되는 칸 (모두 같은 높이) */}
+              <div className="grid grid-cols-2 items-stretch gap-1.5 lg:grid-cols-[7.5rem_10.5rem_6.5rem_minmax(0,1.6fr)_minmax(0,1fr)]">
+                <Cell r={r} k="name" text={r.name} label="이름" wide nowrap />
+                <Cell r={r} k="phone" text={r.phone} label="연락처" wide nowrap />
+                <Cell r={r} k="zip" text={r.addr.zip} label="우편번호" wide nowrap span />
+                <Cell r={r} k="base" text={r.addr.base} label="기본주소" wide span />
+                <Cell r={r} k="detail" text={r.addr.detail} label="상세주소" wide span />
+              </div>
+            </div>
           </li>
         ))}
       </ul>
