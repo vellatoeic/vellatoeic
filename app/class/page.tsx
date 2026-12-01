@@ -22,6 +22,7 @@ import { canWatch, covers, liveLinkFor, lectureDay } from "@/lib/access";
 import type { TimeSlot } from "@/lib/config";
 import { studentLogout } from "@/app/actions";
 import AudioBanner from "@/components/audio/AudioBanner";
+import AudioBox from "@/components/audio/AudioBox";
 import AudioList from "@/components/audio/AudioList";
 import AudioPopup from "@/components/audio/AudioPopup";
 import LoginCard from "./LoginCard";
@@ -464,15 +465,15 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 return <p className="mt-4 rounded-2xl bg-sky-soft p-4 text-sm text-slate-600"><Icon name="headphones" size={20} className="mr-1" />LC 음원은 {from}부터 종강일({m}/{d})까지 받을 수 있어요.</p>;
               }
               return (
-                // 다운로드 기간에는 항상 펼쳐 둬요. 누른 파일은 '받음 ✓' (이 기기에 기록)
-                <div id="lc-audio" className="mt-4 scroll-mt-4 rounded-2xl bg-sky-soft p-4">
+                // 다운로드 기간에는 펼쳐 두고, 다 받으면 한 줄로 접어요(AudioBox). 누른 파일은 '받음 ✓' (이 기기에 기록)
+                <AudioBox cohort={a.cohort} ids={box.list.map((x) => x.id)}>
                   <p className="flex flex-wrap items-center gap-1.5 font-jua text-lg text-sky-ink"><Icon name="headphones" size={26} />LC 음원 <span className="text-sm text-slate-500">({audioBooksFor(a).map((b) => BOOKS[b]).join(", ")} 교재 · {box.list.length}개)</span></p>
                   <p className={`text-sm font-bold ${left <= 3 ? "text-red-500" : "text-sky-deep"}`}>{m}/{d}까지 다운로드 가능 ({left === 0 ? "D-DAY" : `D-${left}`}) · 종강일이 지나면 다시 받을 수 없어요</p>
                   {box.list.length === 0 ? <p className="mt-2 text-sm text-slate-500">음원이 올라오면 여기에 보여요.</p> : (
                     <AudioList cohort={a.cohort} items={box.list.map((x) => ({ id: x.id, title: x.title }))} />
                   )}
                   <p className="mt-2 text-xs text-slate-500">받은 파일 위치 · 아이폰: 파일 앱 → 다운로드 / 갤럭시: 내 파일 → 다운로드</p>
-                </div>
+                </AudioBox>
               );
             })()}
             </div>
