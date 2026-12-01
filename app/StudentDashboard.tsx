@@ -141,7 +141,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
             </li>
             <li>
               <Icon name="homework" size={26} />
-              <span>숙제 · 카페에 올리고 스티커판에서 별 받기</span>
+              <span>숙제 · 스티커판에서 사진으로 내고 별 받기</span>
               <Link href="/class#sticker" className="sd-link">스티커판</Link>
             </li>
             {d.tests && d.tests.today > 0 && (

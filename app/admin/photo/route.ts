@@ -6,7 +6,7 @@ import { photoUrl } from "@/lib/db";
 export async function GET(req: NextRequest) {
   if (!(await isAdmin())) return new NextResponse("관리자 로그인이 필요해요.", { status: 401 });
   const p = req.nextUrl.searchParams.get("p") ?? "";
-  if (!/^\d{4}-\d{2}\/[0-9a-f-]{36}\/\d{4}-\d{2}-\d{2}\.jpg$/.test(p)) return new NextResponse("잘못된 요청", { status: 400 });
+  if (!/^\d{4}-\d{2}\/[0-9a-f-]{36}\/\d{4}-\d{2}-\d{2}(-[0-9a-z]+-\d)?\.jpg$/.test(p)) return new NextResponse("잘못된 요청", { status: 400 });
   const url = await photoUrl(p);
   if (!url) return new NextResponse("사진이 없어요 (기수 정리로 지워졌을 수 있어요).", { status: 404 });
   if (url.startsWith("data:")) {

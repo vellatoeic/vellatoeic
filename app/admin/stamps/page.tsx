@@ -1,7 +1,7 @@
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, dayLabel, todayKST, type CourseId, type Track } from "@/lib/config";
-import { listCohortApplications, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
+import { listCohortApplications, listHomeworkPosts, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { canWatch } from "@/lib/access";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
@@ -9,7 +9,8 @@ import { specialDay } from "@/lib/special";
 import { isHomeworkStickerEligible } from "@/lib/schedule";
 import { watchSummary, WATCH_CATEGORIES, WATCH_RULES, isWatchCategory, type WatchCategory, type WatchSummary } from "@/lib/watchlist";
 import CopyText from "../CopyText";
-import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework } from "@/app/actions";
+import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework, saveHomeworkPosts } from "@/app/actions";
+import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import SelectAll from "../SelectAll";
 import GiftAdmin from "./GiftAdmin";
 import LoginForm from "../LoginForm";
@@ -35,6 +36,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
   const cohort = await classCohortNow(); // 수업 기수(날짜 기준)
+  const hwPosts = await listHomeworkPosts(cohort).catch(() => []); // 그날 숙제 글 (SQL 55)
   const today = todayKST();
   const t = sp.t ?? "am";
 
@@ -139,6 +141,24 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           </div>
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
+        {/* 그날 숙제 글 (반별): 학생 스티커판에서 이 날짜를 누르면 보여요. 속성반은 두 글 모두 봐요. */}
+        <details className="rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && x.body).length === 0 && d <= today}>
+          <summary className="cursor-pointer font-jua text-lg text-sky-ink">{specialDay(d)} 숙제 올리기 <span className="font-body text-sm font-normal text-slate-500">· {(["start", "solve"] as const).map((c) => `${COURSES[c].label} ${hwPosts.some((x) => x.day === d && x.course === c && x.body) ? "올림" : "아직"}`).join(" · ")}</span></summary>
+          <CloseOnSubmitForm action={saveHomeworkPosts} className="mt-3 grid gap-3 lg:grid-cols-2">
+            <input type="hidden" name="cohort" value={cohort} />
+            <input type="hidden" name="day" value={d} />
+            {(["start", "solve"] as const).map((c) => (
+              <label key={c} className="block">
+                <span className="label">{COURSES[c].label} 숙제</span>
+                <textarea name={`body_${c}`} rows={4} defaultValue={hwPosts.find((x) => x.day === d && x.course === c)?.body ?? ""} placeholder="예) RC 교재 p.12~15 풀고 채점한 사진 올리기" className="input" />
+              </label>
+            ))}
+            <div className="lg:col-span-2">
+              <button className="btn w-full !py-3">숙제 저장</button>
+              <p className="mt-1.5 text-xs text-slate-500">학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>
+            </div>
+          </CloseOnSubmitForm>
+        </details>
         <p className="text-xs text-slate-500">이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석으로 돌아가요).</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {classTabs.filter((c) => c.days.includes(d)).flatMap((c) => slotsOf(c.students).map((sl) => {
@@ -191,6 +211,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                           <button className={`rounded-full px-3 py-1.5 text-sm font-bold ${star ? "bg-amber-100 text-amber-700" : h ? "bg-amber-50 text-amber-600 ring-1 ring-amber-200" : "bg-white text-slate-400 ring-1 ring-slate-200"}`}>
                             {star ? <Icon name="star" size={16} className="mr-0.5" /> : h ? "✓ " : ""}{a.name}
                           </button>
+                          {(h?.photos ?? []).map((path, n) => <a key={path} href={`/admin/photo?p=${encodeURIComponent(path)}`} target="_blank" rel="noreferrer" title={`${a.name} 숙제 사진 ${n + 1}`} className="ml-0.5 inline-grid h-6 w-6 place-items-center rounded-full bg-sky-soft text-[11px] font-bold text-sky-deep hover:bg-sky-main">{n + 1}</a>)}
                         </form>
                       );
                     })}

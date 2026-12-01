@@ -7,7 +7,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1451,6 +1451,46 @@ export async function markHomeworkDone(fd: FormData) {
   revalidatePath("/class");
 }
 
+// 숙제 사진 제출 (SQL 55, 2026-12-01): 휴대폰에서 줄인 사진 1~3장 → 서버에서 한 번 더 정리(JPEG, 긴 쪽 1600px)해 비공개 보관함에 저장.
+// 권한·날짜 검사는 [별 받기](markHomeworkDone)와 같아요. 기한 안이면 별로 인정되는 시각으로 적어요.
+export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: string } | void> {
+  if (await isViewOnly()) return { error: "보기 전용 화면에서는 올릴 수 없어요." };
+  const id = clean(fd.get("app_id"));
+  const day = clean(fd.get("day"));
+  const ids = await getStudentIds();
+  if (!ids.includes(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayKST()) return { error: "다시 로그인한 뒤 올려 주세요." };
+  const [app] = await getApplications([id]);
+  if (!app || !canWatch(app)) return { error: "수강 정보를 확인하지 못했어요." };
+  const savedDays = await calendarDaysOf(app);
+  if (!homeworkAssignmentDays(savedDays).includes(day)) return { error: "숙제가 없는 날이에요." };
+  const files = fd.getAll("photo").filter((x): x is File => x instanceof File && x.size > 0);
+  if (files.length < 1 || files.length > 3) return { error: "사진은 1~3장 올려 주세요." };
+  if (files.some((f) => f.size > 3 * 1024 * 1024)) return { error: "사진이 너무 커요. 다시 골라 주세요." };
+  const sharp = (await import("sharp")).default;
+  let images: Buffer[];
+  try {
+    images = await Promise.all(files.map(async (f) => sharp(Buffer.from(await f.arrayBuffer())).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer()));
+  } catch {
+    return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
+  }
+  await saveHomeworkPhotos(app.id, app.cohort, day, images, homeworkStampTime(day, savedDays) ?? undefined);
+  revalidatePath("/class");
+}
+
+// 관리자: 그날 숙제 글 올리기 (반별: 시작반·문풀반, 속성반은 둘 다 봐요)
+export async function saveHomeworkPosts(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const cohort = clean(fd.get("cohort"));
+  const day = clean(fd.get("day"));
+  if (!/^\d{4}-\d{2}$/.test(cohort) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  for (const course of ["start", "solve"] as const) {
+    if (!fd.has(`body_${course}`)) continue;
+    await saveHomeworkPost(cohort, course, day, String(fd.get(`body_${course}`) ?? "").replace(/\r/g, "").trim().slice(0, 2000));
+  }
+  revalidatePath("/admin/stamps");
+  revalidatePath("/class");
+}
+
 export async function cancelMyHomeworkDone(fd: FormData) {
   if (await isViewOnly()) return;
   const id = clean(fd.get("app_id"));
@@ -1483,6 +1523,8 @@ export async function cycleHomework(fd: FormData) {
   const day = clean(fd.get("day"));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
   const rec = (await listStamps([id])).homework.find((x) => x.day === day);
+  // 학생이 사진으로 낸 숙제(별)는 실수로 눌러도 지우지 않아요 (사진이 함께 지워지니까요)
+  if (rec && isHomeworkStickerEligible(day, rec.created_at) && (rec.photos?.length ?? 0) > 0) { revalidatePath("/admin/stamps"); return; }
   if (rec && isHomeworkStickerEligible(day, rec.created_at)) await deleteHomeworkSticker(id, day);
   else await setHomeworkStar(id, day);
   revalidatePath("/admin", "layout");

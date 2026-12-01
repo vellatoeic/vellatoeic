@@ -219,7 +219,7 @@ export const isPreview = !sb;
 
 export type Stamp = { app_id: string; day: string };
 export type Attendance = Stamp & { late?: boolean };
-export type Homework = Stamp & { photo_path: string | null; created_at: string };
+export type Homework = Stamp & { photo_path: string | null; created_at: string; photos?: string[] }; // photos = 사이트로 낸 숙제 사진 경로 (SQL 55)
 
 type Mem = {
   apps: Application[];
@@ -1516,18 +1516,20 @@ export async function setHomeworkStar(app_id: string, day: string) {
 
 export async function deleteHomeworkSticker(app_id: string, day: string) {
   if (sb) {
-    const { data, error: selectError } = await sb.from("homework").select("photo_path").eq("app_id", app_id).eq("day", day).maybeSingle();
+    const { data, error: selectError } = await sb.from("homework").select("photo_path, photos").eq("app_id", app_id).eq("day", day).maybeSingle();
     if (selectError) throw selectError;
     const { error } = await sb.from("homework").delete().eq("app_id", app_id).eq("day", day);
     if (error) throw error;
-    if (data?.photo_path) {
-      const { error: removeError } = await sb.storage.from(BUCKET).remove([data.photo_path as string]);
+    const paths = [data?.photo_path as string | null, ...((data?.photos as string[] | null) ?? [])].filter((x): x is string => !!x);
+    if (paths.length) {
+      const { error: removeError } = await sb.storage.from(BUCKET).remove(paths);
       if (removeError) throw removeError;
     }
     return;
   }
   const row = mem.homework.find((x) => x.app_id === app_id && x.day === day);
   if (row?.photo_path) delete mem.photos[row.photo_path];
+  for (const k of row?.photos ?? []) delete mem.photos[k];
   mem.homework = mem.homework.filter((x) => !(x.app_id === app_id && x.day === day));
 }
 
@@ -1538,7 +1540,7 @@ export async function listStamps(appIds: string[]): Promise<{ attendance: Attend
     const db = sb;
     const [attendance, homework] = await Promise.all([
       inChunks(ok, (chunk) => allRows<Attendance>((from, to) => db.from("attendance").select("app_id, day, late").in("app_id", chunk).order("app_id").order("day").range(from, to))),
-      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at").in("app_id", chunk).order("app_id").order("day").range(from, to))),
+      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at, photos").in("app_id", chunk).order("app_id").order("day").range(from, to))),
     ]);
     return { attendance, homework };
   }
@@ -1571,6 +1573,73 @@ export async function photoUrl(path: string): Promise<string | null> {
     return data?.signedUrl ?? null;
   }
   return mem.photos[path] ?? null;
+}
+
+// 사진 여러 장의 주소를 한 번에 (1시간 서명 주소). 지워진 사진은 빠져요.
+export async function photoUrls(paths: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (paths.length === 0) return out;
+  if (sb) {
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 60 * 60);
+    for (const d of data ?? []) if (d.signedUrl && d.path) out.set(d.path, d.signedUrl);
+    return out;
+  }
+  for (const k of paths) if (mem.photos[k]) out.set(k, mem.photos[k]);
+  return out;
+}
+
+// 숙제 사진 제출 (SQL 55): 사진을 보관함에 올리고 그날 숙제 기록에 경로를 적어요. 다시 내면 예전 사진은 지우고 바꿔요.
+// 제출 시각: 이미 낸 기록이 있으면 그 시각을 그대로(별을 잃지 않게), 없으면 createdAt(기한 안 보정) 또는 지금.
+export async function saveHomeworkPhotos(app_id: string, cohort: string, day: string, images: Buffer[], createdAt?: string) {
+  const stamp = Date.now().toString(36);
+  const paths = images.map((_, i) => `${cohort}/${app_id}/${day}-${stamp}-${i + 1}.jpg`);
+  if (sb) {
+    const { data: old } = await sb.from("homework").select("photo_path, photos, created_at").eq("app_id", app_id).eq("day", day).maybeSingle();
+    for (let i = 0; i < images.length; i++) {
+      const up = await sb.storage.from(BUCKET).upload(paths[i], images[i], { contentType: "image/jpeg", upsert: true });
+      if (up.error) {
+        await sb.storage.from(BUCKET).remove(paths.slice(0, i));
+        throw up.error;
+      }
+    }
+    const row = { app_id, day, photos: paths, photo_path: null, created_at: (old?.created_at as string | undefined) ?? createdAt ?? new Date().toISOString() };
+    const { error } = await sb.from("homework").upsert(row, { onConflict: "app_id,day" });
+    if (error) {
+      await sb.storage.from(BUCKET).remove(paths);
+      throw error;
+    }
+    const stale = [old?.photo_path as string | null, ...((old?.photos as string[] | null) ?? [])].filter((x): x is string => !!x);
+    if (stale.length) await sb.storage.from(BUCKET).remove(stale);
+    return;
+  }
+  const old = mem.homework.find((x) => x.app_id === app_id && x.day === day);
+  for (const k of old?.photos ?? []) delete mem.photos[k];
+  images.forEach((img, i) => { mem.photos[paths[i]] = `data:image/jpeg;base64,${img.toString("base64")}`; });
+  if (old) old.photos = paths;
+  else mem.homework.push({ app_id, day, photo_path: null, photos: paths, created_at: createdAt ?? new Date().toISOString() });
+}
+
+// ── 쌤이 올리는 숙제 글 (기수 · 반 · 수업일마다 하나, SQL 55) ──
+export type HomeworkPost = { cohort: string; course: "start" | "solve"; day: string; body: string; updated_at: string };
+const memPosts = (): HomeworkPost[] => ((mem as unknown as { homeworkPosts?: HomeworkPost[] }).homeworkPosts ??= []);
+export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<HomeworkPost>((from, to) => db.from("homework_posts").select("cohort, course, day, body, updated_at").eq("cohort", cohort).order("day").range(from, to));
+  }
+  return memPosts().filter((x) => x.cohort === cohort);
+}
+// 글을 비우면 그날 숙제 글이 없는 것으로 (빈 글로 저장)
+export async function saveHomeworkPost(cohort: string, course: "start" | "solve", day: string, body: string) {
+  const row = { cohort, course, day, body, updated_at: new Date().toISOString() };
+  if (sb) {
+    const { error } = await sb.from("homework_posts").upsert(row, { onConflict: "cohort,course,day" });
+    if (error) throw error;
+    return;
+  }
+  const list = memPosts();
+  const i = list.findIndex((x) => x.cohort === cohort && x.course === course && x.day === day);
+  if (i >= 0) list[i] = row; else list.push(row);
 }
 
 // 지난 기수 숙제 사진 지우기 (스티커 기록은 남김)

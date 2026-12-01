@@ -327,6 +327,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                     </button>
                   </form>
                 )}
+                {(hw?.photos ?? []).map((path, n) => <a key={path} href={`/admin/photo?p=${encodeURIComponent(path)}`} target="_blank" rel="noreferrer" className="rounded-full bg-sky-soft px-2.5 py-1 text-xs font-bold text-sky-deep">사진 {n + 1}</a>)}
                 {testsOf(d).map((t) => (
                   <span key={t.id} className="rounded-full bg-white px-3 py-1 ring-1 ring-sky-main"><Icon name="stopwatch" size={16} className="mr-1" />{TEST_LABEL[t.kind]} {t.test_no} · <b className="text-sky-ink">{t.score}/{t.questions}</b></span>
                 ))}

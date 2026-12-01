@@ -1,5 +1,7 @@
 "use client";
 
+import HomeworkUpload from "./HomeworkUpload";
+import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { cancelMyHomeworkDone, markHomeworkDone } from "@/app/actions";
@@ -22,12 +24,13 @@ export default function StickerBoard({
   holidays,
   attendance,
   homework,
-  cafeUrl,
   today,
   welcome,
   readOnly = false,
   lectures = [],
   dayNos = {},
+  posts = {},
+  photos = {},
 }: {
   appId: string;
   name: string;
@@ -38,7 +41,9 @@ export default function StickerBoard({
   holidays: Record<string, string>;
   attendance: StampAttendance[];
   homework: { day: string; created_at: string }[];
-  cafeUrl: string;
+  cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
+  posts?: Record<string, { label: string; body: string }[]>; // 날짜 → 쌤이 올린 숙제 글
+  photos?: Record<string, string[]>; // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
   welcome: boolean;
   readOnly?: boolean; // 관리자 화면: 학생 스티커판을 보기만 해요 (숙제 버튼 없음)
@@ -73,15 +78,10 @@ export default function StickerBoard({
   // 숙제는 따로 칸을 두지 않고 '그날 칸'(DAY n) 안에서 강의 아래에 보여요 (2026-11-30 Vella). 마지막 수업일은 숙제 없음.
   const homeworkTargetDay = homeworkAssignments.includes(panelDay) ? panelDay : "";
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
+  const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => x.body.trim());
+  const dayPhotos = photos[homeworkTargetDay] ?? [];
   // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
   const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
-  function checkFirstHomework() {
-    if (!firstLessonSelected || selectedHomework) return;
-    const fd = new FormData();
-    fd.set("app_id", appId);
-    fd.set("day", homeworkTargetDay);
-    startTransition(() => markHomeworkDone(fd));
-  }
   const selectedHomeworkHasSticker = selectedHomework ? isHomeworkStickerEligible(homeworkTargetDay, selectedHomework.created_at) : false;
   const homeworkDays = useMemo(() => new Set(homework.filter((item) => isHomeworkStickerEligible(item.day, item.created_at)).map((item) => item.day)), [homework]);
   // 완성 기준: 출석 전부(지각 포함) + 마지막 수업일을 뺀 숙제 전부 (lib/stickerComplete.ts)
@@ -366,24 +366,42 @@ export default function StickerBoard({
             {homeworkTargetDay && (
               <div className="mt-4 border-t border-dashed border-[#cfe9f8] pt-3">
                 <p className="mb-2 font-jua text-sm text-[#5b88a6]">숙제</p>
-          <a href={cafeUrl || undefined} target="_blank" rel="noreferrer" aria-disabled={!cafeUrl} onClick={checkFirstHomework} className={`block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400] ${cafeUrl ? "" : "pointer-events-none opacity-50"}`}><Icon name="homework" size={24} className="mr-1" />숙제 확인</a>
-                {firstLessonSelected && !selectedHomework && <p className="mt-2 text-center text-xs text-[#a7741a]">첫 수업은 [숙제 확인]만 눌러도 별 스티커를 받아요 <Icon name="star" size={16} /></p>}
-                {selectedHomework && firstLessonSelected ? null : selectedHomework ? (
-                  <div className="mt-2 rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
+                {/* 쌤이 올린 숙제 글 (반별 · 속성반은 두 반 모두) → 사진으로 제출 (2026-12-01: 카페 대신 사이트에서) */}
+                {dayPosts.length === 0
+                  ? <p className="mb-2 rounded-[14px] bg-[#f2f9fd] px-3 py-3 text-center text-sm text-[#7aa3bd]">숙제가 올라오면 여기에 보여요.</p>
+                  : dayPosts.map((post) => (
+                    <div key={post.label} className="mb-2 rounded-[14px] bg-[#fffbe6] px-3 py-2.5 text-sm leading-relaxed text-[#5a4a16]">
+                      {dayPosts.length > 1 && <b className="mb-0.5 block font-jua text-xs text-[#a7741a]">{post.label}</b>}
+                      <p className="whitespace-pre-line break-words"><IconText text={post.body} /></p>
+                    </div>
+                  ))}
+                {selectedHomework ? (
+                  <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
-                    <form action={cancelMyHomeworkDone} className="mt-1">
-                      <input type="hidden" name="app_id" value={appId} />
-                      <input type="hidden" name="day" value={homeworkTargetDay} />
-                      <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">잘못 선택했어요 · 취소 후 다시 제출</button>
-                    </form>
+                    {dayPhotos.length > 0 && (
+                      <div className="mt-2 flex justify-center gap-1.5">
+                        {dayPhotos.map((url, n) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`내가 낸 숙제 사진 ${n + 1}`} className="h-16 w-16 rounded-xl object-cover ring-1 ring-[#ffe58a]" /></a>)}
+                      </div>
+                    )}
+                    <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
+                      {!firstLessonSelected && <HomeworkUpload appId={appId} day={homeworkTargetDay} again />}
+                      <form action={cancelMyHomeworkDone}>
+                        <input type="hidden" name="app_id" value={appId} />
+                        <input type="hidden" name="day" value={homeworkTargetDay} />
+                        <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">제출 취소</button>
+                      </form>
+                    </div>
                   </div>
-                ) : homeworkTargetDay && (!firstLessonSelected || !cafeUrl) ? (
-                  <form action={markHomeworkDone} className="mt-2">
+                ) : firstLessonSelected ? (
+                  <form action={markHomeworkDone}>
                     <input type="hidden" name="app_id" value={appId} />
                     <input type="hidden" name="day" value={homeworkTargetDay} />
-                    <button className="block w-full rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 font-jua text-[15px] text-[#a7741a]">카페에 올렸어요 ✓ 별 받기</button>
+                    <button className="block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400]"><Icon name="homework" size={24} className="mr-1" />숙제 확인했어요 · 별 받기</button>
+                    <p className="mt-1.5 text-center text-xs text-[#a7741a]">첫 수업은 확인만 해도 별 스티커를 받아요</p>
                   </form>
-                ) : null}
+                ) : (
+                  <HomeworkUpload appId={appId} day={homeworkTargetDay} />
+                )}
               </div>
             )}
           </div>

@@ -58,6 +58,7 @@
 | `52_special_rules.sql` | 완료 · 2026-11-29 · npm run sql | 특강마다 규칙 칸 추가: 보증금 여부(deposit_required) · 네이버 후기 필요(review_required) · 신청 오픈 시각(opens_at) + 후기 확인 기록 표(special_review_passes) |
 | `53_lecture_class_day.sql` | 완료 · 2026-11-29 · npm run sql | 강의마다 '수업 날짜' 칸 추가(lectures.class_day): 격일반은 자기 회차(자기 수업일) 강의만 보고, 스티커판에서 날짜를 누르면 그날 강의가 나와요. |
 | `54_notice_after_week1.sql` | 완료 · 2026-11-30 · npm run sql | 매달 반복 공지를 '개강 1주차 수업이 끝난 뒤'부터 띄우는 칸 추가(site_notices.repeat_after_week1) + 스터디 안내 공지 2개에 적용 |
+| `55_homework_site_submit.sql` | 완료 · 2026-12-01 · npm run sql | 숙제 사이트 제출: 반별 숙제 글(homework_posts) + 숙제 사진 여러 장(homework.photos) + 비공개 보관함 homework |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

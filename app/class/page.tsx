@@ -13,7 +13,7 @@ import TestForm from "@/components/tests/TestForm";
 import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
 import { specialConfirmed, specialDay } from "@/lib/special";
-import { listAudios, listLectures, listMissions, listStamps, getSetting, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
+import { listAudios, listHomeworkPosts, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { activeStudentApps } from "@/lib/student";
@@ -91,6 +91,20 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const giftDone = giftBoards.find((b) => b.eligible && b.status.complete);
   const showGift = !!myDraw || (!!giftDone && giftWindowOpen(giftDone.status.last, today));
   const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id)), { attendance: [], homework: [] });
+  // 숙제 (SQL 55): 쌤이 올린 반별 숙제 글 + 내가 낸 사진 주소. 실패해도 강의실은 열려요.
+  const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
+  const hwUrls = await safe("homeworkPhotos", () => photoUrls(stamps.homework.flatMap((h) => h.photos ?? [])), new Map<string, string>());
+  const HW_LABEL = { start: "시작반 숙제", solve: "문풀반 숙제" } as const;
+  // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두
+  const postsFor = (a: (typeof paid)[number]) => {
+    const out: Record<string, { label: string; body: string }[]> = {};
+    for (const post of hwPosts.get(a.cohort) ?? []) {
+      if (a.course !== "intensive" && post.course !== a.course) continue;
+      (out[post.day] ??= []).push({ label: HW_LABEL[post.course], body: post.body });
+    }
+    return out;
+  };
+  const photosFor = (appId: string) => Object.fromEntries(stamps.homework.filter((h) => h.app_id === appId && h.photos?.length).map((h) => [h.day, (h.photos ?? []).flatMap((k) => hwUrls.get(k) ?? [])]));
   const missions = await safe("listMissions", () => listMissions(apps.map((a) => a.id)), []);
   // 권한 오픈: 기수마다 개강일 오전 9시 (그 전에는 예비수강생 · 강의 목록·라이브 링크·음원이 안 열려요). 계산에 실패하면 막지 않아요.
   const opensAt = new Map(await safe("cohortOpenAt", () => Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await cohortOpenAt(c)] as const)), []));
@@ -463,6 +477,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
                 dayNos={dayNoByApp.get(a.id) ?? {}}
+                posts={postsFor(a)}
+                photos={photosFor(a.id)}
                 lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "") || l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
               />;
             })()}
