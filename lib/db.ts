@@ -679,6 +679,17 @@ export async function findReceiptTwins(hash: string | null, capturedAt: string |
   return [...new Map(out.map((c) => [c.id, c])).values()];
 }
 
+// 보관 중인 수강증 사진 내려받기 (서버 안에서만: 관리 '수강증 속도 시험')
+export async function receiptImageBytes(path: string): Promise<Buffer | null> {
+  if (sb) {
+    const { data, error } = await sb.storage.from(RECEIPT_BUCKET).download(path);
+    if (error || !data) return null;
+    return Buffer.from(await data.arrayBuffer());
+  }
+  const url = mem.photos[path];
+  return url ? Buffer.from(url.split(",")[1] ?? "", "base64") : null;
+}
+
 export async function receiptImageUrl(path: string): Promise<string | null> {
   if (sb) {
     const { data, error } = await sb.storage.from(RECEIPT_BUCKET).createSignedUrl(path, 60 * 10);

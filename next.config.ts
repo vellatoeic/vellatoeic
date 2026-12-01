@@ -16,7 +16,7 @@ const TESSERACT_FILES = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js"],
-  outputFileTracingIncludes: { "/guide/*": TESSERACT_FILES, "/special": TESSERACT_FILES, "/class/receipt": TESSERACT_FILES }, // /special = 특강 네이버 후기 캡처 읽기 · /class/receipt = 수강증 다시 올리기
+  outputFileTracingIncludes: { "/guide/*": TESSERACT_FILES, "/special": TESSERACT_FILES, "/class/receipt": TESSERACT_FILES, "/admin": TESSERACT_FILES }, // /special = 특강 네이버 후기 캡처 읽기 · /class/receipt = 수강증 다시 올리기 · /admin = 수강증 속도 시험
   // 숙제 사진·수강증 업로드 (휴대폰에서 줄여서 보내지만 여유 있게)
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
 };
