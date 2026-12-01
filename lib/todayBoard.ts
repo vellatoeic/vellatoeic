@@ -1,57 +1,86 @@
-// 관리 '오늘 한눈에' 계산 (2026-12-01 Vella: 수업하면서 한눈에 — 오늘 결석 몇 명, 내일 누구를 더 챙길지, 교재는 무엇을 몇 권)
-// DB 없이 계산해요 (테스트 tests/today-board.test.ts). 수업일·출석은 호출하는 쪽에서 넘겨요.
+// 관리 '오늘 한눈에' 계산 (2026-12-02 Vella: 모두를 세지 말고, 놓치면 안 되는 학생만)
+//   ① 교재를 아직 못 받은 현장 학생: 한 번도 출석하지 않은 납부 완료 학생 — 오늘·다음 수업이 첫 수업(중간 등록, 2회차부터 나오는 격일반)이거나 계속 결석한 학생
+//   ② 계속 결석: 최근 수업 2번을 연달아 빠진 학생 (한 번이라도 나온 학생 중에서)
+//   ③ 오늘 출석: 수업이 시작된 시간대(한 명이라도 출석)만 안 온 학생을 세요. 수업 전에는 '수업 전'.
+// DB 없이 계산해요 (테스트 tests/today-board.test.ts).
 import type { BookId, CourseId, Kind, TimeSlot, Track } from "./config";
 
 export type BoardStudent = {
   id: string; name: string; course: CourseId; track: Track; slot: TimeSlot | null; kind: Kind;
-  status: string; // pending · paid · shipped
-  books: BookId[]; pickup?: string | null; pickup_date?: string | null;
+  status: string; // pending · paid · shipped (현장 shipped = 교재 받음으로 표시한 학생)
+  books: BookId[];
   days: string[]; // 이 학생이 실제로 듣는 수업일 (중간 등록생은 첫 수업일부터)
 };
+export type GiveRow = { s: BoardStudent; when: "today" | "next" | "later"; day: string | null; reason: string };
+export type BookCount = { slot: TimeSlot | null; students: number; counts: Partial<Record<BookId, number>> };
 
 export type TodayBoard = {
   today: string; hasClassToday: boolean; next: string | null;
-  // 오늘: 시간대별 출석·결석 (현장·불라방 함께, 납부 완료만)
-  todayBySlot: { slot: TimeSlot | null; total: number; came: number; absent: BoardStudent[] }[];
-  // 다음 수업에서 챙길 학생
-  care: { absentToday: BoardStudent[]; firstDay: BoardStudent[]; unpaid: BoardStudent[] };
-  // 다음 수업에 가져갈 교재: 그날 첫 수업인 현장 학생(납부 완료·아직 안 받음)에게 줄 책
-  books: { slot: TimeSlot | null; students: number; counts: Partial<Record<BookId, number>> }[];
-  bookTotal: Partial<Record<BookId, number>>;
+  todayBySlot: { slot: TimeSlot | null; total: number; came: number; started: boolean; absent: BoardStudent[] }[];
+  give: GiveRow[]; // 교재를 아직 못 받은 현장 학생 (오늘 올 학생 → 다음 수업 → 그 뒤)
+  booksToday: BookCount[]; booksNext: BookCount[];
+  streak: { s: BoardStudent; n: number }[]; // 연속 결석 2회 이상
+  unpaid: BoardStudent[]; // 입금 대기인데 오늘·다음 수업 대상
 };
 
 const paid = (s: BoardStudent) => s.status === "paid" || s.status === "shipped";
 const SLOTS: (TimeSlot | null)[] = ["am", "pm", null];
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
-export function buildTodayBoard(students: BoardStudent[], attendedToday: Set<string>, today: string): TodayBoard {
+function countBooks(list: BoardStudent[]): BookCount[] {
+  return SLOTS.map((slot) => {
+    const mine = list.filter((s) => (s.slot ?? null) === slot);
+    const counts: Partial<Record<BookId, number>> = {};
+    for (const s of mine) for (const b of s.books) counts[b] = (counts[b] ?? 0) + 1;
+    return { slot, students: mine.length, counts };
+  }).filter((x) => x.students > 0);
+}
+
+/** @param attended 학생 id → 출석한 날짜들 */
+export function buildTodayBoard(students: BoardStudent[], attended: Map<string, Set<string>>, today: string): TodayBoard {
   const allDays = [...new Set(students.flatMap((s) => s.days))].sort();
   const next = allDays.find((d) => d > today) ?? null;
   const hasClassToday = allDays.includes(today);
+  const cameOn = (s: BoardStudent, d: string) => attended.get(s.id)?.has(d) ?? false;
+  const everCame = (s: BoardStudent) => (attended.get(s.id)?.size ?? 0) > 0;
 
   const todayBySlot = SLOTS.map((slot) => {
     const list = students.filter((s) => paid(s) && (s.slot ?? null) === slot && s.days.includes(today));
-    const absent = list.filter((s) => !attendedToday.has(s.id));
-    return { slot, total: list.length, came: list.length - absent.length, absent };
+    const came = list.filter((s) => cameOn(s, today)).length;
+    const started = came > 0; // 한 명이라도 출석했으면 그 시간대 수업이 시작된 것으로 봐요
+    return { slot, total: list.length, came, started, absent: started ? list.filter((s) => !cameOn(s, today)) : [] };
   }).filter((x) => x.total > 0);
+  const startedSlots = new Set(todayBySlot.filter((x) => x.started).map((x) => x.slot));
 
-  const nextStudents = next ? students.filter((s) => s.days.includes(next)) : [];
-  const firstDay = nextStudents.filter((s) => paid(s) && s.days[0] === next);
-  const care = {
-    absentToday: nextStudents.filter((s) => paid(s) && s.days.includes(today) && !attendedToday.has(s.id)),
-    firstDay,
-    unpaid: nextStudents.filter((s) => s.status === "pending"),
-  };
+  // 교재를 아직 못 받은 현장 학생
+  const give: GiveRow[] = students
+    .filter((s) => s.kind === "onsite" && s.status === "paid" && !everCame(s) && s.days.length > 0)
+    .map((s) => {
+      const missed = s.days.filter((d) => d < today || (d === today && startedSlots.has(s.slot ?? null))).length;
+      const day = s.days.find((d) => d >= today) ?? null;
+      const when: GiveRow["when"] = day === today ? "today" : day !== null && day === next ? "next" : "later";
+      const reason = missed > 0 ? `결석 ${missed}회 · 아직 못 받음` : day === s.days[0] && day !== null ? `${md(day)} 첫 수업${s.track === "alt_mw" || s.track === "alt_tt" ? " (격일반)" : ""}` : "아직 못 받음";
+      return { s, when, day, reason };
+    })
+    .sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999") || a.s.name.localeCompare(b.s.name, "ko"));
 
-  // 교재: 현장 학생은 첫 수업 날 강의실에서 받아요 (status paid = 아직 안 받음)
-  const give = firstDay.filter((s) => s.kind === "onsite" && s.status === "paid");
-  const count = (list: BoardStudent[]) => {
-    const out: Partial<Record<BookId, number>> = {};
-    for (const s of list) for (const b of s.books) out[b] = (out[b] ?? 0) + 1;
-    return out;
+  // 계속 결석: 지난 수업(오늘은 시작된 시간대만) 중 최근 것부터 연달아 빠진 횟수
+  const streak = students
+    .filter((s) => paid(s) && everCame(s))
+    .map((s) => {
+      const past = s.days.filter((d) => d < today || (d === today && startedSlots.has(s.slot ?? null))).reverse();
+      let n = 0;
+      for (const d of past) { if (cameOn(s, d)) break; n++; }
+      return { s, n };
+    })
+    .filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n || a.s.name.localeCompare(b.s.name, "ko"));
+
+  return {
+    today, hasClassToday, next, todayBySlot, give,
+    booksToday: countBooks(give.filter((g) => g.when === "today").map((g) => g.s)),
+    booksNext: countBooks(give.filter((g) => g.when === "next").map((g) => g.s)),
+    streak,
+    unpaid: students.filter((s) => s.status === "pending" && (s.days.includes(today) || (next !== null && s.days.includes(next)))),
   };
-  const books = SLOTS.map((slot) => {
-    const list = give.filter((s) => (s.slot ?? null) === slot);
-    return { slot, students: list.length, counts: count(list) };
-  }).filter((x) => x.students > 0);
-  return { today, hasClassToday, next, todayBySlot, care, books, bookTotal: count(give) };
 }
