@@ -57,7 +57,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       {needReview && picked && <ReviewUpload eventId={picked.id} onPass={() => setPassed((x) => [...x, picked.id])} />}
       {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기를 확인했어요. 이제 신청할 수 있어요!</p>}
 
-      <div>
+      {picked && <div>
         <p className="label">2. 참여 방법</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className={`flex items-start gap-3 rounded-xl p-3 ${picked?.full ? "bg-slate-100 opacity-70" : "bg-sky-soft"}`}>
@@ -69,9 +69,9 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
             <span><b className="block text-sky-ink">불라방</b><span className="text-sm text-slate-600">유튜브 라이브로 들어요.</span></span>
           </label>
         </div>
-      </div>
+      </div>}
 
-      {needPin && <div className="space-y-3">
+      {needPin && picked && <div className="space-y-3">
         <p className="label">3. 강의실 로그인 정보</p>
         <input name="name" className="input" placeholder="이름" autoComplete="name" />
         <input name="pin" className="input tracking-[0.3em]" placeholder="강의실 비밀번호 4자리" inputMode="numeric" maxLength={4} type="password" />

@@ -69,6 +69,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   // 맨 위 글자: 다가오는 첫 특강 요일 (금 → 금요 특강, 토 → 토요 특강, 그 외·없음 → 특강)
   const firstDay = upcoming.length ? new Date(`${[...upcoming].sort((x, y) => x.event_date.localeCompare(y.event_date))[0].event_date}T00:00:00Z`).getUTCDay() : -1;
   const weekdayLabel = firstDay === 5 ? "금요 특강" : firstDay === 6 ? "토요 특강" : "특강";
+  const toApply = upcoming.filter((event) => !appliedIds.has(event.id)); // 이미 신청한 특강은 위 '신청 확인' 줄로
   const eventById = new Map(events.map((event) => [event.id, event]));
   // 열람 기간: 그 특강 달 기수의 종강일(공식)·실제 마감일(다음 달 개강 전날). 마감일이 지나면 목록에서 빼요.
   const windowOf = async (registration: (typeof mine)[number], event: (typeof events)[number]) => {
@@ -95,7 +96,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   });
 
   return (
-    <div className="stagger wide space-y-6 pt-8">
+    <div className="stagger space-y-6 pt-8">
       {expired && <p className="card !bg-slate-100 flex items-center justify-center gap-2 font-bold text-slate-600"><Icon name="book" size={24} />열람 기간이 끝났어요</p>}
       <div className="text-center">
         <span className="rounded-full bg-sky-main px-4 py-1.5 text-sm font-bold text-sky-ink">{weekdayLabel}</span>
@@ -103,81 +104,28 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
         <p className="mt-2 text-slate-600">{guestView ? `벨라토익 수강생이 아니어도 현장(${CLASSROOM})에서 들을 수 있어요.` : "현장 또는 불라방으로 신청할 수 있어요."}</p>
       </div>
 
-      {/* 컴퓨터(1024px 이상): 왼쪽 특강 신청 / 오른쪽 내 특강 신청 (휴대폰은 위아래 같은 순서) */}
-      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-      <div className="space-y-6">
-      {guestView ? (
-        <>
-          {allUpcoming.length === 0 ? <p className="card text-center text-slate-500">지금 신청할 수 있는 특강이 없어요.</p>
-            : !guestLoggedIn ? (
-              <div className="card space-y-3 text-center">
-                <p className="font-jua text-xl text-sky-ink">카카오·구글로 로그인하고 신청해요</p>
-                <p className="text-sm text-slate-600">로그인하면 신청 내용과, 특강에서 본 모의고사 성적을 여기서 확인할 수 있어요.</p>
-                {/* 이름+비밀번호로 로그인한 예전 수강생이면 지금 신청에 그 계정을 연결해요(개인번호가 이어져요) */}
-                {guestProviders.length > 0 ? <SocialButtons providers={guestProviders} next="/special?guest=1" link={myApps.length > 0} /> : <p className="text-sm text-slate-500">로그인을 준비 중이에요. 잠시 후 다시 들어와 주세요.</p>}
-              </div>
-            )
-            : <GuestForm events={guestEvents} name={guestName} phone={prospect?.phone ?? ""} optIn={prospect?.news_opt_in ?? false} />}
-          {pendingNew && (
-            <p className="text-center text-sm text-slate-500">전에 벨라토익 교재 신청을 한 적이 있나요? <Link href="/login?next=/special" className="font-bold text-sky-deep underline">내 신청과 연결하기</Link></p>
-          )}
-          <p className="text-center text-sm text-slate-500">벨라토익 수강생이에요 → <Link href="/special?student=1" className="font-bold text-sky-deep underline">수강생 특강 신청</Link></p>
-        </>
-      ) : upcoming.length === 0
-        ? <p className="card text-center text-slate-500">{loggedIn ? `${[...myMonths].sort().map((m) => `${Number(m.slice(5, 7))}월`).join("·")} 특강이 열리면 여기에 보여요.` : "로그인 후 이용해 주세요. 로그인하면 내 수업 달의 특강이 보여요."}</p>
-        : socialOnly && !loggedIn
-          ? (
-            <div className="card space-y-3 text-center">
-              <p className="font-jua text-xl text-sky-ink">로그인하고 특강을 신청해요</p>
-              <p className="text-sm text-slate-600">강의실과 같은 구글·카카오 계정으로 로그인해 주세요.</p>
-              <SocialButtons providers={login.providers} next="/special" />
-            </div>
-          )
-          : <SpecialForm needPin={!socialOnly} events={upcoming.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
-      {!guestView && allUpcoming.length > 0 && (
-        <Link href="/special?guest=1" className="card flex items-center justify-between gap-3 !py-4">
-          <span>
-            <b className="block font-jua text-lg text-sky-ink">벨라토익 수강생이 아니에요</b>
-            <span className="text-sm text-slate-600">학원 문자를 받고 오셨나요? 현장 특강은 누구나 신청할 수 있어요.</span>
-          </span>
-          <span className="shrink-0 font-bold text-sky-deep">신청하기 →</span>
-        </Link>
-      )}
-
-      </div>
-      <div className="space-y-6">
-      {prospect?.student_no && (
-        <div className="card space-y-2 text-center">
-          <p className="text-sm text-slate-600">{prospect.name} · 내 개인번호</p>
-          <p className="font-jua text-4xl tracking-[0.2em] text-sky-ink">{prospect.student_no}</p>
-          <p className="text-sm text-slate-600">모의고사 답안지 <b>&apos;수험번호&apos;</b> 칸에 적어 주세요.</p>
-          <Link href="/class/scores" className="btn-ghost inline-flex !py-2 text-sm"><Icon name="chart" size={20} className="mr-1" />내 모의고사 성적 보기</Link>
-        </div>
-      )}
-      {myRows.length > 0 ? (
+      <div className="mx-auto max-w-2xl space-y-4">
+      {myRows.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-jua text-2xl text-sky-ink">내 특강 신청</h2>
           {myRows.map(({ registration, event, materials, canSee, w, started, past }) => (
-            <div key={registration.id} className="card space-y-3">
-              {!past && (() => {
-                // 다가오는 특강: 신청 상태를 카드 맨 위에 크게
-                const banner = registration.deposit === "cancelled"
-                  ? { tone: "bg-slate-200 text-slate-600", icon: "", title: "신청이 취소됐어요", sub: "" }
-                  : specialConfirmed(registration, event.event_date)
-                    ? { tone: "bg-emerald-500 text-white", icon: "check", title: "신청 확정", sub: registration.mode === "online" ? "특강 날 해당 페이지로 입장해요." : `${registration.deposit === "paid" ? "보증금 확인 완료 · " : ""}${specialWhen(event)} · ${CLASSROOM}` }
-                    : { tone: "bg-amber-300 text-amber-900", icon: "hourglass", title: "아직 확정 전 · 보증금 입금이 필요해요", sub: "" };
-                return (
-                  <div className={`-mx-1 rounded-2xl px-4 py-3 text-center ${banner.tone}`}>
-                    <p className="flex items-center justify-center gap-2 font-jua text-2xl">{banner.icon && <Icon name={banner.icon} size={28} />}{banner.title}</p>
-                    {banner.sub && <p className="mt-0.5 text-sm opacity-90">{banner.sub}</p>}
-                  </div>
-                );
-              })()}
-              <div>
-                <p className="text-sm text-sky-deep">{specialWhen(event)}</p>
-                <p className="font-jua text-xl text-sky-ink"><IconText text={event.title} /> · {registration.mode === "onsite" ? "현장" : "불라방"}</p>
-                <p className="text-sm text-slate-500">{registration.name}</p>
-              </div>
+            // 신청한 특강: 한 줄('신청 확인')로 접어 두고, 누르면 강의실·자료·링크 안내가 펼쳐져요. 입금이 필요한 신청은 펼친 채로.
+            <details key={registration.id} className="card group !p-0" open={registration.deposit !== "cancelled" && !specialConfirmed(registration, event.event_date) && !past}>
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm text-sky-deep">{specialWhen(event)}</span>
+                  <b className="block font-jua text-lg text-sky-ink"><IconText text={event.title} /> · {registration.mode === "onsite" ? "현장" : "불라방"}</b>
+                </span>
+                {(() => {
+                  const st = past ? { tone: "bg-slate-100 text-slate-600", text: "지난 특강" }
+                    : registration.deposit === "cancelled" ? { tone: "bg-slate-200 text-slate-600", text: "취소됨" }
+                    : specialConfirmed(registration, event.event_date) ? { tone: "bg-emerald-100 text-emerald-700", text: "신청 확정" }
+                    : { tone: "bg-amber-200 text-amber-900", text: "입금 필요" };
+                  return <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${st.tone}`}>{st.text}</span>;
+                })()}
+                <span className="shrink-0 text-sm font-bold text-sky-deep"><span className="group-open:hidden">신청 확인</span><span className="hidden group-open:inline">접기</span></span>
+              </summary>
+              <div className="space-y-3 border-t border-sky-soft p-4">
+              <p className="text-sm text-slate-500">{registration.name}{registration.mode === "onsite" && !past ? ` · ${CLASSROOM}` : ""}</p>
               {registration.mode === "onsite" && !started ? (
                 <div className="space-y-3">
                   {!needsDeposit(event) ? null : registration.deposit === "paid" ? (
@@ -238,16 +186,63 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   )}
                 </div>
               )}
-            </div>
+              </div>
+            </details>
           ))}
-          <form action={specialLogout} className="text-center">
-            <button className="text-sm text-slate-500 underline">로그아웃 (다른 이름으로 확인하기)</button>
-          </form>
         </section>
-      ) : guestView || (login.mode !== "pin" && loggedIn) ? null : (
-        <SpecialLogin providers={login.providers} pin={login.pin} />
       )}
-      </div>
+      {guestView ? (
+        <>
+          {allUpcoming.length === 0 ? <p className="card text-center text-slate-500">지금 신청할 수 있는 특강이 없어요.</p>
+            : !guestLoggedIn ? (
+              <div className="card space-y-3 text-center">
+                <p className="font-jua text-xl text-sky-ink">카카오·구글로 로그인하고 신청해요</p>
+                <p className="text-sm text-slate-600">로그인하면 신청 내용과, 특강에서 본 모의고사 성적을 여기서 확인할 수 있어요.</p>
+                {/* 이름+비밀번호로 로그인한 예전 수강생이면 지금 신청에 그 계정을 연결해요(개인번호가 이어져요) */}
+                {guestProviders.length > 0 ? <SocialButtons providers={guestProviders} next="/special?guest=1" link={myApps.length > 0} /> : <p className="text-sm text-slate-500">로그인을 준비 중이에요. 잠시 후 다시 들어와 주세요.</p>}
+              </div>
+            )
+            : <GuestForm events={guestEvents} name={guestName} phone={prospect?.phone ?? ""} optIn={prospect?.news_opt_in ?? false} />}
+          {pendingNew && (
+            <p className="text-center text-sm text-slate-500">전에 벨라토익 교재 신청을 한 적이 있나요? <Link href="/login?next=/special" className="font-bold text-sky-deep underline">내 신청과 연결하기</Link></p>
+          )}
+          <p className="text-center text-sm text-slate-500">벨라토익 수강생이에요 → <Link href="/special?student=1" className="font-bold text-sky-deep underline">수강생 특강 신청</Link></p>
+        </>
+      ) : upcoming.length === 0
+        ? <p className="card text-center text-slate-500">{loggedIn ? `${[...myMonths].sort().map((m) => `${Number(m.slice(5, 7))}월`).join("·")} 특강이 열리면 여기에 보여요.` : "로그인 후 이용해 주세요. 로그인하면 내 수업 달의 특강이 보여요."}</p>
+        : socialOnly && !loggedIn
+          ? (
+            <div className="card space-y-3 text-center">
+              <p className="font-jua text-xl text-sky-ink">로그인하고 특강을 신청해요</p>
+              <p className="text-sm text-slate-600">강의실과 같은 구글·카카오 계정으로 로그인해 주세요.</p>
+              <SocialButtons providers={login.providers} next="/special" />
+            </div>
+          )
+          : toApply.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={toApply.map((event) => ({ id: event.id, title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+      {!guestView && !loggedIn && allUpcoming.length > 0 && (
+        <Link href="/special?guest=1" className="card flex items-center justify-between gap-3 !py-4">
+          <span>
+            <b className="block font-jua text-lg text-sky-ink">벨라토익 수강생이 아니에요</b>
+            <span className="text-sm text-slate-600">학원 문자를 받고 오셨나요? 현장 특강은 누구나 신청할 수 있어요.</span>
+          </span>
+          <span className="shrink-0 font-bold text-sky-deep">신청하기 →</span>
+        </Link>
+      )}
+
+      {prospect?.student_no && (
+        <div className="card space-y-2 text-center">
+          <p className="text-sm text-slate-600">{prospect.name} · 내 개인번호</p>
+          <p className="font-jua text-4xl tracking-[0.2em] text-sky-ink">{prospect.student_no}</p>
+          <p className="text-sm text-slate-600">모의고사 답안지 <b>&apos;수험번호&apos;</b> 칸에 적어 주세요.</p>
+          <Link href="/class/scores" className="btn-ghost inline-flex !py-2 text-sm"><Icon name="chart" size={20} className="mr-1" />내 모의고사 성적 보기</Link>
+        </div>
+      )}
+      {myRows.length === 0 && !(guestView || (login.mode !== "pin" && loggedIn)) && <SpecialLogin providers={login.providers} pin={login.pin} />}
+      {myRows.length > 0 && (
+        <form action={specialLogout} className="text-center">
+          <button className="text-sm text-slate-500 underline">로그아웃 (다른 이름으로 확인하기)</button>
+        </form>
+      )}
       </div>
     </div>
   );

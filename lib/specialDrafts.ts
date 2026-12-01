@@ -1,4 +1,5 @@
 import "server-only";
+import { scheduleDays } from "./classCalendar";
 import { createSpecialLecture, getSetting, listSpecialLectures, updateSpecialLecture } from "./db";
 import { holidaysOf } from "./classCalendar";
 import { scheduleKey, schoolDaysFor } from "./schedule";
@@ -46,7 +47,7 @@ export async function syncSpecialDrafts(cohort: string) {
       await updateSpecialLecture(draft.id, { event_date: date });
       moved++;
     } else {
-      await createSpecialLecture({ event_date: date, title: slot.title, starts_at: slot.starts_at, ends_at: slot.ends_at, registration_deadline: null, published: false, ...draftRules(slot.round, date) });
+      await createSpecialLecture({ event_date: date, title: slot.title, starts_at: slot.starts_at, ends_at: slot.ends_at, registration_deadline: null, published: false, ...draftRules(slot.round, date, (await scheduleDays(cohort, "start-all").catch(() => []))[1]) });
       created++;
     }
   }
