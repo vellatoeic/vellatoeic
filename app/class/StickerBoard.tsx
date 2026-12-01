@@ -1,6 +1,7 @@
 "use client";
 
 import HomeworkUpload from "./HomeworkUpload";
+import { homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +32,7 @@ export default function StickerBoard({
   dayNos = {},
   posts = {},
   photos = {},
+  track = "all",
 }: {
   appId: string;
   name: string;
@@ -42,8 +44,9 @@ export default function StickerBoard({
   attendance: StampAttendance[];
   homework: { day: string; created_at: string }[];
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
-  posts?: Record<string, { label: string; body: string }[]>; // 날짜 → 쌤이 올린 숙제 글
-  photos?: Record<string, string[]>; // 날짜 → 내가 낸 숙제 사진 주소
+  posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
+  photos?: Record<string, string[]>;
+  track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
   welcome: boolean;
   readOnly?: boolean; // 관리자 화면: 학생 스티커판을 보기만 해요 (숙제 버튼 없음)
@@ -78,7 +81,7 @@ export default function StickerBoard({
   // 숙제는 따로 칸을 두지 않고 '그날 칸'(DAY n) 안에서 강의 아래에 보여요 (2026-11-30 Vella). 마지막 수업일은 숙제 없음.
   const homeworkTargetDay = homeworkAssignments.includes(panelDay) ? panelDay : "";
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
-  const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => x.body.trim());
+  const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => sectionsForTrack(homeworkSections(x.body), track).length > 0 || x.images?.length);
   const dayPhotos = photos[homeworkTargetDay] ?? [];
   // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
   const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
@@ -372,7 +375,28 @@ export default function StickerBoard({
                   : dayPosts.map((post) => (
                     <div key={post.label} className="mb-2 rounded-[14px] bg-[#fffbe6] px-3 py-2.5 text-sm leading-relaxed text-[#5a4a16]">
                       {dayPosts.length > 1 && <b className="mb-0.5 block font-jua text-xs text-[#a7741a]">{post.label}</b>}
-                      <p className="whitespace-pre-line break-words"><IconText text={post.body} /></p>
+                      {/* 'RC'/'LC' 줄 = 과목 제목, '1. …' = 항목, 그 아래 줄 = 설명 (lib/homeworkFormat.ts). 단과는 자기 과목만 */}
+                      {sectionsForTrack(homeworkSections(post.body), track).map((sec, si) => (
+                        <div key={si} className={si > 0 ? "mt-3 border-t border-dashed border-[#f0dc8a] pt-3" : ""}>
+                          {sec.subject && <span className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 font-jua text-xs ${sec.subject === "RC" ? "bg-[#2b8fc7] text-white" : "bg-[#ffd23f] text-[#5a3b00]"}`}>{sec.subject}</span>}
+                          <ul className="space-y-2">
+                            {sec.items.map((it, ii) => (
+                              <li key={ii} className="flex gap-2">
+                                {it.no && <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full font-jua text-[11px] ${sec.subject === "LC" ? "bg-[#fff0b8] text-[#8a6a00]" : "bg-[#dff1fb] text-[#1f5a80]"}`}>{it.no}</span>}
+                                <span className="min-w-0 break-words">
+                                  <b className="text-[#1f3d52]"><IconText text={it.title} /></b>
+                                  {it.notes.map((n, ni) => <span key={ni} className="block text-[13px] text-[#6b6f76]"><IconText text={n} /></span>)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      {(post.images?.length ?? 0) > 0 && (
+                        <div className="mt-2 grid grid-cols-2 gap-1.5">
+                          {post.images!.map((url, n) => <a key={url} href={url} target="_blank" rel="noreferrer" className={post.images!.length === 1 ? "col-span-2" : ""}><img src={url} alt={`숙제 안내 사진 ${n + 1}`} className="w-full rounded-xl ring-1 ring-[#ffe58a]" /></a>)}
+                        </div>
+                      )}
                     </div>
                   ))}
                 {selectedHomework ? (

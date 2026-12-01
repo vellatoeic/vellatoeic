@@ -93,14 +93,14 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id)), { attendance: [], homework: [] });
   // 숙제 (SQL 55): 쌤이 올린 반별 숙제 글 + 내가 낸 사진 주소. 실패해도 강의실은 열려요.
   const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
-  const hwUrls = await safe("homeworkPhotos", () => photoUrls(stamps.homework.flatMap((h) => h.photos ?? [])), new Map<string, string>());
+  const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => h.photos ?? []), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
   const HW_LABEL = { start: "시작반 숙제", solve: "문풀반 숙제" } as const;
   // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두
   const postsFor = (a: (typeof paid)[number]) => {
-    const out: Record<string, { label: string; body: string }[]> = {};
+    const out: Record<string, { label: string; body: string; images: string[] }[]> = {};
     for (const post of hwPosts.get(a.cohort) ?? []) {
       if (a.course !== "intensive" && post.course !== a.course) continue;
-      (out[post.day] ??= []).push({ label: HW_LABEL[post.course], body: post.body });
+      (out[post.day] ??= []).push({ label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []) });
     }
     return out;
   };
@@ -478,6 +478,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
                 dayNos={dayNoByApp.get(a.id) ?? {}}
                 posts={postsFor(a)}
+                track={a.track}
                 photos={photosFor(a.id)}
                 lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "") || l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
               />;

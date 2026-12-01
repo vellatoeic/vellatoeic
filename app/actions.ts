@@ -7,7 +7,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1474,6 +1474,35 @@ export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: stri
     return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
   }
   await saveHomeworkPhotos(app.id, app.cohort, day, images, homeworkStampTime(day, savedDays) ?? undefined);
+  revalidatePath("/class");
+}
+
+// 관리자: 숙제 글에 사진 붙이기·빼기 (SQL 56, 숙제마다 4장까지)
+export async function addHomeworkPostPhotos(fd: FormData): Promise<{ error?: string } | void> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  const cohort = clean(fd.get("cohort"));
+  const course = clean(fd.get("course"));
+  const day = clean(fd.get("day"));
+  if (!/^\d{4}-\d{2}$/.test(cohort) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || (course !== "start" && course !== "solve")) return { error: "다시 시도해 주세요." };
+  const files = fd.getAll("photo").filter((x): x is File => x instanceof File && x.size > 0);
+  const have = (await listHomeworkPosts(cohort)).find((x) => x.course === course && x.day === day)?.photos?.length ?? 0;
+  if (files.length < 1 || have + files.length > 4) return { error: "사진은 숙제마다 4장까지예요." };
+  const sharp = (await import("sharp")).default;
+  let images: Buffer[];
+  try {
+    images = await Promise.all(files.map(async (f) => sharp(Buffer.from(await f.arrayBuffer())).rotate().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()));
+  } catch {
+    return { error: "사진 파일이 아니에요." };
+  }
+  await savePostPhotos(cohort, course, day, images);
+  revalidatePath("/admin/stamps");
+  revalidatePath("/class");
+}
+export async function removeHomeworkPostPhoto(cohort: string, course: "start" | "solve", day: string, path: string) {
+  if (!(await isAdmin())) return;
+  if (!path.startsWith(`${cohort}/_posts/${course}-${day}-`)) return;
+  await dropPostPhoto(cohort, course, day, path);
+  revalidatePath("/admin/stamps");
   revalidatePath("/class");
 }
 

@@ -28,6 +28,7 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
   const [reading, setReading] = useState(false);
   const [slow, setSlow] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [warning, setWarning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   // 수강증을 읽으면 이름·수강반·수강 시간이 맞는지 한 번 더 확인하는 창 (잘못 등록하면 수강에 차질이 생겨요)
   const [confirming, setConfirming] = useState(false);
@@ -47,6 +48,7 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
       const r = await readReceiptAction(fd);
       onResult(r);
       if (r.status === "match" && !(r.kind === "online" && kind === "onsite")) setConfirming(true);
+      if (r.notReceipt || r.status === "reject") setWarning(true); // 다른 화면을 올렸어요 → 경고 창
     } catch {
       onResult({ status: "error", message: "수강증을 보내지 못했어요. 잠시 뒤 다시 올려 주세요.", classes: [], kind: null });
     } finally {
@@ -105,6 +107,28 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
           ) : (
             <p className={`text-sm font-bold ${result.status === "reject" || result.status === "error" ? "text-red-700" : "text-amber-800"}`}>{result.message}</p>
           )}
+        </div>
+      )}
+
+      {/* 수강증이 아닌 화면을 올렸을 때 (2026-12-01 Vella: 엉뚱한 화면으로 인증하는 학생이 있어요) */}
+      {warning && result && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="alertdialog" aria-modal="true" aria-label="수강증 화면 확인">
+          <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+            <p className="font-jua text-center text-2xl text-red-600">수강증을 찾지 못했어요</p>
+            <p className="text-center text-sm text-slate-600">올린 사진에서 수강증 카드(수강생 · 강사 · 수강시간)가 보이지 않아요.</p>
+            <p className="rounded-2xl bg-red-50 p-3 text-center text-sm font-bold leading-relaxed text-red-600">
+              다른 화면으로 신청하면 반 확인이 늦어져<br />수업·교재 준비에 차질이 생길 수 있어요.
+            </p>
+            <div className="space-y-1.5 rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">
+              <p className="font-bold text-sky-ink">이렇게 다시 올려 주세요</p>
+              <p>1. YBM어학원 앱·홈페이지 → {menu || "내 수강 정보"}</p>
+              <p>2. <b>벨라토익 수강증(파란 카드)</b>을 눌러요</p>
+              <p>3. <b>수강생 · 강사 · 수강시간</b>이 한 화면에 보이게 캡처해요</p>
+            </div>
+            {result.status !== "reject" && <p className="text-center text-xs text-slate-500">마이페이지 · 결제 내역 · 수강 신청 화면은 수강증이 아니에요.</p>}
+            <button type="button" onClick={() => { setWarning(false); onResult(null); setPreview(null); }} className="btn w-full">수강증 다시 올릴게요</button>
+            <button type="button" onClick={() => setWarning(false)} className="block w-full text-center text-xs text-slate-400 underline underline-offset-2">그래도 이 사진으로 계속할게요 (선생님이 직접 확인해요)</button>
+          </div>
         </div>
       )}
 

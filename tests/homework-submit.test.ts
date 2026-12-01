@@ -43,3 +43,37 @@ test("숙제 글: 기수·반·날짜마다 하나, 다시 저장하면 바뀜",
   assert.equal(posts.find((p) => p.course === "solve")?.body, "RC p.16~20");
   assert.equal((await listHomeworkPosts("2026-11")).length, 0);
 });
+
+import { homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
+
+test("숙제 글 모양: RC/LC 줄 = 과목, 번호 줄 = 항목, 아래 줄 = 설명 · 단과는 자기 과목만", () => {
+  const body = "RC\n\n1. 개념집 진도 복습\n별표 위주 필기는 반드시 암기!\n\n2. 문제집 5p 풀기\n\n4. 단어일기 DAY 1\n(RC 본 교재 뒷편에 있습니다-!)\n모두 암기해오기\n\n■ LC\n1) 영어발음 뽀개기\n필기 위주 복습";
+  const sec = homeworkSections(body);
+  assert.deepEqual(sec.map((x) => x.subject), ["RC", "LC"]);
+  assert.deepEqual(sec[0].items.map((x) => x.no), ["1", "2", "4"]);
+  assert.deepEqual(sec[0].items[2], { no: "4", title: "단어일기 DAY 1", notes: ["(RC 본 교재 뒷편에 있습니다-!)", "모두 암기해오기"] });
+  assert.equal(sec[1].items[0].title, "영어발음 뽀개기");
+  assert.deepEqual(sectionsForTrack(sec, "rc").map((x) => x.subject), ["RC"]);
+  assert.deepEqual(sectionsForTrack(sec, "lc").map((x) => x.subject), ["LC"]);
+  assert.equal(sectionsForTrack(sec, "alt_mw").length, 2);
+  // 제목 없이 쓴 글은 그대로 한 묶음, 누구에게나
+  const plain = homeworkSections("교재 p.12~15 풀기\n채점한 사진 올리기");
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].subject, null);
+  assert.equal(sectionsForTrack(plain, "lc").length, 1);
+  assert.equal(homeworkSections("  \n").length, 0);
+});
+
+test("숙제 글 사진: 붙이기 · 글 저장해도 사진 유지 · 빼기", async () => {
+  const { addHomeworkPostPhotos, removeHomeworkPostPhoto } = await import("@/lib/db");
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  await addHomeworkPostPhotos("2027-01", "start", "2027-01-05", [jpg]);
+  await saveHomeworkPost("2027-01", "start", "2027-01-05", "RC\n1. 복습");
+  let post = (await listHomeworkPosts("2027-01"))[0];
+  assert.equal(post.body, "RC\n1. 복습");
+  assert.equal(post.photos?.length, 1);
+  assert.equal((await photoUrls(post.photos!)).size, 1);
+  await removeHomeworkPostPhoto("2027-01", "start", "2027-01-05", post.photos![0]);
+  post = (await listHomeworkPosts("2027-01"))[0];
+  assert.equal(post.photos?.length, 0);
+});

@@ -9,8 +9,9 @@ import { specialDay } from "@/lib/special";
 import { isHomeworkStickerEligible } from "@/lib/schedule";
 import { watchSummary, WATCH_CATEGORIES, WATCH_RULES, isWatchCategory, type WatchCategory, type WatchSummary } from "@/lib/watchlist";
 import CopyText from "../CopyText";
-import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework, saveHomeworkPosts } from "@/app/actions";
+import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework, removeHomeworkPostPhoto, saveHomeworkPosts } from "@/app/actions";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
+import PostPhotoUpload from "./PostPhotoUpload";
 import SelectAll from "../SelectAll";
 import GiftAdmin from "./GiftAdmin";
 import LoginForm from "../LoginForm";
@@ -142,20 +143,29 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
         {/* 그날 숙제 글 (반별): 학생 스티커판에서 이 날짜를 누르면 보여요. 속성반은 두 글 모두 봐요. */}
-        <details className="rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && x.body).length === 0 && d <= today}>
-          <summary className="cursor-pointer font-jua text-lg text-sky-ink">{specialDay(d)} 숙제 올리기 <span className="font-body text-sm font-normal text-slate-500">· {(["start", "solve"] as const).map((c) => `${COURSES[c].label} ${hwPosts.some((x) => x.day === d && x.course === c && x.body) ? "올림" : "아직"}`).join(" · ")}</span></summary>
+        <details className="rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && (x.body || x.photos?.length)).length === 0 && d <= today}>
+          <summary className="cursor-pointer font-jua text-lg text-sky-ink">{specialDay(d)} 숙제 올리기 <span className="font-body text-sm font-normal text-slate-500">· {(["start", "solve"] as const).map((c) => `${COURSES[c].label} ${hwPosts.some((x) => x.day === d && x.course === c && (x.body || x.photos?.length)) ? "올림" : "아직"}`).join(" · ")}</span></summary>
           <CloseOnSubmitForm action={saveHomeworkPosts} className="mt-3 grid gap-3 lg:grid-cols-2">
             <input type="hidden" name="cohort" value={cohort} />
             <input type="hidden" name="day" value={d} />
             {(["start", "solve"] as const).map((c) => (
               <label key={c} className="block">
                 <span className="label">{COURSES[c].label} 숙제</span>
-                <textarea name={`body_${c}`} rows={4} defaultValue={hwPosts.find((x) => x.day === d && x.course === c)?.body ?? ""} placeholder="예) RC 교재 p.12~15 풀고 채점한 사진 올리기" className="input" />
+                <textarea name={`body_${c}`} rows={9} defaultValue={hwPosts.find((x) => x.day === d && x.course === c)?.body ?? ""} placeholder={"RC\n1. 개념집 진도 복습\n별표 위주 필기는 반드시 암기!\n2. 문제집 5p 풀기\n\nLC\n1. 영어발음 뽀개기\n필기 위주 복습"} className="input font-body" />
+                <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <PostPhotoUpload cohort={cohort} course={c} day={d} count={hwPosts.find((x) => x.day === d && x.course === c)?.photos?.length ?? 0} />
+                  {(hwPosts.find((x) => x.day === d && x.course === c)?.photos ?? []).map((path, n) => (
+                    <span key={path} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-xs ring-1 ring-sky-main/50">
+                      <a href={`/admin/photo?p=${encodeURIComponent(path)}`} target="_blank" rel="noreferrer" className="font-bold text-sky-deep underline">사진 {n + 1}</a>
+                      <button formAction={removeHomeworkPostPhoto.bind(null, cohort, c, d, path)} className="text-slate-400 hover:text-red-500" aria-label={`사진 ${n + 1} 빼기`}>빼기</button>
+                    </span>
+                  ))}
+                </span>
               </label>
             ))}
             <div className="lg:col-span-2">
               <button className="btn w-full !py-3">숙제 저장</button>
-              <p className="mt-1.5 text-xs text-slate-500">학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>
+              <p className="mt-1.5 text-xs text-slate-500">카페에 쓰던 글을 그대로 붙여 넣으면 돼요: 'RC' / 'LC'만 쓴 줄은 과목 제목, '1. …'로 시작하는 줄은 숙제 항목, 그 아래 줄은 설명으로 보여요. RC·LC 단과 학생은 자기 과목만 봐요. 사진은 고르면 바로 붙어요(글은 [숙제 저장]). 학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>
             </div>
           </CloseOnSubmitForm>
         </details>

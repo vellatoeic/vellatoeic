@@ -36,6 +36,7 @@ export type ReceiptResult = {
   classes: ReceiptClass[];
   kind: Kind | null;
   receiptName?: string | null; // 수강증 수강생 칸에서 읽은 이름 (올린 본인 확인 창에만 보여줘요)
+  notReceipt?: boolean; // 수강증 카드(수강생·강사·수강시간 칸)가 안 보이는 다른 화면 → 경고 창 (2026-12-01)
   schedules?: string[]; // classes와 같은 순서: [일정표] 기준 그 반 수업 기간 (예: 수업 12/1(화) ~ 12/24(목) · 16회)
 };
 
@@ -83,6 +84,8 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
       outcome = analysis.status;
       message = analysis.message;
       reasons = analysis.reasons;
+      // 수강증 카드가 아닌 화면(마이페이지·결제 내역 등)을 올린 경우: 학생에게 경고 창, 선생님 확인 까닭에도 적어요
+      if (analysis.status !== "match" && !analysis.reading.card) reasons = ["수강증 카드가 아닌 다른 화면으로 보여요", ...reasons];
     }
   }
 
@@ -104,5 +107,6 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
   }, image);
 
   const classes = analysis?.classes ?? [];
-  return { id, status: outcome, message, classes, kind: analysis?.kind ?? null, receiptName: analysis?.receiptName ?? null, schedules: table ? classes.map(table.line) : [] };
+  const notReceipt = !!analysis && analysis.status !== "match" && !analysis.reading.card;
+  return { id, status: outcome, message, classes, notReceipt, kind: analysis?.kind ?? null, receiptName: analysis?.receiptName ?? null, schedules: table ? classes.map(table.line) : [] };
 }
