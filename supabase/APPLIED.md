@@ -60,6 +60,7 @@
 | `54_notice_after_week1.sql` | 완료 · 2026-11-30 · npm run sql | 매달 반복 공지를 '개강 1주차 수업이 끝난 뒤'부터 띄우는 칸 추가(site_notices.repeat_after_week1) + 스터디 안내 공지 2개에 적용 |
 | `55_homework_site_submit.sql` | 완료 · 2026-12-01 · npm run sql | 숙제 사이트 제출: 반별 숙제 글(homework_posts) + 숙제 사진 여러 장(homework.photos) + 비공개 보관함 homework |
 | `56_homework_post_photos.sql` | 완료 · 2026-12-01 · npm run sql | 숙제 글에 사진 붙이기: homework_posts.photos (보관함 homework 안 '기수/_posts/…jpg' 경로 목록) |
+| `57_day1_homework_and_receipt_retry.sql` | 완료 · 2026-12-01 · npm run sql | 12/1(DAY 1) 숙제 글 2개 올리기(시작반·문풀반, 이미 있으면 그대로 둠) + 수강증 카드가 아닌 화면을 올린 신청 1건에 '수강증 다시 올려 주세요' 표시 |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.
