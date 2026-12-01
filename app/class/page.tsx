@@ -339,15 +339,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </>
       )}
 
-      {mySpecials.map(({ r, e }) => {
-        const ok = specialConfirmed(r, e.event_date);
-        return (
-          <Link key={r.id} href="/special" className={`flex items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3 text-sm ${ok ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
-            <span className="inline-flex flex-wrap items-center gap-1 font-bold text-slate-700"><Icon name="mic" size={20} />{specialDay(e.event_date)} 특강 · <span className={`inline-flex items-center gap-1 ${ok ? "text-emerald-700" : "text-amber-700"}`}><Icon name={ok ? "check" : "hourglass"} size={18} />{ok ? "신청 확정" : "보증금 입금 대기"}</span></span>
-            <span className="shrink-0 text-sky-deep">특강 페이지로 →</span>
-          </Link>
-        );
-      })}
+      {/* 특강 신청 카드는 뺐어요 (2026-12-01 Vella): 신청·확인은 특강 화면(/special)에서만 */}
 
       {testApp && myTests && (myTests.today.length > 0 || myTests.missed.length > 0 || myTests.next.length > 0) && (
         <section className="space-y-2 rounded-3xl border-2 border-[#ffd23f] bg-[#fffbea] p-4">

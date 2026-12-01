@@ -21,7 +21,7 @@ export default function AudioBanner({ cohort, ids, end, left, today }: { cohort:
   }, [cohort, ids, today]);
   if (got === null || ids.length === 0) return null;
   const all = got >= ids.length;
-  if (all && doneDay && doneDay < today) return null; // 다 받은 다음 날부터 숨김
+  if (all) return null; // 다 받으면 바로 숨겨요 (2026-12-01 Vella: 끝낸 일은 안 보이게)
   const [, m, d] = end.split("-").map(Number);
   const tone = all ? "border-emerald-300 bg-emerald-50 text-emerald-700" : left <= 3 ? "border-red-300 bg-red-50 text-red-600" : "border-amber-300 bg-amber-50 text-amber-800";
   return (

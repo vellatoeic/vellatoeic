@@ -3,21 +3,13 @@
 import Icon from "@/components/Icon";
 import { dayLabelKo } from "@/lib/viewWindow";
 import type { ChatRoom } from "@/lib/preCourse";
+import ChatRoomOpen from "./ChatRoomOpen";
 
 export default function ChatRoomCard({ chat }: { chat: ChatRoom }) {
   if (!chat) return null;
   const month = Number(chat.cohort.slice(5, 7));
-  if (chat.state === "open") {
-    return (
-      <a href={chat.url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#ffe58a] bg-[#fff9e0] px-4 py-3">
-        <span>
-          <span className="flex items-center gap-1.5 font-jua text-lg text-[#7d6728]"><Icon name="chat" size={24} />{month}월 벨라토익 단톡방</span>
-          {chat.code && <span className="text-sm text-[#a7741a]">참여코드 <b className="font-jua text-lg tracking-widest">{chat.code}</b></span>}
-        </span>
-        <span className="shrink-0 text-sm font-bold text-[#a7741a]">들어가기 ↗</span>
-      </a>
-    );
-  }
+  // 들어갈 수 있는 상태: 한 번 들어가면 카드가 사라져요 (components/ChatRoomOpen.tsx)
+  if (chat.state === "open") return <ChatRoomOpen cohort={chat.cohort} month={month} url={chat.url} code={chat.code} />;
   return (
     <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-slate-500">
       <Icon name="chat" size={24} />
