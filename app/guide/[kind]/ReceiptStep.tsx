@@ -77,7 +77,7 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
         <div className="flex-1">
           {reading ? (
             <p className="text-sm font-bold text-sky-ink" aria-live="polite">
-              수강증을 읽고 있어요… 보통 5초쯤 걸려요.
+              수강증을 읽고 있어요… 보통 10초 안에 끝나요. 화면을 닫지 말고 기다려 주세요.
               {slow && <span className="mt-1 block font-normal text-slate-500">여러 명이 한꺼번에 올리면 차례대로 읽어요. 길어도 1분 안에 끝나요.</span>}
             </p>
           ) : (

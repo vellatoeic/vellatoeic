@@ -56,6 +56,14 @@ const nextMonthOf = (today: string) => shiftMonth(today.slice(0, 7), 1);
 export const dynamic = "force-dynamic";
 export const metadata = { title: "강의실 · vella_toeic", robots: { index: false } };
 
+// 학생에게 보이는 강의 이름: 회차·날짜·시간대는 칸 제목과 탭에 이미 있으니 과목만 ('시작반 RC' → 'RC 강의', 'LC 공통' → 'LC 강의'). 직접 쓴 제목은 그대로.
+function studentLectureTitle(title: string) {
+  const t = title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "").trim();
+  if (/^(시작반|문풀반|속성반)\s*RC$/.test(t)) return "RC 강의";
+  if (/^LC(\s*공통)?$/.test(t)) return "LC 강의";
+  return t || title;
+}
+
 export default async function ClassRoom({ searchParams }: { searchParams: Promise<{ t?: string; expired?: string }> }) {
   after(() => safe("expireUnpaid", () => expireUnpaid(), null)); // 30분 지난 입금 대기 자동 취소는 화면을 보낸 뒤에 (1분에 한 번, 실패해도 강의실은 열려요)
   const { loggedIn, apps } = await activeStudentApps();
@@ -501,7 +509,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 track={a.track}
                 answers={answersByApp.get(a.id) ?? []}
                 photos={photosFor(a.id)}
-                lectures={viewable(a) ? lectures.filter((l) => covers(a, l, classDays)).map((l) => ({ id: l.id, day: lectureDay(l), title: l.title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "") || l.title, tag: `${PARTS[l.part]}${l.slot ? ` · ${TIME_SLOTS[l.slot]}` : ""}` })) : []}
+                lectures={viewable(a) ? mine.map((l) => ({ id: l.id, day: lectureDay(l), title: studentLectureTitle(l.title), tag: l.slot ? TIME_SLOTS[l.slot] : PARTS[l.part] })) : []}
               />;
             })()}
             </div>
