@@ -21,7 +21,6 @@ import { activeStudentApps } from "@/lib/student";
 import { canWatch, covers, liveLinkFor, lectureDay } from "@/lib/access";
 import type { TimeSlot } from "@/lib/config";
 import { studentLogout } from "@/app/actions";
-import AudioBanner from "@/components/audio/AudioBanner";
 import AudioBox from "@/components/audio/AudioBox";
 import AudioList from "@/components/audio/AudioList";
 import AudioPopup from "@/components/audio/AudioPopup";
@@ -343,7 +342,6 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
       {audioNow && (
         <>
-          <AudioBanner cohort={audioNow.a.cohort} ids={audioNow.box!.list.map((x) => x.id)} end={audioNow.box!.period!.end} left={dayDiff(today, audioNow.box!.period!.end)} today={today} />
           <AudioPopup cohort={audioNow.a.cohort} end={audioNow.box!.period!.end} />
         </>
       )}
