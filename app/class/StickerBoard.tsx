@@ -249,7 +249,7 @@ export default function StickerBoard({
   };
 
   return (
-    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[36px] border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
+    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[32px] border-[6px] sm:border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
       <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
         <div>
@@ -259,7 +259,7 @@ export default function StickerBoard({
         <span className="rounded-full bg-[#9fd8f5] px-3 py-2 text-[13px] font-bold text-[#1f5a80]">강의실</span>
       </header>
 
-      <main className="relative z-[1] px-[14px] pb-[22px] pt-[18px] lg:px-6 lg:pb-7">
+      <main className="relative z-[1] px-2 pb-[22px] pt-[18px] sm:px-[14px] lg:px-6 lg:pb-7">
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
 
@@ -351,7 +351,7 @@ export default function StickerBoard({
         </div>
 
         {!readOnly && panelDay && (
-          <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
+          <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white px-3 py-4 shadow-[0_2px_0_#d5ecf9] sm:p-4">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
               <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
               <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>

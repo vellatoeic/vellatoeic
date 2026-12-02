@@ -1,8 +1,9 @@
 import Icon from "@/components/Icon";
+import NoteBox from "./NoteBox";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { KINDS, classSlotLabel, cohortLabel } from "@/lib/config";
-import { isPreview, listApplications, listProspects } from "@/lib/db";
+import { isPreview, listApplications, listProspects, getStudentProfiles } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { summariesFor } from "@/lib/studentSummary";
 import { todayKST } from "@/lib/config";
@@ -47,6 +48,7 @@ export default async function StudentSearch({ searchParams }: { searchParams: Pr
   const guests = (await listProspects().catch(() => [])).filter((x) => `${x.name}${x.phone ?? ""}${x.student_no ?? ""}`.replace(/\s/g, "").includes(q) && !found.some((a) => a.student_no && a.student_no === x.student_no));
   if (found.length === 1 && guests.length === 0) redirect(`/admin/students/${found[0].id}`);
   const summary = await summariesFor(found);
+  const notes = new Map((await getStudentProfiles(found.map((a) => a.student_no ?? "").filter(Boolean)).catch(() => [])).map((x) => [x.student_no, x.admin_note ?? null]));
 
   return (
     <div className="space-y-5 pt-8">
@@ -72,7 +74,7 @@ export default async function StudentSearch({ searchParams }: { searchParams: Pr
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-sky-main text-left text-xs text-slate-500">
-                <th className="py-2 pr-3">이름</th><th className="pr-3">기수 · 반 · 시간</th><th className="pr-3">납부</th><th className="pr-3 text-center">출석</th><th className="pr-3 text-center">결석</th><th className="pr-3 text-center">숙제</th><th className="pr-3">연락처</th>
+                <th className="py-2 pr-3">이름</th><th className="pr-3">기수 · 반 · 시간</th><th className="pr-3">납부</th><th className="pr-3 text-center">출석</th><th className="pr-3 text-center">결석</th><th className="pr-3 text-center">숙제</th><th className="pr-3">연락처</th><th className="pr-3">특이사항</th>
               </tr>
             </thead>
             <tbody>
@@ -87,6 +89,7 @@ export default async function StudentSearch({ searchParams }: { searchParams: Pr
                     <td className={`pr-3 text-center ${s && s.absent >= 3 ? "font-bold text-red-500" : "text-slate-500"}`}>{s ? s.absent : "-"}</td>
                     <td className={`pr-3 text-center ${s && s.hwMissing >= 3 ? "font-bold text-amber-600" : "text-slate-500"}`}>{s ? `${s.hwDue - s.hwMissing}/${s.hwDue}` : "-"}</td>
                     <td className="whitespace-nowrap pr-3 text-slate-500">{a.phone ? a.phone.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3") : "-"}</td>
+                    <td className="min-w-[12rem] py-1 pr-3"><NoteBox no={a.student_no ?? null} initial={notes.get(a.student_no ?? "") ?? null} /></td>
                   </tr>
                 );
               })}

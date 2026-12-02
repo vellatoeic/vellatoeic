@@ -50,7 +50,6 @@ import { signupMonths } from "@/lib/signupMonthsServer";
 import { safe } from "@/lib/safe";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
 import { chatRoomFor, preCourseFor, type ChatRoom } from "@/lib/preCourse";
-import ChatRoomCard from "@/components/ChatRoomCard";
 import PreCourseCard from "@/components/PreCourseCard";
 
 const nextMonthOf = (today: string) => shiftMonth(today.slice(0, 7), 1);
@@ -476,8 +475,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
       {showGift && cohort && <GiftDraw initial={myDraw} month={Number(cohort.slice(5, 7))} channelUrl={kakaoChannel} />}
 
-      {/* 그 달 단톡방: 달마다 새 방, 학생 수강 달 방만 · 개강 전날 ~ 열람 마감일 (lib/preCourse.ts) */}
-      <ChatRoomCard chat={chat} />
+      {/* 단톡방 카드는 강의실에서 뺐어요 (2026-12-02 Vella). 학생 첫 화면에는 그대로 있어요 */}
 
       </div>
       </div>
@@ -489,7 +487,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
         return (
-          <section key={a.id} className="card">
+          <section key={a.id} className="card !px-2.5 sm:!px-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-sky-main px-3 py-1 text-sm font-bold text-sky-ink">{cohortLabel(a.cohort)}</span>
               <h2 className="font-jua text-2xl text-sky-ink">

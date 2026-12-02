@@ -1,4 +1,5 @@
 import { DESK, MISSION_TOTAL } from "@/lib/config";
+import NoteBox from "../NoteBox";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -126,7 +127,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               최근 접속 <b className="text-sky-ink">{seenLabel(profile?.last_seen_at, today)}</b>
               {profile?.last_login_at && <> · 마지막 로그인 {VIA[profile.last_login_via ?? ""] ?? ""} {at(profile.last_login_at)}</>}
             </p>
-            {profile?.admin_note && <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-sm text-amber-800 ring-1 ring-amber-200"><b>특이사항</b> {profile.admin_note} <a href="/admin/students" className="ml-1 text-xs text-sky-deep underline">학생 명단에서 고치기</a></p>}
+            <NoteBox no={no} initial={profile?.admin_note ?? null} big />
             {profile && (
               <p className="mt-1 text-sm text-slate-600">
                 {profile.phone && <>휴대폰 <b>{profilePhone(profile.phone)}</b> · </>}

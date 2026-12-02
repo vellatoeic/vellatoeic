@@ -23,5 +23,14 @@ export default function AudioBox({ cohort, ids, children }: { cohort: string; id
       </div>
     );
   }
+  // 기본은 접어 둬요 (2026-12-02 Vella): 한 줄 'LC 음원 n개 · 받으러 가기'를 누르면 펼쳐져요
+  if (!open) {
+    return (
+      <button type="button" id="lc-audio" onClick={() => setOpen(true)} className="mt-4 flex w-full scroll-mt-4 items-center justify-between gap-2 rounded-2xl bg-sky-soft px-4 py-2.5 text-left text-sm">
+        <span className="inline-flex items-center gap-1.5 font-bold text-sky-ink"><Icon name="headphones" size={20} />LC 음원{ids.length > 0 ? ` ${ids.length}개` : ""}</span>
+        <span className="text-xs font-bold text-sky-deep">{ids.length > 0 ? "받으러 가기" : "열어 보기"}</span>
+      </button>
+    );
+  }
   return <div id="lc-audio" className="mt-4 scroll-mt-4 rounded-2xl bg-sky-soft p-4">{children}</div>;
 }
