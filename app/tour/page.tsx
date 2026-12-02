@@ -54,7 +54,9 @@ const PLACES: TourPlace[] = [
   },
 ];
 
-export default function TourPage() {
+// ?v=1 = 비교용: ChatGPT 그림을 넣기 전, 직접 그린 그림 버전
+export default async function TourPage({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
+  const drawn = (await searchParams).v === "1";
   return (
     <div className="tour-wrap">
       <header className="tour tour-head">
@@ -62,7 +64,8 @@ export default function TourPage() {
         <h1>벨라토익 마을 둘러보기</h1>
         <p>궁금한 건물을 눌러 보세요. 수업 방법부터 후기까지 한눈에 볼 수 있어요.</p>
       </header>
-      <TourMap places={PLACES} />
+      {drawn && <p className="tour" style={{ textAlign: "center", fontSize: ".85rem", color: "#4c7189" }}>비교용 화면이에요 · 직접 그린 그림 버전 · <a href="/tour" style={{ textDecoration: "underline", fontWeight: 700 }}>수채 그림 버전 보기</a></p>}
+      <TourMap places={PLACES} drawn={drawn} />
     </div>
   );
 }
