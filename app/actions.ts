@@ -7,7 +7,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, addHomeworkFeedback as saveHomeworkFeedback, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1538,6 +1538,22 @@ export async function removeHomeworkPostPhoto(cohort: string, course: "start" | 
   if (!path.startsWith(`${cohort}/_posts/${course}-${day}-`)) return;
   await dropPostPhoto(cohort, course, day, path);
   revalidatePath("/admin/stamps");
+  revalidatePath("/class");
+}
+
+// 관리자: 숙제 사진의 한 지점에 코멘트 남기기·지우기 (SQL 60). x·y = 사진 안 위치(0~1).
+export async function addPhotoComment(appId: string, day: string, path: string, x: number, y: number, body: string): Promise<{ id: string } | { error: string }> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  const text = body.replace(/\r/g, "").trim().slice(0, 300);
+  if (!text) return { error: "코멘트를 써 주세요." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !path.startsWith(`${day.slice(0, 7)}/${appId}/`) || !(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return { error: "다시 시도해 주세요." };
+  const f = await saveHomeworkFeedback({ app_id: appId, day, photo_path: path, x, y, body: text });
+  revalidatePath("/class");
+  return { id: f.id };
+}
+export async function removePhotoComment(id: string) {
+  if (!(await isAdmin())) return;
+  await dropHomeworkFeedback(id);
   revalidatePath("/class");
 }
 

@@ -47,7 +47,7 @@ export default function StickerBoard({
   homework: { day: string; created_at: string }[];
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
   posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
-  photos?: Record<string, string[]>;
+  photos?: Record<string, { url: string; pins: { x: number; y: number; body: string }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
   answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
@@ -73,6 +73,7 @@ export default function StickerBoard({
   // 달력에서 수업 날짜를 누르면 아래 숙제 칸에서 그 날짜를 골라요.
   // 2026-11-29 Vella: 달력에서 날짜를 누르면 그날 강의와 숙제를 바로 아래에서 봐요 (다른 곳으로 스크롤하지 않아요)
   const [selectedDay, setSelectedDay] = useState("");
+  const [openPhoto, setOpenPhoto] = useState<string | null>(null); // 크게 보는 내 숙제 사진 (쌤 코멘트 확인)
   function pickHomeworkDay(day: string) {
     setSelectedDay(day);
     homeworkBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -418,9 +419,15 @@ export default function StickerBoard({
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
                     {dayPhotos.length > 0 && (
                       <div className="mt-2 flex justify-center gap-1.5">
-                        {dayPhotos.map((url, n) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`내가 낸 숙제 사진 ${n + 1}`} className="h-16 w-16 rounded-xl object-cover ring-1 ring-[#ffe58a]" /></a>)}
+                        {dayPhotos.map((ph, n) => (
+                          <button key={ph.url} type="button" onClick={() => setOpenPhoto(ph.url)} className="relative">
+                            <img src={ph.url} alt={`내가 낸 숙제 사진 ${n + 1}`} className="h-16 w-16 rounded-xl object-cover ring-1 ring-[#ffe58a]" />
+                            {ph.pins.length > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 font-jua text-[11px] text-white ring-2 ring-white">{ph.pins.length}</span>}
+                          </button>
+                        ))}
                       </div>
                     )}
+                    {dayPhotos.some((ph) => ph.pins.length > 0) && <p className="mt-1.5 font-jua text-sm text-red-500">쌤 코멘트가 달렸어요 · 사진을 눌러 확인해요</p>}
                     <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
                       {!firstLessonSelected && <HomeworkUpload appId={appId} day={homeworkTargetDay} again />}
                       <form action={cancelMyHomeworkDone}>
@@ -448,6 +455,32 @@ export default function StickerBoard({
 
         <button type="button" onClick={downloadBoard} className="mt-[14px] block w-full rounded-[18px] bg-[#2b8fc7] px-3 py-3.5 font-jua text-lg text-white shadow-[0_4px_0_#1f6f9d]"><Icon name="camera" size={24} className="mr-1.5" />스티커판 이미지로 저장</button>
       </main>
+      {(() => {
+        const ph = openPhoto ? Object.values(photos).flat().find((x) => x.url === openPhoto) : null;
+        if (!ph) return null;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" role="dialog" aria-modal="true" aria-label="내 숙제 사진" onClick={() => setOpenPhoto(null)}>
+            <div className="max-h-[calc(92vh/var(--z,1))] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
+              <div className="relative overflow-hidden rounded-2xl">
+                <img src={ph.url} alt="내가 낸 숙제 사진" className="block w-full" />
+                {ph.pins.map((p, n) => <span key={n} className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-red-500 font-jua text-sm text-white shadow ring-2 ring-white" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>{n + 1}</span>)}
+              </div>
+              {ph.pins.length > 0 && (
+                <ol className="mt-3 space-y-2 px-1">
+                  <li className="font-jua text-base text-[#1f5a80]">쌤 코멘트</li>
+                  {ph.pins.map((p, n) => (
+                    <li key={n} className="flex items-start gap-2 text-[15px] text-slate-700">
+                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-red-500 font-jua text-xs text-white">{n + 1}</span>
+                      <span className="whitespace-pre-line break-words">{p.body}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <button type="button" onClick={() => setOpenPhoto(null)} className="mt-3 block w-full rounded-2xl bg-[#2b8fc7] py-3 font-jua text-lg text-white">닫기</button>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

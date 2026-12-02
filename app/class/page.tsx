@@ -15,7 +15,7 @@ import TestForm from "@/components/tests/TestForm";
 import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
 import { specialConfirmed, specialDay } from "@/lib/special";
-import { listAudios, listHomeworkPosts, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
+import { listAudios, listHomeworkFeedback, listHomeworkPosts, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { activeStudentApps } from "@/lib/student";
@@ -133,7 +133,12 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     }
     return { posts: out, notes };
   };
-  const photosFor = (appId: string) => Object.fromEntries(stamps.homework.filter((h) => h.app_id === appId && h.photos?.length).map((h) => [h.day, (h.photos ?? []).flatMap((k) => hwUrls.get(k) ?? [])]));
+  // 내가 낸 사진 + 쌤이 사진 위에 남긴 코멘트(SQL 60, 자기 사진 것만)
+  const hwFeedback = await safe("homeworkFeedback", () => listHomeworkFeedback(paid.map((a) => a.id)), []);
+  const photosFor = (appId: string) => Object.fromEntries(stamps.homework.filter((h) => h.app_id === appId && h.photos?.length).map((h) => [h.day, (h.photos ?? []).flatMap((k) => {
+    const url = hwUrls.get(k);
+    return url ? [{ url, pins: hwFeedback.filter((f) => f.app_id === appId && f.photo_path === k).map((f) => ({ x: f.x, y: f.y, body: f.body })) }] : [];
+  })]));
   const missions = await safe("listMissions", () => listMissions(apps.map((a) => a.id)), []);
   // 권한 오픈: 기수마다 개강일 오전 9시 (그 전에는 예비수강생 · 강의 목록·라이브 링크·음원이 안 열려요). 계산에 실패하면 막지 않아요.
   const opensAt = new Map(await safe("cohortOpenAt", () => Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await cohortOpenAt(c)] as const)), []));

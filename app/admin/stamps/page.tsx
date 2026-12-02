@@ -154,6 +154,10 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             </div>
           </CloseOnSubmitForm>
         </details>
+        <Link href={`/admin/homework?d=${d}`} className="flex items-center justify-between gap-3 rounded-3xl bg-white px-5 py-4 shadow-sm">
+          <span><b className="block font-jua text-lg text-sky-ink">숙제 사진 검사</b><span className="text-sm text-slate-500">학생이 낸 사진을 한 장씩 넘겨 보고, 사진을 눌러 코멘트를 달아요</span></span>
+          <span className="shrink-0 font-bold text-sky-deep">{homework.filter((h) => h.day === d && (h.photos?.length ?? 0) > 0).length}명 제출 →</span>
+        </Link>
         <p className="text-xs text-slate-500">반마다 숫자만 보여요. [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {classTabs.filter((c) => c.days.includes(d)).flatMap((c) => slotsOf(c.students).map((sl) => {

@@ -1684,6 +1684,40 @@ export async function removeHomeworkPostPhoto(cohort: string, course: "start" | 
   else delete mem.photos[path];
 }
 
+// ── 숙제 사진 코멘트 (SQL 60): 쌤이 사진의 한 지점을 눌러 남기는 피드백. 학생은 자기 사진 것만 봐요 ──
+export type HomeworkFeedback = { id: string; app_id: string; day: string; photo_path: string; x: number; y: number; body: string; created_at: string };
+const memFeedback = (): HomeworkFeedback[] => ((mem as unknown as { hwFeedback?: HomeworkFeedback[] }).hwFeedback ??= []);
+export async function listHomeworkFeedback(appIds: string[]): Promise<HomeworkFeedback[]> {
+  const ok = appIds.filter(isUuid);
+  if (ok.length === 0) return [];
+  if (sb) {
+    const db = sb;
+    return inChunks(ok, (chunk) => allRows<HomeworkFeedback>((from, to) => db.from("homework_feedback").select("id, app_id, day, photo_path, x, y, body, created_at").in("app_id", chunk).order("created_at").order("id").range(from, to)));
+  }
+  return memFeedback().filter((f) => ok.includes(f.app_id));
+}
+export async function addHomeworkFeedback(row: Omit<HomeworkFeedback, "id" | "created_at">): Promise<HomeworkFeedback> {
+  if (sb) {
+    const { data, error } = await sb.from("homework_feedback").insert(row).select("id, app_id, day, photo_path, x, y, body, created_at").single();
+    if (error) throw error;
+    return data as HomeworkFeedback;
+  }
+  const f = { ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+  memFeedback().push(f);
+  return f;
+}
+export async function deleteHomeworkFeedback(id: string) {
+  if (!isUuid(id)) return;
+  if (sb) {
+    const { error } = await sb.from("homework_feedback").delete().eq("id", id);
+    if (error) throw error;
+    return;
+  }
+  const list = memFeedback();
+  const i = list.findIndex((f) => f.id === id);
+  if (i >= 0) list.splice(i, 1);
+}
+
 // 지난 기수 숙제 사진 지우기 (스티커 기록은 남김)
 export async function deletePhotosBefore(cohort: string): Promise<number> {
   let n = 0;
