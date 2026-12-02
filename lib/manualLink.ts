@@ -22,6 +22,8 @@ export function linkCandidates(apps: Application[], orders: YbmOrder[], query: s
     x.status === "pending" || (x.status === "cancelled" && (x.cancel_reason === "admin" || (x.cancel_reason === "timeout" && recent(x.cancelled_at))));
   const hit = (x: { name: string; depositor: string }) => !!q && (norm(x.name).includes(q) || norm(x.depositor).includes(q));
   return {
+    // 이미 납부 확인된 신청 (2026-12-02): 쌤이 먼저 납부 확인한 뒤 입금 기록만 남은 경우 → 입금 기록만 그 신청에 이어요(상태는 그대로)
+    paid: apps.filter((a) => months.includes(a.cohort) && (a.status === "paid" || a.status === "shipped") && hit(a)).sort((x, y) => y.created_at.localeCompare(x.created_at)),
     apps: apps.filter((a) => months.includes(a.cohort) && okStatus(a) && hit(a)).sort((x, y) => y.created_at.localeCompare(x.created_at)),
     orders: orders.filter((o) => okStatus(o) && hit(o)).sort((x, y) => y.created_at.localeCompare(x.created_at)),
   };

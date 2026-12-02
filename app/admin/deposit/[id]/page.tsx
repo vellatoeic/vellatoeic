@@ -35,7 +35,7 @@ export default async function LinkDeposit({ params, searchParams }: { params: Pr
       <input type="hidden" name="id" value={targetId} />
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="q" value={q} />
-      <button className={mode === "same" ? "btn !px-3 !py-1.5 !text-sm" : "btn-ghost !py-1.5 text-sm"}>{label}</button>
+      <button className={mode === "same" || mode === "record" ? "btn !px-3 !py-1.5 !text-sm" : "btn-ghost !py-1.5 text-sm"}>{label}</button>
     </form>
   );
 
@@ -53,9 +53,24 @@ export default async function LinkDeposit({ params, searchParams }: { params: Pr
         {sp.err && <p className="rounded-xl bg-red-50 p-2 text-sm font-bold text-red-600">{sp.err}</p>}
       </section>
 
+      {found.paid.length > 0 && (
+        <section className="card space-y-2">
+          <p className="font-jua text-lg text-sky-ink">이미 납부 확인된 신청 ({found.paid.length})</p>
+          <p className="text-sm text-slate-500">납부 확인은 이미 끝난 학생이에요. 이 입금이 그 학생 것이라면 입금 기록만 이어서 목록에서 빼요(납부 상태·금액은 그대로).</p>
+          {found.paid.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50 p-3 text-sm">
+              <a href={`/admin/students/${a.id}`} className="font-bold text-sky-ink underline">{a.name}</a>
+              {a.depositor !== a.name && <span className="text-slate-500">(입금자 {a.depositor})</span>}
+              <span className="text-slate-500">{cohortLabel(a.cohort)} · {COURSES[a.course].label} {TRACKS[a.track]} · {KINDS[a.kind].short}</span>
+              <span className={a.amount === event.amount ? "text-slate-600" : "font-bold text-red-600"}>입금 {won(event.amount)} / 신청 {won(a.amount)}</span>
+              <span className="ml-auto"><ConfirmForm kind="app" targetId={a.id} label="이 학생 입금으로 기록" mode="record" /></span>
+            </div>
+          ))}
+        </section>
+      )}
       <section className="card space-y-2">
-        <p className="font-jua text-lg text-sky-ink">수강 신청 ({found.apps.length})</p>
-        {found.apps.length === 0 && <p className="text-sm text-slate-500">&apos;{q}&apos;과 같은 이름·입금자명의 신청이 없어요. 위에서 이름으로 찾아 보세요.</p>}
+        <p className="font-jua text-lg text-sky-ink">입금 대기 · 취소된 신청 ({found.apps.length})</p>
+        {found.apps.length === 0 && <p className="text-sm text-slate-500">&apos;{q}&apos;과 같은 이름·입금자명의 입금 대기 신청이 없어요. 위에서 이름으로 찾아 보세요.</p>}
         {found.apps.map((a) => {
           const same = a.amount === event.amount;
           const options = classBookOptions(a, rounds.get(a.cohort) ?? 1);

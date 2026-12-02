@@ -1885,6 +1885,12 @@ export async function linkDepositManual(fd: FormData) {
     await updateDepositEvent(eventId, { result: "resolved", ybm_order_id: o.id });
   } else {
     const [a] = await getApplications([id]);
+    // 이미 납부 확인된 신청: 입금 기록만 이어요 (납부 상태·금액은 건드리지 않아요)
+    if (a && mode === "record" && (a.status === "paid" || a.status === "shipped")) {
+      await updateDepositEvent(eventId, { result: "resolved", application_id: a.id });
+      revalidatePath("/admin", "layout");
+      redirect("/admin?linked=1");
+    }
     if (!a || (a.status !== "pending" && a.status !== "cancelled")) return;
     if (mode === "adjust") {
       const r = adjustedBooks(a, await roundFor(a.cohort), fd.getAll("book").map(String));
