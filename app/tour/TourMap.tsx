@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { SLOGAN } from "@/lib/config";
 import { CenterArt, Cloud, ExamArt, FinderArt, LiveArt, OnlineArt, PlazaArt, StarArt, TeacherArt, TheaterArt, Tree } from "./TourArt";
 
 // 벨라토익 둘러보기 (2026-12-02 Vella, 학생에게 보이는 글에는 '마을'이라는 말을 쓰지 않아요: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
@@ -58,7 +59,7 @@ export default function TourMap({ places, drawn = false }: { places: TourPlace[]
         <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" />
         {/* 현장 수업 ↔ 불라방: 같은 수업을 실시간으로 잇는다는 표시 (2026-12-02 Vella) */}
         <div className="tour-bridge" aria-hidden="true"><i /><span>같은 수업 · 실시간</span><i /></div>
-        <div className="tour-sign"><span>토익의 시작</span><b>VELLA TOEIC</b><i>둘러보기 지도</i></div>
+        <div className="tour-sign"><span>토익의 시작</span><b>VELLA TOEIC</b><i>{SLOGAN}</i></div>
         {places.map((p) => {
           return (
             <button key={p.id} type="button" onClick={() => pick(p)} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 둘러보기`}>

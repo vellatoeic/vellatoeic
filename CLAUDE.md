@@ -262,6 +262,8 @@
 - 관리: 학생 통합 화면 '로그인 연결'(카카오·구글·이메일·마지막 로그인, [연결 끊기]). 비밀번호를 잊은 학생은 신청 관리에서 비밀번호를 새로 정해 알려 주고, 그 비밀번호로 한 번 연결해요. 테스트 tests/social-login.test.ts.
 
 ## 디자인
+- 슬로건(2026-12-02 Vella): '우리는 한배를 탔다는 걸 기억하기'(lib/config.ts SLOGAN 한곳 — 현장 수업 스크린·인강 교재에 늘 붙는 문구). 지금은 바닥글(모든 화면)과 /tour 지도 가운데. 방문자 환영 문구는 '혼토익에 지친 모두 드루와!'. 다른 화면에 넣을 때도 SLOGAN을 불러 쓰고 문장을 바꿔 쓰지 않기.
+- 첫 화면(.vh) 안에서는 사진이 한 줄을 차지하게 돼 있어서(home.css .vh img), 글자 옆 아이콘은 .vh img.vt-icon 예외로 줄을 바꾸지 않아요(FAQ 카테고리 카드 높이·배치 통일).
 - 2026-11-25 새 디자인(vellatoeic-design.zip)을 합치는 중: 원칙은 '지금 기능은 전부 유지, 디자인만 입힘'. 계획·결정·단계는 docs/design-merge.md.
 - 대표색 연하늘(app/globals.css 색상 토큰, 새 디자인과 같은 4색). 글꼴은 Pretendard 하나(제목·본문·숫자·로고·첫 화면 영문·서명 모두, 패키지 pretendard). 2026-11-26 Vella가 기울어진 영문 장식 글씨(Playfair Display 이탤릭·Great Vibes)가 촌스럽다고 해서 빼고 굵은 똑바른 글씨로 바꿨어요(--font-serif·--font-script도 Pretendard). 예전 클래스 이름 font-jua는 '굵은 제목 글씨' 뜻으로 그대로 써요(이제 Pretendard 800). 흰 카드(20px 둥근 모서리·옅은 그림자), 버튼은 진한 하늘 그라데이션 + 아래 그림자(누르면 내려감). 3D 아이콘 27개 public/img/icons, 사진 public/img(Vercel에서 바로, Supabase 전송량 안 씀). 학원 느낌이 아닌 차분하고 친근한 분위기.
 - 상단 머리(app/layout.tsx): 로고 'VELLA TOEIC' + 🔔 공지 + [강의실] + ☰ 메뉴 서랍(components/SiteMenu.tsx: 수강생 메뉴 · 첫 화면 구역 · YBM 수강 신청). 컴퓨터(1024px 이상)에서는 가운데에 첫 화면 구역 바로가기. 바닥글: 로고 + YBM어학원 부산 서면센터 · 문의 번호 + 인스타·유튜브. 학생 대부분이 휴대폰을 쓰니 모바일 화면 우선. 카톡·검색 미리보기 이미지(app/opengraph-image.tsx)는 아직 예전 Jua 카드(@fontsource/jua는 그래서 남겨 둠).

@@ -87,6 +87,8 @@ export const DEPOSIT_LABEL: Record<DepositStatus, string> = { pending: "입금 �
 export const YBM_BOOK_PRICE = 10000;
 export const YBM_ORDER_AMOUNT = YBM_BOOK_PRICE + SHIPPING_FEE;
 export const YBM_BANK = "NH농협 3021072495381 김지민";
+// 벨라토익 슬로건 (2026-12-02 Vella: 현장 수업 스크린에 늘 띄우고 인강 교재에도 붙이는 문구 — 사이트 곳곳에 같은 문장으로)
+export const SLOGAN = "우리는 한배를 탔다는 걸 기억하기";
 export const SITE_URL = "https://vellatoeic.vercel.app"; // 학생에게 안내하는 정식 주소 (출석 QR에 들어가요)
 
 export const KINDS: Record<Kind, { label: string; short: string }> = {

@@ -9,7 +9,7 @@ import { getAccountId, getStudentIds, getViewing, isAdmin } from "@/lib/auth";
 import { stopViewing } from "@/app/actions";
 import { safe } from "@/lib/safe";
 import { ensureDemo } from "@/lib/demoSeed";
-import { INSTAGRAM_URL, SITE_URL } from "@/lib/config";
+import { INSTAGRAM_URL, SITE_URL, SLOGAN } from "@/lib/config";
 import { BRAND } from "@/lib/homeContent";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import Bell from "@/components/notices/Bell";
@@ -80,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto max-w-3xl px-4 pb-16">{children}</main>
         <footer className="site-foot print:hidden">
           <p className="wordmark">VELLA <i>TOEIC</i></p>
+          <p className="slogan">{SLOGAN}</p>
           <p>{BRAND.center} · 벨라토익 · 문의 {BRAND.phone}</p>
           <p>
             <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="underline">@vella_toeic</a>

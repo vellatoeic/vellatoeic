@@ -111,6 +111,7 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
 /* ── 바닥글 ── */
 .site-foot { max-width: 48rem; margin: 0 auto; padding: 28px 16px 40px; border-top: 1px solid rgba(43, 143, 199, 0.14); text-align: center; font-size: 0.85rem; color: var(--color-sky-muted); display: grid; gap: 6px; }
 .site-foot .wordmark { justify-content: center; font-size: 1.3rem; }
+.site-foot .slogan { font-weight: 700; color: var(--color-sky-ink); letter-spacing: -0.01em; }
 
 @media (prefers-reduced-motion: reduce) { .drawer-bg, .drawer { animation: none; } }
 
