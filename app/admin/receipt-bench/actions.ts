@@ -52,7 +52,7 @@ export async function benchVariants() {
   if (!(await isAdmin())) return;
   const { listReceiptChecks, receiptImageBytes, setSetting } = await import("@/lib/db");
   const { recognizeEachVariant } = await import("@/lib/receipt/ocr/engine");
-  const { readEnoughFor } = await import("@/lib/receipt/receipt");
+  const { receiptReadEnough } = await import("@/lib/receipt/enough");
   const sharp = (await import("sharp")).default;
   const all = (await listReceiptChecks("read")).filter((c) => c.image_path && c.outcome === "match");
   // 종류가 다른 수강증부터 (같은 반만 여러 장 읽지 않게)
@@ -66,7 +66,7 @@ export async function benchVariants() {
     if (!bytes) continue;
     const meta = await sharp(bytes).metadata();
     try {
-      rows.push({ px: `${meta.width}x${meta.height}`, first_ms: c.ocr_ms, steps: await recognizeEachVariant(bytes, readEnoughFor(null)) });
+      rows.push({ px: `${meta.width}x${meta.height}`, first_ms: c.ocr_ms, steps: await recognizeEachVariant(bytes, receiptReadEnough) });
     } catch (err) {
       rows.push({ px: `${meta.width}x${meta.height}`, first_ms: c.ocr_ms, steps: [{ name: `실패: ${err instanceof Error ? err.message.slice(0, 40) : "?"}`, ms: 0, alone: false, upTo: false }] });
     }

@@ -3,13 +3,13 @@
 import "server-only";
 import sharp from "sharp";
 import { readReceiptText, tesseractOcr } from "./ocr/engine";
-import { readEnoughFor } from "./receipt";
+import { receiptReadEnough } from "./enough";
 import { countOcr } from "./usage";
 
 // 사진 → 원문. 실패해도 던지지 않아요(이유를 돌려줘요). 읽기를 시도하면 성공·실패와 상관없이 한 장으로 세요.
 export async function ocrReceipt(bytes: Uint8Array, mimeType: string) {
   const started = Date.now();
-  const out = await readReceiptText(tesseractOcr, { bytes, mimeType, enough: readEnoughFor(null) });
+  const out = await readReceiptText(tesseractOcr, { bytes, mimeType, enough: receiptReadEnough }); // 필요한 칸이 다 읽히면 남은 읽기를 건너뛰어요 (lib/receipt/enough.ts)
   await countOcr().catch(() => {});
   return { ...out, ms: Date.now() - started };
 }
