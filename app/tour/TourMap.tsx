@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CenterArt, Cloud, FinderArt, LiveArt, OnlineArt, PlazaArt, TeacherArt, TheaterArt, Tree } from "./TourArt";
+import { CenterArt, Cloud, ExamArt, FinderArt, LiveArt, OnlineArt, PlazaArt, TeacherArt, TheaterArt, Tree } from "./TourArt";
 
 // 벨라토익 마을 둘러보기 (2026-12-02 Vella: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 장소를 누르면 소개와 바로가기 버튼이 올라와요.
 export type TourLink = { label: string; href: string; out?: boolean; main?: boolean };
 export type TourPlace = { id: string; name: string; tag: string; title: string; lines: string[]; links: TourLink[] };
 
-const ART: Record<string, () => React.ReactNode> = { center: CenterArt, live: LiveArt, online: OnlineArt, plaza: PlazaArt, finder: FinderArt, theater: TheaterArt, teacher: TeacherArt };
+const ART: Record<string, () => React.ReactNode> = { center: CenterArt, live: LiveArt, online: OnlineArt, plaza: PlazaArt, finder: FinderArt, theater: TheaterArt, teacher: TeacherArt, exam: ExamArt };
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
 export default function TourMap({ places }: { places: TourPlace[] }) {

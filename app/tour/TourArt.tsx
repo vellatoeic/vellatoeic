@@ -111,6 +111,21 @@ export const TeacherArt = () => (
   </Frame>
 );
 
+// 토익 접수처: 달력이 걸린 매표소
+export const ExamArt = () => (
+  <Frame>
+    <rect x="44" y="70" width="112" height="76" rx="6" fill={WHITE} {...base} />
+    <path d="M36 70 H164 L152 44 H48 Z" fill={DEEP} {...base} />
+    <text x="100" y="63" textAnchor="middle" fontSize="13" fontWeight="800" fill={WHITE}>TOEIC</text>
+    <rect x="60" y="84" width="46" height="46" rx="5" fill={PALE} {...base} />
+    <rect x="60" y="84" width="46" height="12" rx="5" fill={PINK} {...base} strokeWidth={2.5} />
+    {[70, 83, 96].map((x) => [104, 116].map((y) => <rect key={`${x}-${y}`} x={x - 4} y={y - 4} width="8" height="8" rx="2" fill={x === 83 && y === 116 ? SUN : SKY} />))}
+    <rect x="118" y="90" width="26" height="56" rx="4" fill={SUN} {...base} />
+    <circle cx="124" cy="120" r="2.5" fill={INK} />
+    <path d="M150 30 l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 Z" fill={SUN} {...base} strokeWidth={2} />
+  </Frame>
+);
+
 // 배경 소품
 export const Cloud = ({ className = "" }: { className?: string }) => (
   <svg viewBox="0 0 120 60" className={className} aria-hidden="true"><path d="M24 50 q-20 0 -18 -16 q2 -14 18 -12 q4 -16 22 -14 q14 2 16 14 q10 -8 22 0 q10 6 6 16 q14 2 10 12 Z" fill="#fff" opacity=".95" /></svg>

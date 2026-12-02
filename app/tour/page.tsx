@@ -9,11 +9,12 @@ export const metadata = { title: "벨라토익 마을 둘러보기 · vella_toei
 const YBM = "https://www.ybmedu.com/seomyon/vellatoeic";
 const YBM_ONLINE = "https://www.ybmedu.com/seomyon/vellatoeic?fireYn=1";
 const YOUTUBE = "https://www.youtube.com/@vella_toeic";
+const TOEIC_EXAM = "https://exam.toeic.co.kr/"; // 토익 공식 사이트 (시험 일정 · 접수)
 
 const PLACES: TourPlace[] = [
   {
     id: "center", name: "YBM 서면센터", tag: "현장 수업", title: "강의실에서 함께 듣는 현장 수업",
-    lines: [`YBM어학원 부산 서면센터 ${CLASSROOM}에서 수업해요.`, "주 4회 · 4주 16회, 오전반과 저녁반이 있어요.", "교재는 첫 수업 날 강의실에서 받아요."],
+    lines: [`YBM어학원 부산 서면센터 ${CLASSROOM}에서 수업해요.`, "주 4회 · 4주 16회, 오전반과 저녁반이 있어요.", "학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.", "교재는 첫 수업 날 강의실에서 받아요."],
     links: [{ label: "현장 수강 신청", href: YBM, out: true, main: true }, { label: "수업 시간표 보기", href: "/?home=1#courses" }, { label: "등록했어요 · 현장 교재 신청", href: "/guide/onsite" }],
   },
   {
@@ -40,6 +41,11 @@ const PLACES: TourPlace[] = [
     id: "theater", name: "특강 극장", tag: "누구나 현장 특강", title: "수강생이 아니어도 들을 수 있는 특강",
     lines: ["매달 두 번, 토요일에 특강이 열려요.", `현장(${CLASSROOM}) 특강은 누구나 신청할 수 있어요.`],
     links: [{ label: "특강 신청하기", href: "/special?guest=1", main: true }],
+  },
+  {
+    id: "exam", name: "토익 접수처", tag: "시험 접수 바로가기", title: "토익 시험, 여기서 바로 접수해요",
+    lines: ["토익 공식 사이트에서 시험 일정을 보고 접수해요.", "수업을 시작할 때 시험 날짜를 먼저 정해 두면 좋아요."],
+    links: [{ label: "토익 시험 접수하러 가기", href: TOEIC_EXAM, out: true, main: true }],
   },
   {
     id: "teacher", name: "벨라쌤 집", tag: "소개 · SNS", title: "토익의 시작, 벨라쌤을 소개해요",

@@ -5,7 +5,7 @@
 .tour-head h1 { margin-top: 10px; font-size: 1.9rem; font-weight: 800; line-height: 1.25; }
 .tour-head p { margin-top: 6px; color: #4c7189; font-size: .95rem; }
 
-.tour-scene { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; aspect-ratio: 3 / 5.4; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 46%, #f4fbff 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
+.tour-scene { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; aspect-ratio: 3 / 5.8; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 46%, #f4fbff 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
 .tour-road { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tour-cloud { position: absolute; width: 26%; opacity: .9; animation: tour-drift 16s ease-in-out infinite alternate; }
 .tour-cloud.c1 { top: 3%; left: 4%; } .tour-cloud.c2 { top: 30%; right: -4%; width: 22%; animation-duration: 21s; } .tour-cloud.c3 { bottom: 5%; left: -5%; width: 30%; animation-duration: 25s; }
@@ -27,7 +27,7 @@
 .tour-place.seen .tour-tag { background: var(--deep); }
 /* 휴대폰(세로) 자리 */
 .p-center { left: 27%; top: 13%; } .p-live { left: 73%; top: 17%; } .p-online { left: 26%; top: 35%; }
-.p-plaza { left: 74%; top: 40%; } .p-finder { left: 26%; top: 60%; } .p-theater { left: 73%; top: 66%; } .p-teacher { left: 36%; top: 86%; }
+.p-plaza { left: 74%; top: 40%; } .p-finder { left: 26%; top: 60%; } .p-theater { left: 73%; top: 66%; } .p-teacher { left: 27%; top: 85%; } .p-exam { left: 73%; top: 89%; }
 
 .tour-hint { margin-top: 12px; text-align: center; font-size: .85rem; color: #4c7189; }
 .tour-list { margin-top: 14px; display: grid; gap: 8px; }
@@ -61,7 +61,7 @@
   .tour-sign { top: 50%; left: 50%; } .tour-sign b { font-size: 1.5rem; } .tour-sign span, .tour-sign i { font-size: .8rem; }
   .tour-tag b { font-size: .95rem; } .tour-tag small { font-size: .7rem; }
   .p-center { left: 15%; top: 28%; } .p-live { left: 38%; top: 20%; } .p-online { left: 62%; top: 22%; } .p-plaza { left: 86%; top: 30%; }
-  .p-finder { left: 24%; top: 72%; } .p-theater { left: 74%; top: 72%; } .p-teacher { left: 50%; top: 78%; }
+  .p-finder { left: 14%; top: 74%; } .p-teacher { left: 38%; top: 78%; } .p-exam { left: 62%; top: 78%; } .p-theater { left: 86%; top: 74%; }
   .tour-tree.t1 { top: 44%; left: 27%; } .tour-tree.t2 { top: 50%; left: 6%; } .tour-tree.t3 { top: 52%; right: 8%; } .tour-tree.t4 { bottom: 8%; right: 38%; }
   .tour-list { display: none; }
   .tour-dim { align-items: center; }
