@@ -80,9 +80,13 @@ export default function TourMap({ places, drawn = false }: { places: TourPlace[]
           <div className="tour-card tour-welcome">
             <div className="tour-welcome-art"><PlaceArt id="teacher" eager drawn={drawn} /></div>
             <p className="tour-kicker">토익의 시작, 벨라토익</p>
-            <h2>벨라토익 마을에<br />오신 걸 환영해요</h2>
-            <p className="tour-text">처음이라면 지도에서 궁금한 곳을 눌러 보세요.<br />현장 수업 · 불라방 · 인강을 한눈에 볼 수 있어요.</p>
-            <button type="button" className="tour-btn main" onClick={closeWelcome}>네, 둘러볼게요</button>
+            <h2>혼토익에 지친 모두<br />드루와!</h2>
+            <p className="tour-text">혼자 하는 토익이 막막했다면 잘 오셨어요.<br />벨라토익 마을을 한 바퀴 둘러볼까요?</p>
+            {/* 두 갈래 (2026-12-02 Vella): 처음 온 방문자는 지도로, 이미 등록한 학생은 사이트 첫 화면(교재 신청 · 강의실)으로 */}
+            <div className="tour-choice">
+              <button type="button" className="tour-btn main" onClick={closeWelcome}>시작할게요!<small>마을 지도 둘러보기</small></button>
+              <a href="/" className="tour-btn" onClick={closeWelcome}>등록 완료했어요<small>교재 신청 · 강의실로 가기</small></a>
+            </div>
             <label className="tour-skip"><input type="checkbox" checked={skipWeek} onChange={(e) => setSkipWeek(e.target.checked)} /> 일주일간 보지 않기</label>
           </div>
         </div>, document.body)}
