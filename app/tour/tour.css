@@ -1,4 +1,4 @@
-/* 벨라토익 마을 둘러보기 (/tour) — 이 화면 안에서만 쓰는 모양. 휴대폰이 기준(세로 지도), 900px부터 가로 지도. */
+/* 벨라토익 둘러보기 (/tour) — 이 화면 안에서만 쓰는 모양. 휴대폰이 기준(세로 지도), 900px부터 가로 지도. */
 .tour { --ink: #12405c; --deep: #2b8fc7; max-width: 72rem; margin: 0 auto; padding: 8px 12px 40px; color: var(--ink); }
 .tour-head { text-align: center; padding: 18px 8px 6px; }
 .tour-head .k { display: inline-block; border-radius: 99px; background: #9fd8f5; padding: 4px 14px; font-size: .82rem; font-weight: 700; }
@@ -17,6 +17,10 @@
 .tour-sign b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; }
 .tour-sign i { font-style: normal; font-size: .62rem; font-weight: 700; color: var(--deep); }
 
+/* 현장 ↔ 불라방 이음: 두 건물 사이 점선 + 작은 이름표 */
+.tour-bridge { position: absolute; left: 49%; top: 6.2%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; pointer-events: none; z-index: 1; }
+.tour-bridge i { display: block; width: 14px; border-top: 3px dotted #2b8fc7; }
+.tour-bridge span { border-radius: 99px; background: #fff; padding: 2px 8px; font-size: .62rem; font-weight: 800; color: #2b8fc7; white-space: nowrap; box-shadow: 0 2px 0 #cfe6f5; }
 .tour-place { position: absolute; width: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
 .tour-place:hover, .tour-place:focus-visible { transform: translate(-50%, -50%) scale(1.06); outline: none; }
 .tour-place:active { transform: translate(-50%, -50%) scale(.97); }
@@ -41,8 +45,11 @@
 .tour-dim { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: rgba(18, 64, 92, .45); padding: 12px; }
 .tour-card { width: 100%; max-width: 30rem; max-height: calc(92vh / var(--z, 1)); overflow-y: auto; border-radius: 28px; background: #fff; padding: 18px 20px 20px; text-align: center; color: #12405c; box-shadow: 0 20px 50px rgba(18, 64, 92, .25); }
 .tour-card-art, .tour-welcome-art { width: 46%; margin: 0 auto -4px; }
+.tour-welcome-art { width: 40%; margin-bottom: 4px; }
 .tour-kicker { display: inline-block; border-radius: 99px; background: #eaf6fd; padding: 3px 12px; font-size: .78rem; font-weight: 800; color: #2b8fc7; }
 .tour-card h2 { margin-top: 8px; font-size: 1.45rem; font-weight: 800; line-height: 1.3; }
+/* 슬로건은 한 줄로 (화면이 좁으면 글자가 같이 작아져요) */
+.tour-card h2.tour-slogan { white-space: nowrap; font-size: clamp(1.15rem, 6.2vw, 1.7rem); letter-spacing: -.01em; }
 .tour-text { margin-top: 8px; color: #4c7189; font-size: .95rem; line-height: 1.6; }
 .tour-lines { margin: 12px 0 0; display: grid; gap: 6px; text-align: left; }
 .tour-lines li { position: relative; border-radius: 14px; background: #f3f9fd; padding: 9px 12px 9px 28px; font-size: .93rem; line-height: 1.5; color: #2f5b75; }
@@ -63,6 +70,7 @@
   .tour-scene { aspect-ratio: 16 / 8.6; }
   .tour-place { width: 17%; }
   .tour-tree { width: 2.6%; } .tour-cloud { width: 12%; } .tour-cloud.c2 { width: 10%; } .tour-cloud.c3 { width: 14%; }
+  .tour-bridge { left: 21.8%; top: 13.5%; } .tour-bridge i { width: 22px; } .tour-bridge span { font-size: .74rem; padding: 3px 10px; }
   .tour-sign { display: block; top: 50%; left: 50%; } .tour-sign b { font-size: 1.5rem; } .tour-sign span, .tour-sign i { font-size: .8rem; }
   .tour-tag b { font-size: .95rem; } .tour-tag small { font-size: .7rem; }
   .p-center { left: 13%; top: 27%; } .p-live { left: 30.5%; top: 27%; } .p-online { left: 60%; top: 22%; } .p-plaza { left: 86%; top: 30%; }

@@ -1,4 +1,4 @@
-// 벨라토익 마을 지도 그림 (2026-12-02, 직접 그린 SVG — 종이를 오려 붙인 듯 흰 테두리 + 하늘색 계열)
+// 벨라토익 둘러보기 지도 그림 (2026-12-02, 직접 그린 SVG — 종이를 오려 붙인 듯 흰 테두리 + 하늘색 계열)
 // 그림마다 viewBox 200x160. 색은 사이트 하늘색 계열(#12405c · #2b8fc7 · #9fd8f5 · #eaf6fd) + 포인트 노랑(#ffd23f) · 분홍(#ff9fb5).
 const INK = "#12405c", DEEP = "#2b8fc7", SKY = "#9fd8f5", PALE = "#eaf6fd", SUN = "#ffd23f", PINK = "#ff9fb5", WHITE = "#ffffff";
 const base = { stroke: INK, strokeWidth: 3, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -124,6 +124,22 @@ export const ExamArt = () => (
     <circle cx="124" cy="120" r="2.5" fill={INK} />
     <path d="M150 30 l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1 Z" fill={SUN} {...base} strokeWidth={2} />
   </Frame>
+);
+
+// 환영 인사 대표 그림: 반짝이는 큰 별 (2026-12-02 Vella)
+export const StarArt = () => (
+  <svg viewBox="0 0 200 170" className="tour-art" aria-hidden="true">
+    <ellipse cx="100" cy="158" rx="54" ry="7" fill="rgba(18,64,92,.12)" />
+    <path d="M100 14 L123 62 L176 69 L137 106 L147 158 L100 133 L53 158 L63 106 L24 69 L77 62 Z" fill={SUN} {...base} strokeWidth={4} />
+    <path d="M100 34 L116 68 L152 73 L126 98 L132 134 L100 117 Z" fill="#ffe37a" />
+    <circle cx="84" cy="88" r="5" fill={INK} /><circle cx="116" cy="88" r="5" fill={INK} />
+    <circle cx="86" cy="86" r="1.6" fill={WHITE} /><circle cx="118" cy="86" r="1.6" fill={WHITE} />
+    <path d="M90 101 q10 9 20 0" fill="none" {...base} />
+    <circle cx="74" cy="100" r="5" fill={PINK} opacity=".7" /><circle cx="126" cy="100" r="5" fill={PINK} opacity=".7" />
+    <path d="M30 26 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z" fill={SKY} {...base} strokeWidth={2} />
+    <path d="M170 22 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5 Z" fill={PINK} {...base} strokeWidth={2} />
+    <path d="M178 118 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill={SKY} {...base} strokeWidth={2} />
+  </svg>
 );
 
 // 배경 소품
