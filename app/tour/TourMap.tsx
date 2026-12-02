@@ -16,10 +16,11 @@ const IMG: Record<string, { w: number; h: number }> = {
   center: { w: 430, h: 560 }, online: { w: 560, h: 389 }, finder: { w: 444, h: 560 }, plaza: { w: 560, h: 502 },
   teacher: { w: 536, h: 560 }, live: { w: 546, h: 560 }, theater: { w: 560, h: 540 },
 };
+const IMG_VER = 2; // 그림 파일을 바꾸면 숫자를 올려요 (브라우저가 예전 그림을 기억하지 않게)
 function PlaceArt({ id, eager = false, drawn = false }: { id: string; eager?: boolean; drawn?: boolean }) {
   const img = drawn ? undefined : IMG[id]; // drawn = 비교용: 직접 그린 SVG 버전 (/tour?v=1)
   // eslint-disable-next-line @next/next/no-img-element
-  if (img) return <img src={`/img/tour/${id}.webp`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  if (img) return <img src={`/img/tour/${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
   const Art = ART[id];
   return Art ? <Art /> : null;
 }
