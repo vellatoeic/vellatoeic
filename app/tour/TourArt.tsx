@@ -73,11 +73,11 @@ export const FinderArt = () => (
   <Frame>
     <rect x="94" y="26" width="12" height="120" rx="4" fill={WHITE} {...base} />
     <path d="M106 36 H156 L170 50 L156 64 H106 Z" fill={DEEP} {...base} />
-    <text x="134" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill={WHITE}>650+</text>
+    <text x="134" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill={WHITE}>시작반</text>
     <path d="M94 72 H44 L30 86 L44 100 H94 Z" fill={SUN} {...base} />
-    <text x="66" y="91" textAnchor="middle" fontSize="13" fontWeight="800" fill={INK}>750+</text>
+    <text x="66" y="91" textAnchor="middle" fontSize="13" fontWeight="800" fill={INK}>문풀반</text>
     <path d="M106 106 H150 L162 118 L150 130 H106 Z" fill={PINK} {...base} />
-    <text x="130" y="123" textAnchor="middle" fontSize="12" fontWeight="800" fill={INK}>속성</text>
+    <text x="130" y="123" textAnchor="middle" fontSize="12" fontWeight="800" fill={INK}>속성반</text>
     <circle cx="100" cy="22" r="8" fill={SKY} {...base} />
   </Frame>
 );
