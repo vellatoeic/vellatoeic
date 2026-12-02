@@ -156,6 +156,22 @@ export async function linkWaitingDeposit(target: { kind: "app" | "ybm"; id: stri
   return "linked" as const;
 }
 
+// 관리자가 직접 납부 확인한 신청: 같은 입금자명·금액의 '신청서 없는 입금'(대기)이 딱 1건이면 그 신청에 연결해 목록에서 빼요.
+// (학생이 입금자명을 다르게 적어 자동 확인이 안 됐을 때, 손으로 확인한 뒤에도 입금 기록이 남아 헷갈리던 것 — 2026-12-02)
+export async function settleWaitingDeposits(apps: { id: string; name: string; depositor: string; amount: number }[]) {
+  if (apps.length === 0) return 0;
+  const waiting = await listWaitingDepositEvents(14);
+  let n = 0;
+  for (const a of apps) {
+    const hits = waiting.filter((e) => e.amount === a.amount && sameName(e.name, a.depositor || a.name));
+    if (hits.length !== 1) continue;
+    await updateDepositEvent(hits[0].id, { result: "resolved", application_id: a.id });
+    waiting.splice(waiting.indexOf(hits[0]), 1);
+    n++;
+  }
+  return n;
+}
+
 // '확인 필요'(후보 여러 명)로 남은 교재비 입금의 후보들: 입금자명·금액이 같은 입금 대기 신청·주문.
 // 관리자가 [납부 확인]하거나 [취소 처리]할 때까지 30분 자동 취소에서 빼요.
 export async function reviewHolds(): Promise<{ apps: Set<string>; orders: Set<string>; byEvent: Map<string, { kind: "app" | "ybm"; id: string; name: string; label: string }[]> }> {

@@ -39,5 +39,15 @@ export function parseBankSms(raw: string): ParsedDeposit | null {
   return { name: candidates[0].t, amount };
 }
 
-// 이름 비교: 띄어쓰기는 무시해요.
-export const sameName = (a: string, b: string) => a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
+// 이름 비교: 띄어쓰기 · 괄호 안 설명 · 가족 호칭은 빼고 비교해요.
+// 신청서 입금자명 칸의 예시가 '홍길동(엄마)'라서 학생들이 '조동협(아빠)'처럼 적어요 → 은행 문자의 '조동협'과 같게 봐야 자동 확인이 돼요 (2026-12-02).
+export const depositorKey = (name: string) =>
+  name
+    .replace(/[(（\[<{][^)）\]>}]*[)）\]>}]/g, "") // (아빠) · [엄마] 같은 괄호 설명
+    .replace(/\s+/g, "")
+    .replace(/(아빠|엄마|아버지|어머니|아버님|어머님|부모님|부모|본인|학생)/g, "")
+    .replace(/[^가-힣A-Za-z0-9]/g, "");
+export const sameName = (a: string, b: string) => {
+  const x = depositorKey(a), y = depositorKey(b);
+  return x.length > 0 && x === y;
+};

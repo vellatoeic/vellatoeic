@@ -30,7 +30,7 @@ import { classAppsFor, classCohortNow } from "@/lib/classCohort";
 import { boardsFor, giftCode, kindText, klassText, studentKeyOf } from "@/lib/gifts";
 import { giftWindowOpen } from "@/lib/stickerComplete";
 import { planCohortMove } from "@/lib/cohortMove";
-import { linkWaitingDeposit } from "@/lib/deposits";
+import { linkWaitingDeposit, settleWaitingDeposits } from "@/lib/deposits";
 import { signupMonths } from "@/lib/signupMonthsServer";
 import { expireUnpaid } from "@/lib/cancellations";
 import { syncSpecialDrafts, weekdayKey } from "@/lib/specialDrafts";
@@ -1696,6 +1696,8 @@ export async function bulkConfirmPayment(fd: FormData) {
   const apps = await getApplications(ids);
   const pendingIds = apps.filter((app) => app.status === "pending").map((app) => app.id);
   await updateApplications(pendingIds, { status: "paid" });
+  // 같은 입금자명·금액의 '신청서 없는 입금'이 있으면 함께 정리해요 (목록에 남아 헷갈리지 않게)
+  await safe("settleWaitingDeposits", () => settleWaitingDeposits(apps.filter((app) => pendingIds.includes(app.id))), 0);
   revalidatePath("/admin");
 }
 

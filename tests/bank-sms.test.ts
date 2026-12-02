@@ -28,3 +28,14 @@ test("뽑은 이름에는 숫자(계좌번호·잔액·인증번호)가 들어�
     assert.match(parsed.name, /^[가-힣]{2,5}$/);
   }
 });
+
+test("입금자명 비교: 괄호 설명·가족 호칭·띄어쓰기는 빼고 같은 이름으로 봐요", async () => {
+  const { sameName, depositorKey } = await import("@/lib/bankSms");
+  assert.equal(sameName("조동협(아빠)", "조동협"), true);
+  assert.equal(sameName("홍길동 (엄마)", "홍길동"), true);
+  assert.equal(sameName("홍길동[어머니]", "홍 길 동"), true);
+  assert.equal(sameName("김철수 아버지", "김철수"), true);
+  assert.equal(sameName("홍길동", "홍길순"), false);
+  assert.equal(sameName("(엄마)", ""), false); // 이름이 없으면 같다고 보지 않아요
+  assert.equal(depositorKey("조동협(아빠)"), "조동협");
+});
