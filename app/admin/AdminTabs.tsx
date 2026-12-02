@@ -7,6 +7,7 @@ import { safe } from "@/lib/safe";
 import { countExamReview, purgeReceipts } from "@/lib/db";
 import { ADMIN_GROUPS, groupOf, type AdminKey } from "@/lib/adminMenu";
 import { autoCleanupHomeworkPhotos } from "@/lib/homeworkPhotos";
+import { markOnsiteBooksReceived } from "@/lib/onsiteBooks";
 
 // home = 관리 첫 화면: 할 일이 없어도 '모두 처리했어요' 한 줄, more = 첫 화면에서만 세는 할 일(신청서 없는 입금·격일반·수강 시간)
 export default async function AdminTabs({ active, home = false, more = [] }: { active: AdminKey; home?: boolean; more?: { href: string; label: string; n: number }[] }) {
@@ -15,6 +16,8 @@ export default async function AdminTabs({ active, home = false, more = [] }: { a
   await safe("purgeTimedOut", () => purgeTimedOut(), undefined);
   // 수강증: 제출 안 한 기록은 하루 뒤, 확인이 끝난 사진·원문은 7일 뒤 자동으로 지워요 (무료 보관함 1GB 보호)
   await safe("purgeReceipts", () => purgeReceipts(), { dropped: 0, stripped: 0 });
+  // 출석한 현장 학생은 교재 수령 완료로 자동 표시 (lib/onsiteBooks.ts)
+  await safe("onsiteBooks", () => markOnsiteBooksReceived(), 0);
   // 숙제 사진: 다음 달 개강일부터 지난달 사진을 지워요 (하루 한 번, 기록·별은 그대로)
   await safe("hwPhotoCleanup", () => autoCleanupHomeworkPhotos(), 0);
   const { fresh, waiting, checks, delivery, desk, refunds, receipts } = await adminAlerts();
