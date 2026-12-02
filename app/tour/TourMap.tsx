@@ -10,6 +10,18 @@ export type TourLink = { label: string; href: string; out?: boolean; main?: bool
 export type TourPlace = { id: string; name: string; tag: string; title: string; lines: string[]; links: TourLink[] };
 
 const ART: Record<string, () => React.ReactNode> = { center: CenterArt, live: LiveArt, online: OnlineArt, plaza: PlazaArt, finder: FinderArt, theater: TheaterArt, teacher: TeacherArt, exam: ExamArt };
+// 건물 그림 (2026-12-02 Vella가 만든 수채 스티커 그림, public/img/tour/*.webp · 투명 배경 · 가로 560px). 그림이 없는 건물은 직접 그린 SVG(ART)를 써요.
+const IMG: Record<string, { w: number; h: number }> = {
+  center: { w: 430, h: 560 }, online: { w: 560, h: 389 }, finder: { w: 444, h: 560 }, plaza: { w: 560, h: 502 },
+  teacher: { w: 536, h: 560 }, live: { w: 546, h: 560 }, theater: { w: 560, h: 540 },
+};
+function PlaceArt({ id, eager = false }: { id: string; eager?: boolean }) {
+  const img = IMG[id];
+  // eslint-disable-next-line @next/next/no-img-element
+  if (img) return <img src={`/img/tour/${id}.webp`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  const Art = ART[id];
+  return Art ? <Art /> : null;
+}
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
 export default function TourMap({ places }: { places: TourPlace[] }) {
@@ -46,10 +58,9 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
         <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" />
         <div className="tour-sign"><span>토익의 시작</span><b>VELLA TOEIC</b><i>마을 지도</i></div>
         {places.map((p) => {
-          const Art = ART[p.id];
           return (
             <button key={p.id} type="button" onClick={() => pick(p)} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 둘러보기`}>
-              {Art && <Art />}
+              <PlaceArt id={p.id} eager />
               <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
             </button>
           );
@@ -67,7 +78,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
       {mounted && welcome && createPortal(
         <div className="tour-dim" role="dialog" aria-modal="true" aria-label="벨라토익 마을에 오신 걸 환영해요">
           <div className="tour-card tour-welcome">
-            <div className="tour-welcome-art"><TeacherArt /></div>
+            <div className="tour-welcome-art"><PlaceArt id="teacher" eager /></div>
             <p className="tour-kicker">토익의 시작, 벨라토익</p>
             <h2>벨라토익 마을에<br />오신 걸 환영해요</h2>
             <p className="tour-text">처음이라면 지도에서 궁금한 곳을 눌러 보세요.<br />현장 수업 · 불라방 · 인강을 한눈에 볼 수 있어요.</p>
@@ -79,7 +90,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
       {mounted && open && createPortal(
         <div className="tour-dim" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
           <div className="tour-card" onClick={(e) => e.stopPropagation()}>
-            <div className="tour-card-art">{ART[open.id]?.()}</div>
+            <div className="tour-card-art"><PlaceArt id={open.id} eager /></div>
             <p className="tour-kicker">{open.name}</p>
             <h2>{open.title}</h2>
             <ul className="tour-lines">{open.lines.map((l) => <li key={l}>{l}</li>)}</ul>

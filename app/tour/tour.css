@@ -5,29 +5,33 @@
 .tour-head h1 { margin-top: 10px; font-size: 1.9rem; font-weight: 800; line-height: 1.25; }
 .tour-head p { margin-top: 6px; color: #4c7189; font-size: .95rem; }
 
-.tour-scene { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; aspect-ratio: 3 / 5.8; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 46%, #f4fbff 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
+.tour-scene { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; aspect-ratio: 3 / 7.2; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 46%, #f4fbff 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
 .tour-road { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tour-cloud { position: absolute; width: 26%; opacity: .9; animation: tour-drift 16s ease-in-out infinite alternate; }
 .tour-cloud.c1 { top: 3%; left: 4%; } .tour-cloud.c2 { top: 30%; right: -4%; width: 22%; animation-duration: 21s; } .tour-cloud.c3 { bottom: 5%; left: -5%; width: 30%; animation-duration: 25s; }
 @keyframes tour-drift { to { transform: translateX(14px); } }
 .tour-tree { position: absolute; width: 6%; }
 .tour-tree.t1 { top: 20%; left: 46%; } .tour-tree.t2 { top: 44%; left: 4%; } .tour-tree.t3 { top: 63%; right: 5%; } .tour-tree.t4 { bottom: 3%; right: 30%; }
-.tour-sign { position: absolute; top: 52.5%; left: 73%; transform: translate(-50%, -50%); text-align: center; line-height: 1.15; pointer-events: none; }
+.tour-sign { display: none; position: absolute; top: 52.5%; left: 73%; transform: translate(-50%, -50%); text-align: center; line-height: 1.15; pointer-events: none; }
 .tour-sign span { display: block; font-size: .62rem; font-weight: 700; color: #4c7189; letter-spacing: .08em; }
 .tour-sign b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; }
 .tour-sign i { font-style: normal; font-size: .62rem; font-weight: 700; color: var(--deep); }
 
-.tour-place { position: absolute; width: 40%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
+.tour-place { position: absolute; width: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
 .tour-place:hover, .tour-place:focus-visible { transform: translate(-50%, -50%) scale(1.06); outline: none; }
 .tour-place:active { transform: translate(-50%, -50%) scale(.97); }
 .tour-art { width: 100%; height: auto; filter: drop-shadow(0 0 0 #fff) drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 5px 6px rgba(18, 64, 92, .18)); }
-.tour-tag { margin-top: -6%; display: grid; justify-items: center; border-radius: 12px; background: var(--ink); color: #fff; padding: 4px 10px 5px; box-shadow: 0 3px 0 rgba(18, 64, 92, .25); transform: rotate(-2deg); }
+/* 받은 그림(수채 스티커): 흰 테두리가 이미 있어서 옅은 그림자만. 건물마다 가로세로가 달라 높이를 맞춰요 */
+.tour-img { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; margin: 0 auto; filter: drop-shadow(0 6px 8px rgba(18, 64, 92, .18)); user-select: none; }
+.tour-place .tour-img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; object-position: center bottom; }
+.tour-card-art .tour-img, .tour-welcome-art .tour-img { max-height: 190px; width: auto; }
+.tour-tag { margin-top: -3%; display: grid; justify-items: center; border-radius: 12px; background: var(--ink); color: #fff; padding: 4px 10px 5px; box-shadow: 0 3px 0 rgba(18, 64, 92, .25); transform: rotate(-2deg); }
 .tour-tag b { font-size: .86rem; font-weight: 800; white-space: nowrap; }
 .tour-tag small { font-size: .62rem; opacity: .8; white-space: nowrap; }
 .tour-place.seen .tour-tag { background: var(--deep); }
 /* 휴대폰(세로) 자리 */
-.p-center { left: 27%; top: 13%; } .p-live { left: 73%; top: 17%; } .p-online { left: 26%; top: 35%; }
-.p-plaza { left: 74%; top: 40%; } .p-finder { left: 26%; top: 60%; } .p-theater { left: 73%; top: 66%; } .p-teacher { left: 27%; top: 85%; } .p-exam { left: 73%; top: 89%; }
+.p-center { left: 27%; top: 11%; } .p-live { left: 73%; top: 14%; } .p-online { left: 27%; top: 35%; } .p-plaza { left: 73%; top: 38%; }
+.p-finder { left: 27%; top: 59%; } .p-theater { left: 73%; top: 62%; } .p-teacher { left: 27%; top: 83%; } .p-exam { left: 73%; top: 86%; }
 
 .tour-hint { margin-top: 12px; text-align: center; font-size: .85rem; color: #4c7189; }
 .tour-list { margin-top: 14px; display: grid; gap: 8px; }
@@ -58,7 +62,7 @@
   .tour-scene { aspect-ratio: 16 / 8.6; }
   .tour-place { width: 17%; }
   .tour-tree { width: 2.6%; } .tour-cloud { width: 12%; } .tour-cloud.c2 { width: 10%; } .tour-cloud.c3 { width: 14%; }
-  .tour-sign { top: 50%; left: 50%; } .tour-sign b { font-size: 1.5rem; } .tour-sign span, .tour-sign i { font-size: .8rem; }
+  .tour-sign { display: block; top: 50%; left: 50%; } .tour-sign b { font-size: 1.5rem; } .tour-sign span, .tour-sign i { font-size: .8rem; }
   .tour-tag b { font-size: .95rem; } .tour-tag small { font-size: .7rem; }
   .p-center { left: 15%; top: 28%; } .p-live { left: 38%; top: 20%; } .p-online { left: 62%; top: 22%; } .p-plaza { left: 86%; top: 30%; }
   .p-finder { left: 14%; top: 74%; } .p-teacher { left: 38%; top: 78%; } .p-exam { left: 62%; top: 78%; } .p-theater { left: 86%; top: 74%; }
