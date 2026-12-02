@@ -13,7 +13,7 @@ export const metadata = { robots: { index: false } };
 
 // 숙제 사진 검사 (2026-12-02): 그날 사진으로 낸 숙제를 한 장씩 넘겨 보고, 사진의 한 부분을 눌러 코멘트를 달아요.
 // 날짜(사진이 있는 수업일) · 반(시작반/문풀반/속성반) · 시간대(오전/저녁)로 걸러요. 순서: 오전 → 저녁, 반, 이름.
-export default async function HomeworkReview({ searchParams }: { searchParams: Promise<{ d?: string; c?: string; t?: string }> }) {
+export default async function HomeworkReview({ searchParams }: { searchParams: Promise<{ d?: string; c?: string; t?: string; all?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
   const cohort = await classCohortNow();
@@ -24,7 +24,11 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
   const d = days.includes(sp.d ?? "") ? sp.d! : days[0] ?? "";
   const course = sp.c === "start" || sp.c === "solve" || sp.c === "intensive" ? sp.c : "";
   const slot = sp.t === "am" || sp.t === "pm" ? sp.t : "";
-  const ofDay = rows.filter((h) => h.day === d);
+  const all = sp.all === "1"; // 기본: 아직 안 본 숙제(+ 학생 답글이 달린 숙제)만
+  const feedbackAll = await listHomeworkFeedback(rows.filter((h) => h.day === d).map((h) => h.app_id));
+  const replied = new Set(feedbackAll.filter((f) => f.day === d && f.reply).map((f) => f.app_id));
+  const dayRows = rows.filter((h) => h.day === d);
+  const ofDay = all ? dayRows : dayRows.filter((h) => !h.reviewed_at || replied.has(h.app_id));
   const picked = ofDay
     .filter((h) => { const a = byId.get(h.app_id)!; return (!course || a.course === course) && (!slot || a.slot === slot); })
     .sort((x, y) => { const a = byId.get(x.app_id)!, b = byId.get(y.app_id)!; return (a.slot ?? "z").localeCompare(b.slot ?? "z") || a.course.localeCompare(b.course) || a.name.localeCompare(b.name, "ko"); });
@@ -32,12 +36,12 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
   const items: ReviewItem[] = picked.flatMap((h) => {
     const a = byId.get(h.app_id)!;
     const list = (h.photos ?? []).filter((p) => urls.has(p));
-    return list.map((path, n) => ({ key: path, appId: a.id, day: h.day, path, url: urls.get(path)!, name: a.name, klass: `${COURSES[a.course].label}${a.track !== "all" ? ` ${TRACKS[a.track]}` : ""}`, slot: a.slot ? TIME_SLOTS[a.slot] : "시간 미정", n: n + 1, of: list.length }));
+    return list.map((path, n) => ({ key: path, reviewed: !!h.reviewed_at, appId: a.id, day: h.day, path, url: urls.get(path)!, name: a.name, klass: `${COURSES[a.course].label}${a.track !== "all" ? ` ${TRACKS[a.track]}` : ""}`, slot: a.slot ? TIME_SLOTS[a.slot] : "시간 미정", n: n + 1, of: list.length }));
   });
   const pins: Record<string, Pin[]> = {};
-  for (const f of await listHomeworkFeedback(picked.map((h) => h.app_id))) (pins[f.photo_path] ??= []).push({ id: f.id, x: f.x, y: f.y, body: f.body });
+  for (const f of feedbackAll) (pins[f.photo_path] ??= []).push({ id: f.id, x: f.x, y: f.y, body: f.body, reply: f.reply ?? null });
   const count = (c: string, t: string) => ofDay.filter((h) => { const a = byId.get(h.app_id)!; return (!c || a.course === c) && (!t || a.slot === t); }).length;
-  const href = (o: { d?: string; c?: string; t?: string }) => `/admin/homework?d=${o.d ?? d}&c=${o.c ?? course}&t=${o.t ?? slot}`;
+  const href = (o: { d?: string; c?: string; t?: string; all?: boolean }) => `/admin/homework?d=${o.d ?? d}&c=${o.c ?? course}&t=${o.t ?? slot}${(o.all ?? all) ? "&all=1" : ""}`;
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
 
   return (
@@ -53,12 +57,18 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
             {days.slice(0, 8).map((x) => <Link key={x} href={href({ d: x })} className={chip(x === d)}>{dayLabel(x)} 수업 <span className="font-normal opacity-80">{rows.filter((h) => h.day === x).length}</span></Link>)}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link href={href({ all: false })} className={chip(!all)}>안 본 숙제 <span className="font-normal opacity-80">{dayRows.filter((h) => !h.reviewed_at || replied.has(h.app_id)).length}</span></Link>
+            <Link href={href({ all: true })} className={chip(all)}>전체 <span className="font-normal opacity-80">{dayRows.length}</span></Link>
+            {replied.size > 0 && <span className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-bold text-amber-700">학생 답글 {replied.size}명</span>}
+            <span className="text-xs text-slate-500">도장 {dayRows.filter((h) => h.stamp === "good").length} · 피드백 {dayRows.filter((h) => h.reviewed_at && h.stamp !== "good").length}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {([["", "전체"], ["start", "시작반"], ["solve", "문풀반"], ["intensive", "속성반"]] as const).filter(([c]) => !c || count(c, slot) > 0).map(([c, label]) => <Link key={c} href={href({ c })} className={chip(course === c)}>{label} <span className="font-normal opacity-80">{count(c, slot)}</span></Link>)}
             <span className="mx-1 text-slate-300">|</span>
             {([["", "오전·저녁"], ["am", "오전반"], ["pm", "저녁반"]] as const).map(([t, label]) => <Link key={t} href={href({ t })} className={chip(slot === t)}>{label} <span className="font-normal opacity-80">{count(course, t)}</span></Link>)}
             <span className="ml-auto text-sm text-slate-500">학생 {picked.length}명 · 사진 {items.length}장</span>
           </div>
-          <Reviewer key={`${d}-${course}-${slot}`} items={items} pins={pins} />
+          <Reviewer key={`${d}-${course}-${slot}-${all}`} items={items} pins={pins} />
         </>
       )}
     </div>

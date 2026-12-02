@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { addPhotoComment, removePhotoComment } from "@/app/actions";
+import { addPhotoComment, removePhotoComment, reviewHomework } from "@/app/actions";
 
 // 숙제 사진 검사 (2026-12-02 Vella: 게임하듯 한 장씩 넘겨 보고, 사진의 한 부분을 눌러 코멘트)
 // ← → 키 또는 큰 버튼으로 넘기고, 사진을 누르면 그 자리에 번호 핀 + 코멘트 칸이 생겨요. 학생은 자기 사진에서 같은 번호 핀과 코멘트를 봐요.
-export type ReviewItem = { key: string; appId: string; day: string; path: string; url: string; name: string; klass: string; slot: string; n: number; of: number };
-export type Pin = { id: string; x: number; y: number; body: string };
+export type ReviewItem = { key: string; reviewed: boolean; appId: string; day: string; path: string; url: string; name: string; klass: string; slot: string; n: number; of: number };
+export type Pin = { id: string; x: number; y: number; body: string; reply?: string | null };
 const QUICK = ["참 잘했어요!", "오답 이유를 한 줄 더 써 보기", "해석을 끝까지 써 보기", "글씨를 조금 더 또렷하게"];
 
-export default function Reviewer({ items, pins: initial }: { items: ReviewItem[]; pins: Record<string, Pin[]> }) {
+export default function Reviewer({ items: loaded, pins: initial }: { items: ReviewItem[]; pins: Record<string, Pin[]> }) {
+  // 처음 불러온 목록을 끝까지 그대로 써요: 넘길 때마다 '검사함'으로 저장되는데, 그때 목록이 줄어들면 보던 순서가 밀려요.
+  const [items] = useState(loaded);
   const [i, setI] = useState(0);
   const [pins, setPins] = useState(initial);
   const [draft, setDraft] = useState<{ x: number; y: number } | null>(null);
@@ -19,10 +21,24 @@ export default function Reviewer({ items, pins: initial }: { items: ReviewItem[]
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const item = items[i];
+  const [done, setDone] = useState(false);
+  const pinsRef = useRef(pins); pinsRef.current = pins;
+  const iRef = useRef(i); iRef.current = i;
+  // 그 학생의 마지막 사진을 보고 넘기면 검사 완료: 코멘트가 하나도 없으면 '참 잘했어요' 도장, 있으면 피드백 (2026-12-02 Vella)
+  const finish = useCallback((cur: ReviewItem) => {
+    if (cur.n !== cur.of) return;
+    const any = items.filter((x) => x.appId === cur.appId && x.day === cur.day).some((x) => (pinsRef.current[x.path] ?? []).length > 0);
+    void reviewHomework(cur.appId, cur.day, any);
+  }, [items]);
   const go = useCallback((d: number) => {
     setDraft(null); setText(""); setError("");
+    const cur = items[iRef.current];
+    if (d > 0 && cur) {
+      finish(cur);
+      if (iRef.current === items.length - 1) return setDone(true);
+    }
     setI((v) => { const next = Math.min(items.length - 1, Math.max(0, v + d)); setSeen((s) => new Set(s).add(next)); return next; });
-  }, [items.length]);
+  }, [items, finish]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "TEXTAREA") return;
@@ -32,7 +48,14 @@ export default function Reviewer({ items, pins: initial }: { items: ReviewItem[]
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
-  if (!item) return <p className="card text-center text-slate-500">이 날 사진으로 낸 숙제가 아직 없어요.</p>;
+  if (!item) return <p className="card text-center text-slate-500">볼 숙제 사진이 없어요. 모두 검사했거나 아직 낸 학생이 없어요.</p>;
+  if (done) return (
+    <div className="card space-y-3 text-center">
+      <p className="font-jua text-2xl text-emerald-600">검사 끝! {items.length}장을 모두 봤어요</p>
+      <p className="text-sm text-slate-600">코멘트 없이 넘긴 숙제에는 &apos;참 잘했어요&apos; 도장이 찍혔어요.</p>
+      <button type="button" onClick={() => window.location.reload()} className="btn inline-flex !py-2.5 !text-sm">새로 고침</button>
+    </div>
+  );
   const mine = pins[item.path] ?? [];
 
   function onTap(e: React.MouseEvent<HTMLDivElement>) {
@@ -74,15 +97,15 @@ export default function Reviewer({ items, pins: initial }: { items: ReviewItem[]
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="btn-ghost !py-3 disabled:opacity-40">← 이전</button>
-          <button type="button" onClick={() => go(1)} disabled={i === items.length - 1} className="btn !py-3 disabled:opacity-40">다음 →</button>
+          <button type="button" onClick={() => go(1)} className="btn !py-3">{i === items.length - 1 ? "검사 끝내기" : mine.length === 0 && item.n === item.of ? "참 잘했어요 · 다음 →" : "다음 →"}</button>
         </div>
-        <p className="text-center text-xs text-slate-400">키보드 ← → 로도 넘겨요 · 사진을 누르면 그 자리에 코멘트를 달 수 있어요</p>
+        <p className="text-center text-xs text-slate-400">키보드 ← → 로도 넘겨요 · 코멘트 없이 넘기면 &apos;참 잘했어요&apos; 도장 · 피드백할 곳은 사진을 눌러요</p>
       </div>
 
       <aside className="space-y-3 lg:sticky lg:top-20">
         <div className="card !p-4">
           <p className="font-jua text-2xl text-sky-ink">{item.name}</p>
-          <p className="text-sm text-slate-500">{item.klass} · {item.slot}{item.of > 1 ? ` · 사진 ${item.n}/${item.of}` : ""}</p>
+          <p className="text-sm text-slate-500">{item.klass} · {item.slot}{item.of > 1 ? ` · 사진 ${item.n}/${item.of}` : ""}{item.reviewed ? " · 검사함" : ""}</p>
           <a href={`/admin/students/${item.appId}`} className="mt-1 inline-block text-xs font-bold text-sky-deep underline">학생 화면 열기</a>
         </div>
         {draft && (
@@ -104,7 +127,7 @@ export default function Reviewer({ items, pins: initial }: { items: ReviewItem[]
               {mine.map((p, n) => (
                 <li key={p.id} className="flex items-start gap-2 text-sm">
                   <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-red-500 font-jua text-[11px] text-white">{n + 1}</span>
-                  <span className="min-w-0 flex-1 whitespace-pre-line break-words text-slate-700">{p.body}</span>
+                  <span className="min-w-0 flex-1 whitespace-pre-line break-words text-slate-700">{p.body}{p.reply && <span className="mt-0.5 block rounded-lg bg-sky-soft px-2 py-1 text-xs text-sky-ink">학생 답글: {p.reply}</span>}</span>
                   <button type="button" onClick={() => remove(p.id)} disabled={pending} className="shrink-0 text-xs text-slate-400 underline hover:text-red-500">지우기</button>
                 </li>
               ))}

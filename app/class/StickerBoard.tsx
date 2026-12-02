@@ -5,7 +5,7 @@ import { homeworkSections, linkOf, sectionsForTrack } from "@/lib/homeworkFormat
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { cancelMyHomeworkDone, markHomeworkDone } from "@/app/actions";
+import { cancelMyHomeworkDone, markHomeworkDone, replyToPhotoComment } from "@/app/actions";
 import { dayNumberLabel, homeworkAssignmentDays, isHomeworkStickerEligible, weekDaysFor, type ScheduleClass } from "@/lib/schedule";
 import Cloud from "@/components/Cloud";
 import { boardStatus } from "@/lib/stickerComplete";
@@ -44,10 +44,10 @@ export default function StickerBoard({
   scheduleDays: string[];
   holidays: Record<string, string>;
   attendance: StampAttendance[];
-  homework: { day: string; created_at: string }[];
+  homework: { day: string; created_at: string; stamp?: string | null }[]; // stamp = 쌤이 찍은 '참 잘했어요' 도장
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
   posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
-  photos?: Record<string, { url: string; pins: { x: number; y: number; body: string }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
+  photos?: Record<string, { url: string; pins: { id?: string; x: number; y: number; body: string; reply?: string | null }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
   answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
@@ -417,6 +417,7 @@ export default function StickerBoard({
                 {selectedHomework ? (
                   <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
+                    {selectedHomework.stamp === "good" && <p className="mx-auto mt-1.5 inline-block -rotate-3 rounded-xl border-[3px] border-[#e5707e] px-3 py-1 font-jua text-lg text-[#e5707e]">참 잘했어요</p>}
                     {dayPhotos.length > 0 && (
                       <div className="mt-2 flex justify-center gap-1.5">
                         {dayPhotos.map((ph, n) => (
@@ -471,7 +472,10 @@ export default function StickerBoard({
                   {ph.pins.map((p, n) => (
                     <li key={n} className="flex items-start gap-2 text-[15px] text-slate-700">
                       <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-red-500 font-jua text-xs text-white">{n + 1}</span>
-                      <span className="whitespace-pre-line break-words">{p.body}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block whitespace-pre-line break-words">{p.body}</span>
+                        {p.id && !readOnly && <ReplyBox id={p.id} initial={p.reply ?? ""} />}
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -482,6 +486,44 @@ export default function StickerBoard({
         );
       })()}
     </section>
+  );
+}
+
+// 쌤 코멘트에 답글 (코멘트 하나에 한 번, 고쳐 쓸 수 있어요)
+function ReplyBox({ id, initial }: { id: string; initial: string }) {
+  const [text, setText] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open) {
+    return (
+      <span className="mt-1 block text-sm">
+        {saved && <span className="block rounded-lg bg-[#eaf6fd] px-2.5 py-1.5 text-[#1f5a80]">내 답글: {saved}</span>}
+        <button type="button" onClick={() => setOpen(true)} className="mt-0.5 text-xs font-bold text-[#2b8fc7] underline underline-offset-2">{saved ? "답글 고치기" : "답글 달기"}</button>
+      </span>
+    );
+  }
+  return (
+    <span className="mt-1 block space-y-1.5">
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={300} placeholder="쌤에게 답글을 남겨요" className="w-full rounded-xl border border-[#cfe9f8] px-3 py-2 text-sm" />
+      {msg && <span className="block text-xs font-bold text-red-600">{msg}</span>}
+      <span className="flex gap-2">
+        <button type="button" onClick={() => { setOpen(false); setText(saved); setMsg(""); }} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">취소</button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const res = await replyToPhotoComment(id, text);
+            setBusy(false);
+            if (res.error) return setMsg(res.error);
+            setSaved(text.trim()); setOpen(false); setMsg("");
+          }}
+          className="rounded-full bg-[#2b8fc7] px-3 py-1 text-xs font-bold text-white disabled:opacity-60"
+        >{busy ? "보내는 중…" : "답글 보내기"}</button>
+      </span>
+    </span>
   );
 }
 

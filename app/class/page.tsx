@@ -57,9 +57,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "강의실 · vella_toeic", robots: { index: false } };
 
 // 학생에게 보이는 강의 이름: 회차·날짜·시간대는 칸 제목과 탭에 이미 있으니 과목만 ('시작반 RC' → 'RC 강의', 'LC 공통' → 'LC 강의'). 직접 쓴 제목은 그대로.
-function studentLectureTitle(title: string) {
+// 속성반(both = true)은 시작반 RC와 문풀반 RC를 둘 다 들으니 반 이름을 남겨요 ('시작반 RC 강의' · '문풀반 RC 강의').
+function studentLectureTitle(title: string, both = false) {
   const t = title.replace(/^\d+회 · /, "").replace(/^\d{1,2}\/\d{1,2}\([^)]*\)\s*/, "").replace(/ · (오전반|저녁반)$/, "").trim();
-  if (/^(시작반|문풀반|속성반)\s*RC$/.test(t)) return "RC 강의";
+  const rc = t.match(/^(시작반|문풀반|속성반)\s*RC$/);
+  if (rc) return both && rc[1] !== "속성반" ? `${rc[1]} RC 강의` : "RC 강의";
   if (/^LC(\s*공통)?$/.test(t)) return "LC 강의";
   return t || title;
 }
@@ -137,7 +139,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const hwFeedback = await safe("homeworkFeedback", () => listHomeworkFeedback(paid.map((a) => a.id)), []);
   const photosFor = (appId: string) => Object.fromEntries(stamps.homework.filter((h) => h.app_id === appId && h.photos?.length).map((h) => [h.day, (h.photos ?? []).flatMap((k) => {
     const url = hwUrls.get(k);
-    return url ? [{ url, pins: hwFeedback.filter((f) => f.app_id === appId && f.photo_path === k).map((f) => ({ x: f.x, y: f.y, body: f.body })) }] : [];
+    return url ? [{ url, pins: hwFeedback.filter((f) => f.app_id === appId && f.photo_path === k).map((f) => ({ id: f.id, x: f.x, y: f.y, body: f.body, reply: f.reply ?? null })) }] : [];
   })]));
   const missions = await safe("listMissions", () => listMissions(apps.map((a) => a.id)), []);
   // 권한 오픈: 기수마다 개강일 오전 9시 (그 전에는 예비수강생 · 강의 목록·라이브 링크·음원이 안 열려요). 계산에 실패하면 막지 않아요.
@@ -528,7 +530,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 scheduleDays={studentDays(schedule.days, a.created_at)}
                 holidays={schedule.holidays}
                 attendance={stamps.attendance.filter((stamp) => stamp.app_id === a.id)}
-                homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at }) => ({ day, created_at }))}
+                homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
                 cafeUrl={cafeUrl}
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
@@ -538,7 +540,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 track={a.track}
                 answers={answersByApp.get(a.id) ?? []}
                 photos={photosFor(a.id)}
-                lectures={viewable(a) ? mine.map((l) => ({ id: l.id, day: lectureDay(l), title: studentLectureTitle(l.title), tag: l.slot ? TIME_SLOTS[l.slot] : PARTS[l.part] })) : []}
+                lectures={viewable(a) ? mine
+                  // 속성반: LC는 시작반·문풀반에 같은 수업이 한 번씩 올라가 있어 두 번 보여요 → 같은 날 · 같은 시간대 LC는 하나만
+                  .filter((l, i, all) => a.course !== "intensive" || l.part !== "lc" || all.findIndex((x) => x.part === "lc" && lectureDay(x) === lectureDay(l) && x.slot === l.slot) === i)
+                  .map((l) => ({ id: l.id, day: lectureDay(l), title: studentLectureTitle(l.title, a.course === "intensive"), tag: l.slot ? TIME_SLOTS[l.slot] : PARTS[l.part] })) : []}
               />;
             })()}
             </div>

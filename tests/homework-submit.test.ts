@@ -87,3 +87,23 @@ test("격일반 숙제: 내 수업 다음 수업일(안 듣는 날)에 올라온
   assert.equal(homeworkSourceDay("2026-12-07", all, true), null); // 마지막 수업 뒤에는 없음
   assert.equal(homeworkSourceDay("2026-12-01", all, false), "2026-12-01"); // 주 4일·단과·속성반은 그날 글
 });
+
+test("숙제 검사: 넘기면 도장 · 코멘트 · 학생 답글(자기 것만) · 다시 내면 검사 표시가 지워져요", async () => {
+  const { addHomeworkFeedback, listHomeworkFeedback, setFeedbackReply, setHomeworkReview } = await import("@/lib/db");
+  const app = "aaaaaaaa-2222-4333-8444-555555555555", other = "bbbbbbbb-2222-4333-8444-555555555555";
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  await saveHomeworkPhotos(app, "2026-12", "2026-12-03", [jpg]);
+  await setHomeworkReview(app, "2026-12-03", "good");
+  let row = (await listStamps([app])).homework.find((h) => h.day === "2026-12-03")!;
+  assert.equal(row.stamp, "good");
+  assert.ok(row.reviewed_at);
+  const f = await addHomeworkFeedback({ app_id: app, day: "2026-12-03", photo_path: row.photos![0], x: 0.4, y: 0.2, body: "주어·동사 표시" });
+  assert.equal(await setFeedbackReply(f.id, [other], "남의 답글"), false); // 다른 학생은 답글을 못 달아요
+  assert.equal(await setFeedbackReply(f.id, [app], "네 고칠게요"), true);
+  assert.equal((await listHomeworkFeedback([app]))[0].reply, "네 고칠게요");
+  await new Promise((r) => setTimeout(r, 5));
+  await saveHomeworkPhotos(app, "2026-12", "2026-12-03", [jpg]); // 다시 제출 → 다시 검사
+  row = (await listStamps([app])).homework.find((h) => h.day === "2026-12-03")!;
+  assert.equal(row.stamp ?? null, null);
+  assert.equal(row.reviewed_at ?? null, null);
+});

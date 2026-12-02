@@ -219,7 +219,7 @@ export const isPreview = !sb;
 
 export type Stamp = { app_id: string; day: string };
 export type Attendance = Stamp & { late?: boolean };
-export type Homework = Stamp & { photo_path: string | null; created_at: string; photos?: string[] }; // photos = 사이트로 낸 숙제 사진 경로 (SQL 55)
+export type Homework = Stamp & { photo_path: string | null; created_at: string; photos?: string[]; reviewed_at?: string | null; stamp?: "good" | null }; // reviewed_at·stamp = 쌤이 사진을 본 시각 · '참 잘했어요' 도장 (SQL 61) // photos = 사이트로 낸 숙제 사진 경로 (SQL 55)
 
 type Mem = {
   apps: Application[];
@@ -1551,7 +1551,7 @@ export async function listStamps(appIds: string[]): Promise<{ attendance: Attend
     const db = sb;
     const [attendance, homework] = await Promise.all([
       inChunks(ok, (chunk) => allRows<Attendance>((from, to) => db.from("attendance").select("app_id, day, late").in("app_id", chunk).order("app_id").order("day").range(from, to))),
-      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at, photos").in("app_id", chunk).order("app_id").order("day").range(from, to))),
+      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at, photos, reviewed_at, stamp").in("app_id", chunk).order("app_id").order("day").range(from, to))),
     ]);
     return { attendance, homework };
   }
@@ -1613,7 +1613,7 @@ export async function saveHomeworkPhotos(app_id: string, cohort: string, day: st
         throw up.error;
       }
     }
-    const row = { app_id, day, photos: paths, photo_path: null, created_at: (old?.created_at as string | undefined) ?? createdAt ?? new Date().toISOString() };
+    const row = { app_id, day, photos: paths, photo_path: null, reviewed_at: null, stamp: null, created_at: (old?.created_at as string | undefined) ?? createdAt ?? new Date().toISOString() };
     const { error } = await sb.from("homework").upsert(row, { onConflict: "app_id,day" });
     if (error) {
       await sb.storage.from(BUCKET).remove(paths);
@@ -1626,7 +1626,7 @@ export async function saveHomeworkPhotos(app_id: string, cohort: string, day: st
   const old = mem.homework.find((x) => x.app_id === app_id && x.day === day);
   for (const k of old?.photos ?? []) delete mem.photos[k];
   images.forEach((img, i) => { mem.photos[paths[i]] = `data:image/jpeg;base64,${img.toString("base64")}`; });
-  if (old) old.photos = paths;
+  if (old) { old.photos = paths; old.reviewed_at = null; old.stamp = null; }
   else mem.homework.push({ app_id, day, photo_path: null, photos: paths, created_at: createdAt ?? new Date().toISOString() });
 }
 
@@ -1685,20 +1685,20 @@ export async function removeHomeworkPostPhoto(cohort: string, course: "start" | 
 }
 
 // ── 숙제 사진 코멘트 (SQL 60): 쌤이 사진의 한 지점을 눌러 남기는 피드백. 학생은 자기 사진 것만 봐요 ──
-export type HomeworkFeedback = { id: string; app_id: string; day: string; photo_path: string; x: number; y: number; body: string; created_at: string };
+export type HomeworkFeedback = { id: string; app_id: string; day: string; photo_path: string; x: number; y: number; body: string; created_at: string; reply?: string | null; replied_at?: string | null };
 const memFeedback = (): HomeworkFeedback[] => ((mem as unknown as { hwFeedback?: HomeworkFeedback[] }).hwFeedback ??= []);
 export async function listHomeworkFeedback(appIds: string[]): Promise<HomeworkFeedback[]> {
   const ok = appIds.filter(isUuid);
   if (ok.length === 0) return [];
   if (sb) {
     const db = sb;
-    return inChunks(ok, (chunk) => allRows<HomeworkFeedback>((from, to) => db.from("homework_feedback").select("id, app_id, day, photo_path, x, y, body, created_at").in("app_id", chunk).order("created_at").order("id").range(from, to)));
+    return inChunks(ok, (chunk) => allRows<HomeworkFeedback>((from, to) => db.from("homework_feedback").select("id, app_id, day, photo_path, x, y, body, created_at, reply, replied_at").in("app_id", chunk).order("created_at").order("id").range(from, to)));
   }
   return memFeedback().filter((f) => ok.includes(f.app_id));
 }
 export async function addHomeworkFeedback(row: Omit<HomeworkFeedback, "id" | "created_at">): Promise<HomeworkFeedback> {
   if (sb) {
-    const { data, error } = await sb.from("homework_feedback").insert(row).select("id, app_id, day, photo_path, x, y, body, created_at").single();
+    const { data, error } = await sb.from("homework_feedback").insert(row).select("id, app_id, day, photo_path, x, y, body, created_at, reply, replied_at").single();
     if (error) throw error;
     return data as HomeworkFeedback;
   }
@@ -1716,6 +1716,31 @@ export async function deleteHomeworkFeedback(id: string) {
   const list = memFeedback();
   const i = list.findIndex((f) => f.id === id);
   if (i >= 0) list.splice(i, 1);
+}
+
+// 숙제 검사 표시 (SQL 61): 쌤이 사진을 보고 넘기면 검사한 시각, 코멘트 없이 넘겼으면 '참 잘했어요' 도장(good)
+export async function setHomeworkReview(app_id: string, day: string, stamp: "good" | null) {
+  const patch = { reviewed_at: new Date().toISOString(), stamp };
+  if (sb) {
+    const { error } = await sb.from("homework").update(patch).eq("app_id", app_id).eq("day", day);
+    if (error) throw error;
+    return;
+  }
+  const row = mem.homework.find((x) => x.app_id === app_id && x.day === day);
+  if (row) Object.assign(row, patch);
+}
+// 학생 답글: 자기 신청(appIds)의 코멘트에만
+export async function setFeedbackReply(id: string, appIds: string[], reply: string) {
+  if (!isUuid(id) || appIds.length === 0) return false;
+  const patch = { reply: reply || null, replied_at: reply ? new Date().toISOString() : null };
+  if (sb) {
+    const { data, error } = await sb.from("homework_feedback").update(patch).eq("id", id).in("app_id", appIds).select("id");
+    if (error) throw error;
+    return (data?.length ?? 0) > 0;
+  }
+  const f = memFeedback().find((x) => x.id === id && appIds.includes(x.app_id));
+  if (f) Object.assign(f, patch);
+  return !!f;
 }
 
 // 지난 기수 숙제 사진 지우기 (스티커 기록은 남김)

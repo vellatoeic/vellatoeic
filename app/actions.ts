@@ -7,7 +7,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, addHomeworkFeedback as saveHomeworkFeedback, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1555,6 +1555,23 @@ export async function removePhotoComment(id: string) {
   if (!(await isAdmin())) return;
   await dropHomeworkFeedback(id);
   revalidatePath("/class");
+}
+
+// 관리자: 사진을 보고 넘김 → 검사 완료. 코멘트 없이 넘긴 숙제는 '참 잘했어요' 도장 (2026-12-02 Vella)
+export async function reviewHomework(appId: string, day: string, hasComment: boolean) {
+  if (!(await isAdmin())) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  await setHomeworkReview(appId, day, hasComment ? null : "good");
+  revalidatePath("/class");
+}
+// 학생: 쌤 코멘트에 답글 (코멘트 하나에 한 번, 고쳐 쓸 수 있어요)
+export async function replyToPhotoComment(feedbackId: string, text: string): Promise<{ ok?: true; error?: string }> {
+  if (await isViewOnly()) return { error: "보기 전용 화면에서는 쓸 수 없어요." };
+  const ids = await getStudentIds();
+  const ok = await setFeedbackReply(feedbackId, ids, text.replace(/\r/g, "").trim().slice(0, 300));
+  if (!ok) return { error: "다시 로그인한 뒤 써 주세요." };
+  revalidatePath("/class");
+  return { ok: true };
 }
 
 // 관리자: 그날 숙제 글 올리기 (반별: 시작반·문풀반, 속성반은 둘 다 봐요)
