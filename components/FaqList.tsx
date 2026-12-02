@@ -11,8 +11,8 @@ export default function FaqList({ items }: { items: FaqItem[] }) {
     <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
       {categories.map((c) => (
         <details key={c} className="group/cat rounded-[20px] border border-sky-deep/15 bg-white/70 p-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5">
-            <span className="font-jua text-lg text-sky-ink"><IconText text={c} /></span>
+          <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
+            <span className="font-jua text-lg leading-tight text-sky-ink"><IconText text={c} /></span>
             <span className="text-xl text-sky-deep transition group-open/cat:rotate-90">›</span>
           </summary>
           <div className="mt-1 space-y-2">
