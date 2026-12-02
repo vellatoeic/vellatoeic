@@ -5,6 +5,43 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GRADE_LABEL, seenLabel, type Grade } from "@/lib/grades";
 import type { RosterRow } from "@/lib/rosterServer";
+import { saveStudentAdminNote } from "@/app/actions";
+
+// 학생 특이사항 (쌤만 보는 메모, 개인번호별이라 달이 바뀌어도 이어져요). 줄에서 바로 쓰고 고쳐요.
+function NoteBox({ no, initial }: { no: string | null; initial: string | null }) {
+  const [saved, setSaved] = useState(initial ?? "");
+  const [text, setText] = useState(initial ?? "");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  if (!no) return null;
+  if (!open) {
+    return saved
+      ? <button type="button" onClick={() => setOpen(true)} className="block w-full rounded-lg bg-amber-50 px-2 py-1 text-left text-xs text-amber-800 ring-1 ring-amber-200" title="눌러서 고치기"><b>특이사항</b> {saved}</button>
+      : <button type="button" onClick={() => setOpen(true)} className="text-xs text-slate-400 underline underline-offset-2 hover:text-sky-deep">특이사항 쓰기</button>;
+  }
+  return (
+    <div className="space-y-1">
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={500} autoFocus placeholder="예) 12/5 시험 예정 · 오전반으로 옮기고 싶어 함" className="input !py-1.5 text-sm" />
+      {msg && <p className="text-xs font-bold text-red-600">{msg}</p>}
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => { setOpen(false); setText(saved); setMsg(""); }} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">취소</button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const res = await saveStudentAdminNote(no, text);
+            setBusy(false);
+            if (res.error) return setMsg(res.error);
+            setSaved(text.trim()); setOpen(false); setMsg("");
+          }}
+          className="rounded-full bg-sky-deep px-3 py-1 text-xs font-bold text-white disabled:opacity-60"
+        >{busy ? "저장 중…" : "저장"}</button>
+      </div>
+    </div>
+  );
+}
 
 // 관리 [학생 명단]: 칩(등급·수강 월·레벨·로그인)으로 고르고, 이름·번호·휴대폰으로 바로 찾기. 기본은 최근 신청순.
 type GradeFilter = "all" | Grade;
@@ -37,7 +74,7 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
     month: (r: RosterRow, m: string) => m === "all" || r.months.some((x) => x.cohort === m && active(x.status)),
     level: (r: RosterRow, l: Level) => l === "all" || r.course === l,
     login: (r: RosterRow, l: LoginFilter) => l === "all" || (l === "none" ? r.providers.length === 0 : r.providers.includes(l)),
-    q: (r: RosterRow) => !q.trim() || r.search.includes(q.replace(/[\s-]/g, "")),
+    q: (r: RosterRow) => !q.trim() || r.search.includes(q.replace(/[\s-]/g, "")) || (r.note ?? "").includes(q.trim()),
     news: (r: RosterRow) => !news || !!r.guest?.optIn,
     care: (r: RosterRow) => !care || !!r.study?.flagged || (r.study?.streak ?? 0) >= 2, // 출석·숙제 관리가 필요한 학생만
   };
@@ -137,6 +174,7 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
                   {!active(m.status) && <span className="ml-1 text-xs no-underline">{m.statusLabel}</span>}
                 </p>
               ))}
+              <NoteBox no={r.no} initial={r.note} />
               {/* 이번 달 출석·숙제 (수업 중인 달 · 지난 수업 기준). 이름을 누르면 스티커판·날짜별 기록이 열려요 */}
               {r.study && r.study.past > 0 && (
                 <p className="flex flex-wrap items-center gap-x-2 text-xs">

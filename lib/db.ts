@@ -2162,7 +2162,7 @@ export async function countExamReview(): Promise<number> {
 }
 
 // ── 학생 '내 정보' (SQL 44, 규칙 lib/profile.ts) ──
-export type StudentProfile = { student_no: string; phone: string | null; target_score: number | null; reasons: string[]; reason_note: string | null; updated_at?: string; last_login_at?: string | null; last_login_via?: string | null; last_seen_at?: string | null };
+export type StudentProfile = { student_no: string; phone: string | null; target_score: number | null; reasons: string[]; reason_note: string | null; admin_note?: string | null; /* 쌤만 보는 특이사항 (SQL 63) */ updated_at?: string; last_login_at?: string | null; last_login_via?: string | null; last_seen_at?: string | null };
 
 export async function getStudentProfiles(nos: string[]): Promise<StudentProfile[]> {
   const ok = [...new Set(nos.filter((n) => /^[1-9][0-9]{5}$/.test(n)))];
@@ -2170,7 +2170,7 @@ export async function getStudentProfiles(nos: string[]): Promise<StudentProfile[
   if (sb) {
     const db = sb;
     return inChunks(ok, async (chunk) => {
-      const { data, error } = await db.from("student_profiles").select("student_no,phone,target_score,reasons,reason_note,updated_at,last_login_at,last_login_via,last_seen_at").in("student_no", chunk);
+      const { data, error } = await db.from("student_profiles").select("student_no,phone,target_score,reasons,reason_note,updated_at,last_login_at,last_login_via,last_seen_at,admin_note").in("student_no", chunk);
       if (error) throw error;
       return data as StudentProfile[];
     });
@@ -2179,6 +2179,20 @@ export async function getStudentProfiles(nos: string[]): Promise<StudentProfile[
 }
 
 // 칸 하나씩 저장 (한 장에 한 질문): 없으면 만들고, 있으면 그 칸만 바꿔요
+// 쌤 메모(특이사항)만 저장: updated_at(학생이 내 정보를 고친 시각)은 건드리지 않아요
+export async function saveStudentNote(no: string, note: string) {
+  if (!/^[1-9][0-9]{5}$/.test(no)) return;
+  if (sb) {
+    const { error } = await sb.from("student_profiles").upsert({ student_no: no, admin_note: note || null }, { onConflict: "student_no" });
+    if (error) throw error;
+    return;
+  }
+  const list = (mem.profiles ??= []);
+  const old = list.find((p) => p.student_no === no);
+  if (old) old.admin_note = note || null;
+  else list.push({ student_no: no, phone: null, target_score: null, reasons: [], reason_note: null, admin_note: note || null });
+}
+
 export async function saveStudentProfile(no: string, patch: Partial<Omit<StudentProfile, "student_no" | "updated_at">>) {
   if (!/^[1-9][0-9]{5}$/.test(no)) return;
   const row = { student_no: no, ...patch, updated_at: new Date().toISOString() };

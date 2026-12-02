@@ -3,7 +3,7 @@ import { studentNudges } from "@/lib/studentNudges";
 import { homeworkSourceDay } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL, DESK } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -11,6 +11,8 @@ import IconText from "@/components/IconText";
 import StudentTabBar from "@/components/StudentTabBar";
 import NoticePopupHost from "@/components/notices/NoticePopupHost";
 import BookReceived from "@/components/BookReceived";
+import BookReceivedPopup from "@/components/BookReceivedPopup";
+import RemindPopup from "@/components/RemindPopup";
 import TestForm from "@/components/tests/TestForm";
 import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
@@ -271,6 +273,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
+      {apps.some((a) => a.receipt_status === "retry") && <RemindPopup storageKey={`vella-receipt-popup:${today}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
       {apps.some((a) => a.receipt_status === "retry") && (
         <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
           <b className="block font-jua text-xl text-red-600">안내된 수강증 확인 후 재업로드 해 주세요!</b>
@@ -426,6 +429,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
       {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid").map((a) => (
         <BookReceived key={a.id} id={a.id} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
+      ))}
+      {/* 수령 희망일이 됐는데 아직 인증하지 않은 학생: 하루에 한 번 팝업 (보기 전용 중에는 안 떠요) */}
+      {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid" && (!a.pickup_date || a.pickup_date <= today)).slice(0, 1).map((a) => (
+        <BookReceivedPopup key={a.id} id={a.id} desk={DESK} today={today} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
 
       </div>

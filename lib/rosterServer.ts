@@ -40,6 +40,7 @@ export type RosterRow = {
   phone: string | null;
   latestAt: string; // 가장 최근 신청 시각
   study: { past: number; attended: number; absent: number; streak: number; hwDue: number; hwDone: number; flagged: boolean } | null; // 수업 중인 달의 출석·숙제 (학생 명단에서 바로 보기)
+  note: string | null; // 쌤만 보는 특이사항 (개인번호별)
   search: string; // 이름·번호·휴대폰·입금자 (공백·- 없이)
 };
 
@@ -107,6 +108,7 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
       key: no ?? [...accounts][0] ?? main.id,
       appId: main.id,
       study: studyOf(main.id),
+      note: profile?.admin_note ?? null,
       name: main.name,
       no,
       photo: photoOf(myLinks),
@@ -136,6 +138,7 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
       key: pr.student_no ?? pr.account_id,
       appId: "",
       study: null,
+      note: null,
       name: pr.name,
       no: pr.student_no,
       photo: photoOf(myLinks),

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { todayKST } from "@/lib/config";
+import RemindPopup from "@/components/RemindPopup";
 import "./dashboard.css";
 import Icon from "@/components/Icon";
 import StudentTabBar from "@/components/StudentTabBar";
@@ -62,6 +64,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       <NoticePopupHost />
       {d.audio && d.audio.count > 0 && <AudioPopup cohort={a.cohort} end={d.audio.end} />}
 
+      {a.receipt_status === "retry" && <RemindPopup storageKey={`vella-receipt-popup:${todayKST()}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
       {a.receipt_status === "retry" && (
         <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
           <b className="block font-jua text-xl text-red-600">안내된 수강증 확인 후 재업로드 해 주세요!</b>
