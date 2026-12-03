@@ -44,7 +44,7 @@ test("숙제 글: 기수·반·날짜마다 하나, 다시 저장하면 바뀜",
   assert.equal((await listHomeworkPosts("2026-11")).length, 0);
 });
 
-import { answerLabel, fixBookNames, homeworkSections, photoLimit, sectionsForTrack } from "@/lib/homeworkFormat";
+import { answerLabel, fixBookNames, homeworkSections, photoLimit, sectionsForTrack, vocaTestNo } from "@/lib/homeworkFormat";
 
 test("숙제 글 모양: RC/LC 줄 = 과목, 번호 줄 = 항목, 아래 줄 = 설명 · 단과는 자기 과목만", () => {
   const body = "RC\n\n1. 개념집 진도 복습\n별표 위주 필기는 반드시 암기!\n\n2. 문제집 5p 풀기\n\n4. 단어일기 DAY 1\n(RC 본 교재 뒷편에 있습니다-!)\n모두 암기해오기\n\n■ LC\n1) 영어발음 뽀개기\n필기 위주 복습";
@@ -125,4 +125,11 @@ test("숙제 사진 장수 = '제출하기' 줄 수 (3~8장, 단과는 자기 �
   assert.equal(fixBookNames("start", "(본 교재 뒷편에 오답노트 있습니다-!)\n(본 교재 뒷편에 있습니다-!)"), "(개념집 뒷편에 오답노트 있습니다-!)\n(RC 교재 뒷편에 있습니다-!)");
   assert.equal(fixBookNames("start", "(RC 본 교재 뒷편에 있습니다-!)"), "(RC 교재 뒷편에 있습니다-!)");
   assert.equal(fixBookNames("solve", "(본 교재 뒷편에 있습니다-!)"), "(본 교재 뒷편에 있습니다-!)");
+});
+
+test("단어 테스트 답안 번호: '단어일기 DAY n' 항목에 테스트가 있을 때만", () => {
+  assert.equal(vocaTestNo("RC\n4. 단어일기 DAY 3\n모두 암기 후 22p 테스트 보고 채점"), 3);
+  assert.equal(vocaTestNo("RC\n4. 단어일기 DAY 2\n모두 암기해오기"), null); // 테스트가 없는 날
+  assert.equal(vocaTestNo("RC\n4. 단어일기 DAY 12\n암기\n\n[단어 테스트 답안]"), 12);
+  assert.equal(vocaTestNo("RC\n1. 문제집 5p"), null);
 });

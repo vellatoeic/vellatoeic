@@ -48,7 +48,7 @@ export default function StickerBoard({
   attendance: StampAttendance[];
   homework: { day: string; created_at: string; stamp?: string | null }[]; // stamp = 쌤이 찍은 '참 잘했어요' 도장
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
-  posts?: Record<string, { label: string; body: string; images?: string[] }[]>; // 날짜 → 쌤이 올린 숙제 글
+  posts?: Record<string, { label: string; body: string; images?: string[]; voca?: { no: number; items: [string, string][] } }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, { url: string; pins: { id?: string; x: number; y: number; body: string; reply?: string | null }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
   answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
@@ -408,6 +408,20 @@ export default function StickerBoard({
                           </ul>
                         </div>
                       ))}
+                      {/* 단어 테스트 답안 (자동): 테스트를 본 뒤에 눌러 펼쳐요 */}
+                      {post.voca && (
+                        <details className="mt-2 rounded-xl bg-white/80 ring-1 ring-[#ffe58a]">
+                          <summary className="cursor-pointer list-none px-3 py-2.5 text-center font-jua text-sm text-[#1f5a80]">단어 테스트 답안 보기 <span className="font-body text-xs font-normal text-[#7aa3bd]">· VOCA Test {post.voca.no} · 테스트를 본 뒤에 눌러요</span></summary>
+                          <ol className="grid gap-x-3 px-3 pb-3 text-[13px] sm:grid-cols-2">
+                            {post.voca.items.map(([word, meaning], n) => (
+                              <li key={n} className="flex gap-2 border-t border-[#fff0b8] py-1.5">
+                                <span className="w-5 shrink-0 text-right font-jua text-[#b8922a]">{n + 1}</span>
+                                <span className="min-w-0 break-words"><b className="text-[#1f3d52]">{word}</b><span className="block text-[#6b6f76]">{meaning}</span></span>
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                      )}
                       {(post.images?.length ?? 0) > 0 && (answerLabel(post.body) ? (
                         <details className="mt-2 rounded-xl bg-white/70 ring-1 ring-[#ffe58a]">
                           <summary className="cursor-pointer list-none px-3 py-2.5 text-center font-jua text-sm text-[#1f5a80]">{answerLabel(post.body)} 보기 <span className="font-body text-xs font-normal text-[#7aa3bd]">· 테스트를 본 뒤에 눌러요</span></summary>

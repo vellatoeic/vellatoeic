@@ -1640,6 +1640,14 @@ export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]>
   }
   return memPosts().filter((x) => x.cohort === cohort);
 }
+// 단어 테스트 답안 (SQL 67 voca_answers: 반 · 테스트 번호 · [단어, 뜻] 목록). 필요한 번호만 읽어요.
+export type VocaKey = { test_no: number; items: [string, string][] };
+export async function listVocaKeys(course: string, nos: number[]): Promise<VocaKey[]> {
+  if (!sb || nos.length === 0) return [];
+  const { data, error } = await sb.from("voca_answers").select("test_no, items").eq("course", course).in("test_no", nos);
+  if (error) throw error;
+  return (data ?? []) as VocaKey[];
+}
 // 글을 비우면 그날 숙제 글이 없는 것으로 (빈 글로 저장)
 export async function saveHomeworkPost(cohort: string, course: "start" | "solve", day: string, body: string) {
   const row = { cohort, course, day, body, updated_at: new Date().toISOString() };
