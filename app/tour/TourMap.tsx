@@ -3,48 +3,34 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { SLOGAN } from "@/lib/config";
-import { CenterArt, Cloud, ExamArt, FinderArt, LiveArt, OnlineArt, PlazaArt, StarArt, TeacherArt, TheaterArt, Tree } from "./TourArt";
+import Link from "next/link";
+import { Cloud, StarArt, Tree } from "./TourArt";
+import PlaceArt from "./PlaceArt";
+import { type TourPlace } from "./places";
+import { readVisited } from "./visited";
 
 // 벨라토익 둘러보기 (2026-12-02 Vella, 학생에게 보이는 글에는 '마을'이라는 말을 쓰지 않아요: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
-// 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 장소를 누르면 소개와 바로가기 버튼이 올라와요.
-export type TourLink = { label: string; href: string; out?: boolean; main?: boolean };
-export type TourPlace = { id: string; name: string; tag: string; title: string; lines: string[]; links: TourLink[] };
-
-const ART: Record<string, () => React.ReactNode> = { center: CenterArt, live: LiveArt, online: OnlineArt, plaza: PlazaArt, finder: FinderArt, theater: TheaterArt, teacher: TeacherArt, exam: ExamArt };
-// 건물 그림 (2026-12-02 Vella가 만든 수채 스티커 그림, public/img/tour/*.webp · 투명 배경 · 가로 560px). 그림이 없는 건물은 직접 그린 SVG(ART)를 써요.
-const IMG: Record<string, { w: number; h: number }> = {
-  center: { w: 430, h: 560 }, online: { w: 560, h: 389 }, finder: { w: 444, h: 560 }, plaza: { w: 560, h: 502 },
-  teacher: { w: 536, h: 560 }, live: { w: 546, h: 560 }, theater: { w: 560, h: 540 },
-};
-const IMG_VER = 2; // 그림 파일을 바꾸면 숫자를 올려요 (브라우저가 예전 그림을 기억하지 않게)
-function PlaceArt({ id, eager = false, drawn = false }: { id: string; eager?: boolean; drawn?: boolean }) {
-  const img = drawn ? undefined : IMG[id]; // drawn = 비교용: 직접 그린 SVG 버전 (/tour?v=1)
-  // eslint-disable-next-line @next/next/no-img-element
-  if (img) return <img src={`/img/tour/${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
-  const Art = ART[id];
-  return Art ? <Art /> : null;
-}
+// 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
 export default function TourMap({ places, drawn = false }: { places: TourPlace[]; drawn?: boolean }) {
   const [welcome, setWelcome] = useState(false);
   const [skipWeek, setSkipWeek] = useState(false);
-  const [open, setOpen] = useState<TourPlace | null>(null);
   const [visited, setVisited] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
+    setVisited(readVisited());
     try { const until = Number(localStorage.getItem(SEEN) ?? 0); if (!(until > Date.now())) setWelcome(true); } catch { setWelcome(true); }
   }, []);
   useEffect(() => {
-    document.body.style.overflow = welcome || open ? "hidden" : "";
+    document.body.style.overflow = welcome ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
-  }, [welcome, open]);
+  }, [welcome]);
   const closeWelcome = () => {
     if (skipWeek) { try { localStorage.setItem(SEEN, String(Date.now() + 7 * 86400000)); } catch { /* 저장이 안 돼도 닫혀요 */ } }
     setWelcome(false);
   };
-  const pick = (p: TourPlace) => { setOpen(p); setVisited((v) => (v.includes(p.id) ? v : [...v, p.id])); };
 
   return (
     <div className="tour">
@@ -63,19 +49,19 @@ export default function TourMap({ places, drawn = false }: { places: TourPlace[]
         <div className="tour-sign"><span>토익의 시작</span><b>VELLA TOEIC</b><i>{SLOGAN}</i></div>
         {places.map((p) => {
           return (
-            <button key={p.id} type="button" onClick={() => pick(p)} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 둘러보기`}>
+            <Link key={p.id} href={`/tour/${p.id}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
               <PlaceArt id={p.id} eager drawn={drawn} />
               <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
-            </button>
+            </Link>
           );
         })}
       </div>
-      <p className="tour-hint">건물을 눌러 둘러보세요 · {visited.length}/{places.length}곳 방문</p>
+      <p className="tour-hint">건물을 눌러 들어가 보세요 · {visited.length}/{places.length}곳 방문</p>
 
       {/* 목록으로도 보기 (지도가 작게 보이는 화면 · 화면 읽기 도구용) */}
       <ul className="tour-list">
         {places.map((p) => (
-          <li key={p.id}><button type="button" onClick={() => pick(p)}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></button></li>
+          <li key={p.id}><Link href={`/tour/${p.id}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
         ))}
       </ul>
 
@@ -92,22 +78,6 @@ export default function TourMap({ places, drawn = false }: { places: TourPlace[]
               <a href="/" className="tour-btn" onClick={closeWelcome}>등록 완료했어요<small>교재 신청 · 강의실로 가기</small></a>
             </div>
             <label className="tour-skip"><input type="checkbox" checked={skipWeek} onChange={(e) => setSkipWeek(e.target.checked)} /> 일주일간 보지 않기</label>
-          </div>
-        </div>, document.body)}
-
-      {mounted && open && createPortal(
-        <div className="tour-dim" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
-          <div className="tour-card" onClick={(e) => e.stopPropagation()}>
-            <div className="tour-card-art"><PlaceArt id={open.id} eager drawn={drawn} /></div>
-            <p className="tour-kicker">{open.name}</p>
-            <h2>{open.title}</h2>
-            <ul className="tour-lines">{open.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-            <div className="tour-links">
-              {open.links.map((l) => (
-                <a key={l.href + l.label} href={l.href} className={`tour-btn${l.main ? " main" : ""}`} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{l.label}{l.out ? " ↗" : ""}</a>
-              ))}
-            </div>
-            <button type="button" className="tour-close" onClick={() => setOpen(null)}>지도로 돌아가기</button>
           </div>
         </div>, document.body)}
     </div>

@@ -39,7 +39,7 @@
 
 .tour-hint { margin-top: 12px; text-align: center; font-size: .85rem; color: #4c7189; }
 .tour-list { margin-top: 14px; display: grid; gap: 8px; }
-.tour-list button { width: 100%; display: flex; align-items: center; gap: 10px; border-radius: 16px; background: #fff; padding: 12px 16px; text-align: left; box-shadow: 0 2px 0 #d5ecf9; }
+.tour-list a { width: 100%; display: flex; align-items: center; gap: 10px; border-radius: 16px; background: #fff; padding: 12px 16px; text-align: left; box-shadow: 0 2px 0 #d5ecf9; }
 .tour-list b { font-weight: 800; } .tour-list span { flex: 1; font-size: .85rem; color: #4c7189; } .tour-list i { font-style: normal; color: var(--deep); font-weight: 800; }
 
 .tour-dim { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: rgba(18, 64, 92, .45); padding: 12px; }
@@ -63,7 +63,34 @@
 .tour-close, .tour-skip { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: #6b8ea5; }
 .tour-close { text-decoration: underline; text-underline-offset: 3px; }
 
+/* ── 건물 전용 화면 (/tour/[id]) ── */
+.tour-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; border-radius: 99px; background: #12405c; padding: 9px 16px; font-size: .88rem; font-weight: 800; color: #fff; box-shadow: 0 3px 0 #0b2c40; }
+.tour-room-grid { margin-top: 12px; display: grid; gap: 16px; }
+.tour-stage { position: relative; overflow: hidden; border-radius: 28px; min-height: 250px; padding: 22px 16px 54px; display: grid; place-items: end center; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 58%, #dff0d8 58%, #eef8e9 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
+.tour-stage-art { position: relative; width: min(62%, 250px); }
+.tour-stage-art .tour-img { width: 100%; max-height: 250px; object-fit: contain; }
+.tour-stage-name { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) rotate(-2deg); border-radius: 12px; background: #12405c; padding: 6px 16px; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 3px 0 #0b2c40; }
+.tour-stage .tour-tree { position: absolute; width: 7%; bottom: 30%; } .tour-stage .tour-tree.s1 { left: 7%; } .tour-stage .tour-tree.s2 { right: 8%; bottom: 26%; }
+.tour-room-body { text-align: left; }
+.tour-room-body h1 { margin-top: 8px; font-size: 1.55rem; font-weight: 800; line-height: 1.3; }
+.tour-things-title { margin-top: 18px; font-size: .85rem; font-weight: 800; color: #4c7189; }
+.tour-things { margin-top: 8px; display: grid; gap: 8px; }
+.tour-thing { display: flex; align-items: center; gap: 12px; border-radius: 18px; background: #fff; padding: 13px 14px; color: #12405c; box-shadow: 0 3px 0 #d5ecf9; }
+.tour-thing .n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #eaf6fd; font-size: .85rem; font-weight: 800; color: #2b8fc7; }
+.tour-thing b { flex: 1; font-weight: 800; } .tour-thing i { font-style: normal; font-weight: 800; color: #2b8fc7; }
+.tour-thing.main { background: linear-gradient(135deg, #4fb3e8, #2b8fc7 60%, #1f78ad); color: #fff; box-shadow: 0 4px 0 #1f6f9e; }
+.tour-thing.main .n { background: rgba(255, 255, 255, .25); color: #fff; } .tour-thing.main i { color: #fff; }
+.tour-thing:active { transform: translateY(2px); }
+.tour-nextprev { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tour-nextprev a { border-radius: 16px; background: #eaf6fd; padding: 10px 14px; } .tour-nextprev a:last-child { text-align: right; }
+.tour-nextprev small { display: block; font-size: .74rem; color: #4c7189; } .tour-nextprev b { font-weight: 800; }
+
 @media (min-width: 900px) {
+  .tour-room-grid { grid-template-columns: 1.05fr 1fr; gap: 28px; align-items: center; margin-top: 18px; }
+  .tour-stage { min-height: 460px; } .tour-stage-art { width: min(64%, 380px); } .tour-stage-art .tour-img { max-height: 380px; }
+  .tour-stage-name { font-size: 1.1rem; bottom: 20px; } .tour-stage .tour-tree { width: 5%; }
+  .tour-room-body h1 { font-size: 2rem; }
+
   /* 바깥 틀(48rem)을 벗어나 넓게 (큰 모니터 배율 --z 고려) */
   .tour-wrap { margin-inline: calc(50% - min(36rem, 50vw / var(--z, 1) - 1rem)); }
   .tour-head h1 { font-size: 2.4rem; }
