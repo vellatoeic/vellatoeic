@@ -12,6 +12,21 @@ export type HwSection = { subject: "RC" | "LC" | null; items: HwItem[] };
 const SUBJECT = /^[\s[\](){}<>■□▶▷#*|·:\-–—]*(RC|LC)[\s[\](){}<>■□▶▷#*|·:\-–—]*$/i;
 const NUMBERED = /^\s*(\d{1,2})\s*[.)]\s*(.+)$/;
 
+// 숙제 사진 장수 (2026-12-03 Vella: '제출하기'라고 적힌 만큼 올릴 수 있게):
+// 그날 학생에게 보이는 숙제 글에서 '제출하기'가 적힌 줄 수 = 올릴 수 있는 장수. 적어도 3장, 많아도 8장(한 번에 보내는 용량 한도).
+export const HW_PHOTO_MIN = 3, HW_PHOTO_MAX = 8;
+export function photoLimit(bodies: string[], track: string): number {
+  let n = 0;
+  for (const body of bodies) for (const sec of sectionsForTrack(homeworkSections(body), track)) for (const it of sec.items) n += [it.title, ...it.notes].filter((l) => l.includes("제출하기")).length;
+  return Math.min(HW_PHOTO_MAX, Math.max(HW_PHOTO_MIN, n));
+}
+
+// 시작반 교재 위치 문구 (2026-12-03 Vella): 오답노트는 '개념집' 뒷편, 단어일기는 'RC 교재' 뒷편 — '본 교재'라고 쓴 글은 저장할 때 바꿔요.
+export function fixBookNames(course: string, body: string): string {
+  if (course !== "start") return body;
+  return body.replace(/(RC\s*)?본\s*교재(\s*뒷편에\s*오답노트)/g, "개념집$2").replace(/(RC\s*)?본\s*교재(\s*뒷편)/g, "RC 교재$2");
+}
+
 // 답안 사진 접어 두기 (2026-12-03 Vella: 단어 테스트를 보고 나서 채점하게):
 // 글에 '[단어 테스트 답안]'처럼 대괄호 안에 '답안'이 들어간 줄이 있으면, 그 글에 붙인 사진은 바로 보이지 않고
 // [단어 테스트 답안 보기] 버튼을 눌러야 펼쳐져요. 그 줄 자체는 숙제 항목으로 보여주지 않아요.

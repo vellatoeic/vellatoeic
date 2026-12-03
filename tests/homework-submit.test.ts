@@ -44,7 +44,7 @@ test("숙제 글: 기수·반·날짜마다 하나, 다시 저장하면 바뀜",
   assert.equal((await listHomeworkPosts("2026-11")).length, 0);
 });
 
-import { answerLabel, homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
+import { answerLabel, fixBookNames, homeworkSections, photoLimit, sectionsForTrack } from "@/lib/homeworkFormat";
 
 test("숙제 글 모양: RC/LC 줄 = 과목, 번호 줄 = 항목, 아래 줄 = 설명 · 단과는 자기 과목만", () => {
   const body = "RC\n\n1. 개념집 진도 복습\n별표 위주 필기는 반드시 암기!\n\n2. 문제집 5p 풀기\n\n4. 단어일기 DAY 1\n(RC 본 교재 뒷편에 있습니다-!)\n모두 암기해오기\n\n■ LC\n1) 영어발음 뽀개기\n필기 위주 복습";
@@ -113,4 +113,16 @@ test("숙제 글: '[단어 테스트 답안]' 줄이 있으면 사진을 접어 
   assert.equal(answerLabel(body), "단어 테스트 답안");
   assert.equal(answerLabel("RC\n1. 문제집 5p"), null);
   assert.deepEqual(homeworkSections(body)[0].items[0].notes, ["모두 암기 후 22p 테스트보고 채점"]);
+});
+
+test("숙제 사진 장수 = '제출하기' 줄 수 (3~8장, 단과는 자기 과목만) · 시작반 교재 위치 문구", () => {
+  const body = "RC\n1. 오답노트\n▶ 사진 찍어 제출하기\n2. 문제집\n▶ 제출하기\n3. 단어\n▶ 제출하기\n4. 복습\n▶ 제출하기\nLC\n1. 해석\n▶ 제출하기";
+  assert.equal(photoLimit([body], "all"), 5);
+  assert.equal(photoLimit([body], "lc"), 3); // LC 단과: 1개여도 적어도 3장
+  assert.equal(photoLimit([body], "rc"), 4);
+  assert.equal(photoLimit([], "all"), 3);
+  assert.equal(photoLimit([body, body], "all"), 8); // 속성반(두 반 글): 많아도 8장
+  assert.equal(fixBookNames("start", "(본 교재 뒷편에 오답노트 있습니다-!)\n(본 교재 뒷편에 있습니다-!)"), "(개념집 뒷편에 오답노트 있습니다-!)\n(RC 교재 뒷편에 있습니다-!)");
+  assert.equal(fixBookNames("start", "(RC 본 교재 뒷편에 있습니다-!)"), "(RC 교재 뒷편에 있습니다-!)");
+  assert.equal(fixBookNames("solve", "(본 교재 뒷편에 있습니다-!)"), "(본 교재 뒷편에 있습니다-!)");
 });

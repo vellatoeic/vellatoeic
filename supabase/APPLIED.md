@@ -69,6 +69,7 @@
 | `63_student_admin_note.sql` | 완료 · 2026-12-02 · npm run sql | 학생 특이사항(쌤만 보는 메모) 칸 추가: student_profiles.admin_note (개인번호별 → 달이 바뀌어도 이어져요) |
 | `64_homework_post_1203_start.sql` | 완료 · 2026-12-03 · npm run sql | 12/3(DAY 3) 시작반 숙제 글 올리기 (이미 올린 글이 있으면 그대로 둬요). 단어 테스트 답안 사진은 쌤이 [사진 붙이기]로 붙이면 '답안 보기' 버튼 안에 접혀서 보여요. |
 | `65_homework_post_1203_solve.sql` | 완료 · 2026-12-03 · npm run sql | 12/3(DAY 3) 문풀반 숙제 글 올리기 (이미 있으면 그대로) + 시작반 12/3 글에서 LC 13p '사진 제출' 줄 빼기 (Vella: 13p 해석은 사진 제출 없음) |
+| `66_start_homework_book_names.sql` | 완료 · 2026-12-03 · npm run sql | 시작반 숙제 글의 교재 위치 문구 바로잡기 (2026-12-03 Vella): 오답노트 = '개념집' 뒷편, 단어일기 = 'RC 교재' 뒷편 ('본 교재'라고 쓰지 않기). 글자만 바꾸는 UPDATE예요. |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

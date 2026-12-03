@@ -1,5 +1,6 @@
 "use server";
 
+import { HW_PHOTO_MAX, fixBookNames } from "@/lib/homeworkFormat";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -1486,7 +1487,7 @@ export async function markHomeworkDone(fd: FormData) {
   revalidatePath("/class");
 }
 
-// 숙제 사진 제출 (SQL 55, 2026-12-01): 휴대폰에서 줄인 사진 1~3장 → 서버에서 한 번 더 정리(JPEG, 긴 쪽 1600px)해 비공개 보관함에 저장.
+// 숙제 사진 제출 (SQL 55, 2026-12-01): 휴대폰에서 줄인 사진(그날 '제출하기' 수만큼, 3~8장) → 서버에서 한 번 더 정리(JPEG, 긴 쪽 1600px)해 비공개 보관함에 저장.
 // 권한·날짜 검사는 [별 받기](markHomeworkDone)와 같아요. 기한 안이면 별로 인정되는 시각으로 적어요.
 export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: string } | void> {
   if (await isViewOnly()) return { error: "보기 전용 화면에서는 올릴 수 없어요." };
@@ -1499,7 +1500,7 @@ export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: stri
   const savedDays = await calendarDaysOf(app);
   if (!homeworkAssignmentDays(savedDays).includes(day)) return { error: "숙제가 없는 날이에요." };
   const files = fd.getAll("photo").filter((x): x is File => x instanceof File && x.size > 0);
-  if (files.length < 1 || files.length > 3) return { error: "사진은 1~3장 올려 주세요." };
+  if (files.length < 1 || files.length > HW_PHOTO_MAX) return { error: `사진은 ${HW_PHOTO_MAX}장까지 올릴 수 있어요.` }; // 날마다 장수(제출하기 수)는 화면에서 안내 · 서버는 가장 큰 한도만 봐요
   if (files.some((f) => f.size > 3 * 1024 * 1024)) return { error: "사진이 너무 커요. 다시 골라 주세요." };
   const sharp = (await import("sharp")).default;
   let images: Buffer[];
@@ -1591,7 +1592,7 @@ export async function saveHomeworkPosts(fd: FormData) {
   if (!/^\d{4}-\d{2}$/.test(cohort) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
   for (const course of ["start", "solve"] as const) {
     if (!fd.has(`body_${course}`)) continue;
-    await saveHomeworkPost(cohort, course, day, String(fd.get(`body_${course}`) ?? "").replace(/\r/g, "").trim().slice(0, 2000));
+    await saveHomeworkPost(cohort, course, day, fixBookNames(course, String(fd.get(`body_${course}`) ?? "").replace(/\r/g, "").trim()).slice(0, 2000));
   }
   // 답안 확인 링크 (반별 · 그 달 내내 같은 블로그 글): https 주소만, 비우면 버튼 없음
   for (const course of ["start", "solve"] as const) {

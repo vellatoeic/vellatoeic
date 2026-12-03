@@ -1,7 +1,7 @@
 "use client";
 
 import HomeworkUpload from "./HomeworkUpload";
-import { homeworkSections, linkOf, sectionsForTrack, answerLabel } from "@/lib/homeworkFormat";
+import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -91,6 +91,7 @@ export default function StickerBoard({
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
   const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => sectionsForTrack(homeworkSections(x.body), track).length > 0 || x.images?.length);
   const dayPhotos = photos[homeworkTargetDay] ?? [];
+  const hwMax = photoLimit(dayPosts.map((x) => x.body), track); // 그날 '제출하기' 수만큼 (3~8장)
   // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
   const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
   const selectedHomeworkHasSticker = selectedHomework ? isHomeworkStickerEligible(homeworkTargetDay, selectedHomework.created_at) : false;
@@ -444,7 +445,7 @@ export default function StickerBoard({
                     )}
                     {dayPhotos.some((ph) => ph.pins.length > 0) && <p className="mt-1.5 font-jua text-sm text-red-500">쌤 코멘트가 달렸어요 · 사진을 눌러 확인해요</p>}
                     <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
-                      {!firstLessonSelected && <HomeworkUpload appId={appId} day={homeworkTargetDay} again />}
+                      {!firstLessonSelected && <HomeworkUpload appId={appId} day={homeworkTargetDay} again max={hwMax} />}
                       <form action={cancelMyHomeworkDone}>
                         <input type="hidden" name="app_id" value={appId} />
                         <input type="hidden" name="day" value={homeworkTargetDay} />
@@ -460,7 +461,7 @@ export default function StickerBoard({
                     <p className="mt-1.5 text-center text-xs text-[#a7741a]">첫 수업은 확인만 해도 별 스티커를 받아요</p>
                   </form>
                 ) : (
-                  <HomeworkUpload appId={appId} day={homeworkTargetDay} />
+                  <HomeworkUpload appId={appId} day={homeworkTargetDay} max={hwMax} />
                 )}
               </div>
             )}
