@@ -438,11 +438,23 @@ export default function StickerBoard({
                       ))}
                     </div>
                   ))}
-                {answers.length > 0 && (
-                  <div className="mb-2 flex flex-wrap gap-1.5">
+                {answers.length > 0 && (<div className="mb-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {answers.map((x) => <a key={x.url} href={x.url} target="_blank" rel="noreferrer" className="inline-flex flex-1 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2.5 font-jua text-[15px] text-[#1f5a80] ring-2 ring-[#bfe3f7]"><Icon name="book" size={20} />{x.label} ↗</a>)}
                   </div>
-                )}
+                  {/* 답안 글은 네이버 블로그 '서로이웃 공개'라 네이버에 로그인돼 있어야 열려요 (2026-12-03 Vella: '비공개 게시글' 문의) */}
+                  {answers.some((x) => /naver\.com/.test(x.url)) && (
+                    <details className="mt-1.5 text-center text-xs text-[#5b88a6]">
+                      <summary className="cursor-pointer list-none underline underline-offset-2">‘비공개 게시글’이라고 나오나요?</summary>
+                      <ol className="mt-1.5 space-y-1 rounded-xl bg-white/70 px-3 py-2 text-left leading-relaxed">
+                        <li>1. 답안 글은 벨라쌤 블로그와 <b>서로이웃</b>인 수강생에게만 보여요.</li>
+                        <li>2. <b>네이버 앱</b>(또는 네이버 블로그 앱)에 서로이웃을 신청한 아이디로 로그인해요.</li>
+                        <li>3. 위 버튼을 길게 눌러 <b>링크 복사</b> → 네이버 앱 검색창에 붙여 넣어 열어요.</li>
+                        <li>4. 아직 서로이웃이 아니라면 첫 수업 미션의 블로그 서로이웃을 먼저 신청해요(쌤이 수락하면 보여요).</li>
+                      </ol>
+                    </details>
+                  )}
+                </div>)}
                 {selectedHomework ? (
                   <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
