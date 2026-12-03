@@ -22,6 +22,7 @@ export default function StickerBoard({
   className: _className,
   klass,
   scheduleDays,
+  earlierDays = [],
   holidays,
   attendance,
   homework,
@@ -42,6 +43,7 @@ export default function StickerBoard({
   className: string;
   klass: ScheduleClass;
   scheduleDays: string[];
+  earlierDays?: string[]; // 중간 등록생: 등록 전에 지나간 우리 반 수업일 — 강의만 다시 볼 수 있어요 (출석·숙제 스티커는 없음, 2026-12-03 Vella)
   holidays: Record<string, string>;
   attendance: StampAttendance[];
   homework: { day: string; created_at: string; stamp?: string | null }[]; // stamp = 쌤이 찍은 '참 잘했어요' 도장
@@ -60,8 +62,9 @@ export default function StickerBoard({
 }) {
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [newStickers, setNewStickers] = useState<string[]>([]);
-  const weeks = useMemo(() => weekDaysFor(cohort, scheduleDays), [cohort, scheduleDays]); // 앞달 말 개강(예: 12월반 11/30)도 달력에
+  const weeks = useMemo(() => weekDaysFor(cohort, [...earlierDays, ...scheduleDays]), [cohort, earlierDays, scheduleDays]); // 앞달 말 개강(예: 12월반 11/30)도 달력에
   const lessonDays = useMemo(() => new Set(scheduleDays), [scheduleDays]);
+  const earlySet = useMemo(() => new Set(earlierDays), [earlierDays]);
   const attendanceByDay = useMemo(() => new Map(attendance.map((item) => [item.day, item])), [attendance]);
   const homeworkByDay = useMemo(() => new Map(homework.map((item) => [item.day, item])), [homework]);
   // 마지막 수업일은 숙제 없이 출석만 해요
@@ -79,7 +82,7 @@ export default function StickerBoard({
     homeworkBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   // 고른 날이 없으면 오늘(수업일이면) 또는 가장 최근 수업일
-  const pastLessonDays = useMemo(() => [...scheduleDays].sort().filter((d) => d <= today), [scheduleDays, today]);
+  const pastLessonDays = useMemo(() => [...earlierDays, ...scheduleDays].sort().filter((d) => d <= today), [earlierDays, scheduleDays, today]);
   const panelDay = selectedDay && pastLessonDays.includes(selectedDay) ? selectedDay : pastLessonDays.at(-1) ?? "";
   const dayLectures = useMemo(() => lectures.filter((l) => l.day === panelDay), [lectures, panelDay]);
   const dayLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${"일월화수목금토"[new Date(`${d}T00:00:00Z`).getUTCDay()]})`;
@@ -317,7 +320,8 @@ export default function StickerBoard({
               const rotation = ((Number(day.slice(-2)) * 7) % 25) - 12;
               const cloudNew = newStickers.includes(`${day}:attendance`);
               const starNew = newStickers.includes(`${day}:homework`);
-              const pickable = !readOnly && isLesson && day <= today;
+              const early = earlySet.has(day) && !holiday;
+              const pickable = !readOnly && (isLesson || early) && day <= today;
               const picked = pickable && day === panelDay;
               return (
                 <div
@@ -327,10 +331,11 @@ export default function StickerBoard({
                   aria-label={pickable ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(-2))}일 강의·숙제 보기` : undefined}
                   onClick={pickable ? () => pickHomeworkDay(day) : undefined}
                   onKeyDown={pickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickHomeworkDay(day); } } : undefined}
-                  className={`relative min-h-[74px] lg:min-h-[100px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
+                  className={`relative min-h-[74px] lg:min-h-[100px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : early ? "border-2 border-dashed border-[#cfe6f5] bg-white/60" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
                   {isToday && <span className="absolute -right-1 -top-2 rounded-full bg-[#2b8fc7] px-1.5 py-0.5 font-jua text-[10px] text-white">오늘</span>}
                   <div className={`pl-1 text-left font-jua text-sm lg:pl-2 lg:text-lg ${holiday ? "text-[#e5707e]" : isToday ? "text-[#2b8fc7]" : isLesson ? "text-[#5b88a6]" : "text-[#c6dceb]"}`}>{dayNumberLabel(day, cohort)}</div>
                   {holiday && <div className="mt-2 truncate font-jua text-[10px] text-[#e5707e]">{holiday}</div>}
+                  {early && <div className="mt-1 text-center font-jua text-[10px] leading-tight text-[#7aa3bd] lg:mt-4 lg:text-xs">강의<br />보기</div>}
                   {isLesson && <div className="mt-[3px] flex h-[30px] justify-center lg:mt-4 lg:origin-top lg:scale-[1.45]">
                     <div className="grid w-7 place-items-center">
                       {att ? <span className={cloudNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${rotation}deg)`, ["--r" as string]: `${rotation}deg` } as React.CSSProperties}><CloudSticker fill="#79c6ef" size={27} /></span> : <EmptySlot />}
@@ -354,7 +359,7 @@ export default function StickerBoard({
           <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white px-3 py-4 shadow-[0_2px_0_#d5ecf9] sm:p-4">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
               <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
-              <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
+              <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{earlySet.has(panelDay) ? "등록 전 수업 · 강의만 볼 수 있어요" : attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
             </p>
             <p className="mb-2 mt-2 font-jua text-sm text-[#5b88a6]">강의</p>
             {dayLectures.length === 0 ? (

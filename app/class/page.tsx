@@ -533,6 +533,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 className={`${COURSES[a.course].label} ${TRACKS[a.track]}`}
                 klass={klass}
                 scheduleDays={studentDays(schedule.days, a.created_at)}
+                earlierDays={(() => { const mine = new Set(studentDays(schedule.days, a.created_at)); return schedule.days.filter((d) => !mine.has(d) && !schedule.holidays[d]); })()}
                 holidays={schedule.holidays}
                 attendance={stamps.attendance.filter((stamp) => stamp.app_id === a.id)}
                 homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
