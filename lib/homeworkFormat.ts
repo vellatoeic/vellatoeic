@@ -12,12 +12,21 @@ export type HwSection = { subject: "RC" | "LC" | null; items: HwItem[] };
 const SUBJECT = /^[\s[\](){}<>■□▶▷#*|·:\-–—]*(RC|LC)[\s[\](){}<>■□▶▷#*|·:\-–—]*$/i;
 const NUMBERED = /^\s*(\d{1,2})\s*[.)]\s*(.+)$/;
 
+// 답안 사진 접어 두기 (2026-12-03 Vella: 단어 테스트를 보고 나서 채점하게):
+// 글에 '[단어 테스트 답안]'처럼 대괄호 안에 '답안'이 들어간 줄이 있으면, 그 글에 붙인 사진은 바로 보이지 않고
+// [단어 테스트 답안 보기] 버튼을 눌러야 펼쳐져요. 그 줄 자체는 숙제 항목으로 보여주지 않아요.
+const ANSWER = /^\s*\[([^\]]*답안[^\]]*)\]\s*$/;
+export function answerLabel(body: string): string | null {
+  for (const raw of body.replace(/\r/g, "").split("\n")) { const m = raw.match(ANSWER); if (m) return m[1].trim(); }
+  return null;
+}
+
 export function homeworkSections(body: string): HwSection[] {
   const out: HwSection[] = [];
   let cur: HwSection | null = null;
   for (const raw of body.replace(/\r/g, "").split("\n")) {
     const line = raw.trim();
-    if (!line) continue;
+    if (!line || ANSWER.test(line)) continue;
     const s = line.match(SUBJECT);
     if (s) { cur = { subject: s[1].toUpperCase() as "RC" | "LC", items: [] }; out.push(cur); continue; }
     if (!cur) { cur = { subject: null, items: [] }; out.push(cur); }

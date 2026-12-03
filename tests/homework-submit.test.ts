@@ -44,7 +44,7 @@ test("숙제 글: 기수·반·날짜마다 하나, 다시 저장하면 바뀜",
   assert.equal((await listHomeworkPosts("2026-11")).length, 0);
 });
 
-import { homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
+import { answerLabel, homeworkSections, sectionsForTrack } from "@/lib/homeworkFormat";
 
 test("숙제 글 모양: RC/LC 줄 = 과목, 번호 줄 = 항목, 아래 줄 = 설명 · 단과는 자기 과목만", () => {
   const body = "RC\n\n1. 개념집 진도 복습\n별표 위주 필기는 반드시 암기!\n\n2. 문제집 5p 풀기\n\n4. 단어일기 DAY 1\n(RC 본 교재 뒷편에 있습니다-!)\n모두 암기해오기\n\n■ LC\n1) 영어발음 뽀개기\n필기 위주 복습";
@@ -106,4 +106,11 @@ test("숙제 검사: 넘기면 도장 · 코멘트 · 학생 답글(자기 것�
   row = (await listStamps([app])).homework.find((h) => h.day === "2026-12-03")!;
   assert.equal(row.stamp ?? null, null);
   assert.equal(row.reviewed_at ?? null, null);
+});
+
+test("숙제 글: '[단어 테스트 답안]' 줄이 있으면 사진을 접어 두고, 그 줄은 숙제 항목으로 안 보여요", () => {
+  const body = "RC\n4. 단어일기 DAY 3\n모두 암기 후 22p 테스트보고 채점\n\n[단어 테스트 답안]";
+  assert.equal(answerLabel(body), "단어 테스트 답안");
+  assert.equal(answerLabel("RC\n1. 문제집 5p"), null);
+  assert.deepEqual(homeworkSections(body)[0].items[0].notes, ["모두 암기 후 22p 테스트보고 채점"]);
 });

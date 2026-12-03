@@ -1,7 +1,7 @@
 "use client";
 
 import HomeworkUpload from "./HomeworkUpload";
-import { homeworkSections, linkOf, sectionsForTrack } from "@/lib/homeworkFormat";
+import { homeworkSections, linkOf, sectionsForTrack, answerLabel } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -407,11 +407,20 @@ export default function StickerBoard({
                           </ul>
                         </div>
                       ))}
-                      {(post.images?.length ?? 0) > 0 && (
+                      {(post.images?.length ?? 0) > 0 && (answerLabel(post.body) ? (
+                        <details className="mt-2 rounded-xl bg-white/70 ring-1 ring-[#ffe58a]">
+                          <summary className="cursor-pointer list-none px-3 py-2.5 text-center font-jua text-sm text-[#1f5a80]">{answerLabel(post.body)} 보기 <span className="font-body text-xs font-normal text-[#7aa3bd]">· 테스트를 본 뒤에 눌러요</span></summary>
+                          <div className="px-1.5 pb-1.5">
                         <div className="mt-2 grid grid-cols-2 gap-1.5">
                           {post.images!.map((url, n) => <a key={url} href={url} target="_blank" rel="noreferrer" className={post.images!.length === 1 ? "col-span-2" : ""}><img src={url} alt={`숙제 안내 사진 ${n + 1}`} className="w-full rounded-xl ring-1 ring-[#ffe58a]" /></a>)}
                         </div>
-                      )}
+                          </div>
+                        </details>
+                      ) : (
+                        <div className="mt-2 grid grid-cols-2 gap-1.5">
+                          {post.images!.map((url, n) => <a key={url} href={url} target="_blank" rel="noreferrer" className={post.images!.length === 1 ? "col-span-2" : ""}><img src={url} alt={`숙제 안내 사진 ${n + 1}`} className="w-full rounded-xl ring-1 ring-[#ffe58a]" /></a>)}
+                        </div>
+                      ))}
                     </div>
                   ))}
                 {answers.length > 0 && (
