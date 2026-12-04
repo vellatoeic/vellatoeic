@@ -25,15 +25,16 @@ test("신청 확정: 12월 현장 신청은 보증금 없이 바로 확정, 11�
   assert.equal(specialConfirmed({ mode: "online", deposit: null }, "2026-11-27"), true);
 });
 
-test("자료·다시 보기: 12월 현장(보증금 없음)은 특강 당일부터, 열람 마감 뒤엔 닫힘", () => {
+test("자료: 12월 현장(보증금 없음)은 특강 당일만, 다음 날부터 닫힘", () => {
   const reg = { mode: "onsite" as const, deposit: null };
-  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2026-12-04", "2027-01-03"), false);
-  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2026-12-05", "2027-01-03"), true);
-  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2027-01-04", "2027-01-03"), false);
+  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2026-12-04"), false);
+  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2026-12-05"), true);
+  assert.equal(canSeeSpecialMaterials(reg, "2026-12-05", "2026-12-06"), false);
   // 11월 현장: 보증금 확인된 신청만
-  assert.equal(canSeeSpecialMaterials({ mode: "onsite", deposit: "pending" }, "2026-11-27", "2026-11-27", "2026-11-30"), false);
-  assert.equal(canSeeSpecialMaterials({ mode: "onsite", deposit: "paid" }, "2026-11-27", "2026-11-27", "2026-11-30"), true);
+  assert.equal(canSeeSpecialMaterials({ mode: "onsite", deposit: "pending" }, "2026-11-27", "2026-11-27"), false);
+  assert.equal(canSeeSpecialMaterials({ mode: "onsite", deposit: "paid" }, "2026-11-27", "2026-11-27"), true);
 });
+
 
 test("현장 정원 90명: 취소는 자리에서 빼고, 불라방은 세지 않아요", () => {
   assert.equal(SPECIAL_CAPACITY, 90);

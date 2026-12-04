@@ -4,11 +4,10 @@ import { activeStudentApps } from "@/lib/student";
 import { getSpecialLecture, getSpecialMaterial, getSpecialRegistrationsFor, specialMaterialUrl } from "@/lib/db";
 import { todayKST } from "@/lib/config";
 import { canSeeSpecialMaterials } from "@/lib/special";
-import { cohortUntil } from "@/lib/viewWindowServer";
 
 export const dynamic = "force-dynamic";
 
-// 관리자, 그리고 그 특강 신청자(불라방 · 보증금 확인된 현장은 특강 다음 날부터)만 특강이 있던 달 말까지 받을 수 있어요.
+// 관리자, 그리고 그 특강 신청자(불라방은 특강 전부터 · 확정된 현장은 특강 당일)만 특강 당일까지 받을 수 있어요(특강은 실시간으로만).
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const material = await getSpecialMaterial(id);
@@ -21,10 +20,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!event) return new NextResponse("자료를 찾을 수 없어요.", { status: 404 });
     const regs = (await getSpecialRegistrationsFor((await activeStudentApps()).apps.map((a) => a.id))).filter((r) => r.special_lecture_id === material.special_lecture_id);
     if (regs.length === 0) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
-    const until = await cohortUntil(event.event_date.slice(0, 7));
-    // 열람 기간(다음 달 개강 전날)이 지났으면 특강 페이지로 보내 안내해요
-    if (today > until) return NextResponse.redirect(new URL("/special?expired=1", _request.url));
-    if (!regs.some((r) => canSeeSpecialMaterials(r, event.event_date, today, until))) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
+    // 특강 날이 지났으면 특강 페이지로 보내 안내해요
+    if (today > event.event_date) return NextResponse.redirect(new URL("/special?expired=1", _request.url));
+    if (!regs.some((r) => canSeeSpecialMaterials(r, event.event_date, today))) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
   }
 
   // 지금 방식: 구글 드라이브 공유 링크로 보내요 (Supabase 전송량을 쓰지 않아요)

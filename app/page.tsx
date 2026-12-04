@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
     const dash = await safe("home.dashboard", () => studentDashboard(), null);
     if (dash) return <StudentDashboard d={dash} profileTodo={((await safe("home.profile", () => myProfileState(), null))?.steps.length ?? 0) > 0} />;
   }
-  // 이번 달 특강이 하나라도 있으면(마감·지난 특강 포함) 메뉴를 보여줘요. 신청 가능하면 '특강 신청', 아니면 '특강 다시 보기'.
+  // 이번 달 특강이 하나라도 있으면(마감·지난 특강 포함) 메뉴를 보여줘요. 신청 가능하면 '특강 신청', 아니면 '특강'(신청 확인 · 다시 보기 없음).
   const month = todayKST().slice(0, 7);
   const [specials, courseMonth, faq, kakaoSetting] = await Promise.all([
     safe("home.specials", () => listSpecialLectures(), []),
@@ -156,7 +156,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
             {open.length > 0 ? (
               <QuickItem href="/special" ic="mic" title="특강 신청" sub={open.map((e) => specialDay(e.event_date)).join(" · ")} alert={deadlineBadge(open[0])} />
             ) : thisMonth.length > 0 && (
-              <QuickItem href="/special" ic="mic" title="특강 다시 보기" sub="신청한 학생은 이번 달 말까지 다시 볼 수 있어요" />
+              <QuickItem href="/special" ic="mic" title="특강" sub="신청한 특강 확인 · 특강은 실시간으로만 진행돼요" />
             )}
             <QuickItem href="/faq" ic="feedback" title="자주 묻는 질문" sub="교재 선택 · 교재비 · 교재 수령 · 라이브" />
           </div>

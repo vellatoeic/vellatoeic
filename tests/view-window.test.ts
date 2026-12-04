@@ -65,10 +65,10 @@ test("종강일 팝업 문구: 다음 달 신청이 없으면 신청 버튼, 있
   assert.equal(yes.id, "course-end:2026-10"); // 기수별 확인 기록
 });
 
-test("특강 다시 보기도 같은 마감일 기준", () => {
+test("특강은 열람 기간과 상관없이 실시간으로만 (다음 날부터 닫힘)", () => {
   const online = { mode: "online" as const, deposit: null };
-  assert.equal(canSeeSpecialMaterials(online, "2026-10-23", "2026-11-01", "2026-11-01"), true);
-  assert.equal(canSeeSpecialMaterials(online, "2026-10-23", "2026-11-02", "2026-11-01"), false);
+  assert.equal(canSeeSpecialMaterials(online, "2026-10-23", "2026-10-23"), true);
+  assert.equal(canSeeSpecialMaterials(online, "2026-10-23", "2026-10-24"), false);
 });
 
 test("강의실 강의 기수: 열람 가능한 신청 기수만 (종강 후 다음 달 개강 전날까지 포함)", () => {

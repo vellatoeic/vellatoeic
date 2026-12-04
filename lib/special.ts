@@ -67,14 +67,14 @@ export function specialConfirmed(reg: RegLike, eventDate: string) {
 // 현장 자리를 차지하는 신청 수 (취소 제외)
 export const onsiteTaken = (regs: RegLike[]) => regs.filter((r) => r.mode === "onsite" && r.deposit !== "cancelled").length;
 
-// ── 지난 특강 다시 보기 ──
-// 공식: 종강일까지 / 실제: 그 특강 달 기수의 열람 마감일(until = 다음 달 개강 전날)까지 (lib/viewWindow.ts)
-// 불라방 신청자: 특강 전부터 / 현장 신청자: 신청이 확정(보증금 확인 · 12월부터는 바로 확정)된 경우 특강 당일부터. 자동 취소된 신청은 제외.
-export function canSeeSpecialMaterials(reg: RegLike, eventDate: string, today: string, until: string) {
-  if (today > until) return false;
+// ── 특강은 실시간으로만 (2026-12-04 Vella: 현장·불라방 모두 다시 보기 없음) ──
+// 신청 줄·자료는 특강 당일까지만, 입장 링크는 특강이 끝날 때까지만(specialEnded). 다음 날부터는 특강 페이지에서 빠져요.
+// 불라방 신청자: 특강 전부터 자료 / 현장 신청자: 신청이 확정된 경우 특강 당일. 자동 취소된 신청은 제외.
+export function canSeeSpecialMaterials(reg: RegLike, eventDate: string, today: string) {
+  if (today > eventDate) return false;
   if (!specialConfirmed(reg, eventDate)) return false;
   if (reg.mode === "online") return true;
-  return eventDate <= today;
+  return eventDate === today;
 }
 
 // 특강 시작 시각(한국 시간)
@@ -82,6 +82,10 @@ type StartEvent = { event_date: string; starts_at: string };
 export const specialStartMs = (e: StartEvent) => Date.parse(`${e.event_date}T${e.starts_at.slice(0, 5)}:00+09:00`);
 // 특강이 시작됐는지 (현장 신청자: 시작 뒤에는 '강의실(CLASSROOM)로 와주세요' 대신 자료·영상 칸)
 export const specialStarted = (e: StartEvent, nowMs = Date.now()) => nowMs >= specialStartMs(e);
-// 다시 보기 단계: 특강 시작 2시간 뒤부터 '📺 특강 다시 보기' + '📚 지난 특강' 안내
-export const REPLAY_AFTER_MS = 2 * 3600 * 1000;
-export const specialReplay = (e: StartEvent, nowMs = Date.now()) => nowMs >= specialStartMs(e) + REPLAY_AFTER_MS;
+// 특강이 끝났는지: 끝나는 시각 + 30분(수업이 조금 길어질 때)이 지나면 입장 링크를 닫아요.
+// 끝나는 시각이 없는 특강(예: 모의고사 + 풀이 '10:00 시작')은 그날 자정까지.
+export const LIVE_GRACE_MS = 30 * 60 * 1000;
+export function specialEnded(e: StartEvent & { ends_at?: string | null }, nowMs = Date.now()) {
+  const end = e.ends_at ? Date.parse(`${e.event_date}T${e.ends_at.slice(0, 5)}:00+09:00`) + LIVE_GRACE_MS : Date.parse(`${e.event_date}T00:00:00+09:00`) + 24 * 3600 * 1000;
+  return nowMs >= end;
+}

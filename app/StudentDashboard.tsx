@@ -231,7 +231,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
         <Row href="/class" icon="star" title="강의실 들어가기" sub="스티커판 · 강의 다시 보기 · 숙제 · LC 음원" />
         {d.tests && <Row href="/class/tests" icon="chart" title="내 테스트 기록" sub="점수 그래프 · 밀린 테스트" />}
         <Row href="/class/scores" icon="trophy" title="내 모의고사 성적" sub="총점 · 틀린 문항" />
-        <Row href="/special" icon="mic" title="특강" sub="신청 · 자료 · 다시 보기" />
+        <Row href="/special" icon="mic" title="특강" sub="신청 · 자료 · 실시간 입장" />
         <Row href="/notices" icon="megaphone" title="공지" />
         <Row href="/class/faq" icon="book" title="수강생 자주 묻는 질문" />
         <Row href="/faq" icon="book" title="교재·신청 자주 묻는 질문" />

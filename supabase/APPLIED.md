@@ -81,6 +81,7 @@
 | `74_study_featured.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 인증 사진 중 소개 화면(둘러보기 · YBM 서면센터)에 올린 것 기록: study_proofs.featured (학생 동의 + 쌤이 고른 사진의 사본 경로). 칸 하나 추가만 해요. |
 | `75_study_members.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 인증은 조장이 대표로 올려요 (2026-12-04 Vella): 함께한 조원 이름을 적는 칸 추가(study_proofs.members). 칸 하나 추가만 해요. |
 | `76_study_notice_leader.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 공지(현장용) 문구: 스터디 인증은 조장이 대표로 올려요 (2026-12-04 Vella). 글자만 바꾸는 UPDATE예요. |
+| `77_special_live_only.sql` | 완료 · 2026-12-04 · npm run sql | 특강은 실시간으로만(다시 보기 없음): FAQ 답을 맞춰요. 여러 번 실행해도 안전해요. |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

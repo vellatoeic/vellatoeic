@@ -4,7 +4,7 @@ import { activeStudentApps } from "@/lib/student";
 import { expireSpecialDeposits, getProspectByAccount, getSetting, getSpecialRegistrationsFor, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, specialRegistrationsOfProspect, reviewPassesFor } from "@/lib/db";
 import { CLASSROOM, DEPOSIT_MINUTES, SPECIAL_DEPOSIT, won } from "@/lib/config";
 import { specialLogout } from "@/app/actions";
-import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialReplay, specialStarted, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialEnded, specialStarted, specialWhen } from "@/lib/special";
 import { getAccountId, getPendingLink } from "@/lib/auth";
 import { readyProviders } from "@/lib/socialLogin";
 import { safe } from "@/lib/safe";
@@ -12,8 +12,6 @@ import Link from "next/link";
 import GuestForm from "./GuestForm";
 import { todayKST } from "@/lib/config";
 import SpecialForm from "./SpecialForm";
-import { cohortUntil, viewInfo } from "@/lib/viewWindowServer";
-import { dayLabelKo, viewPhase } from "@/lib/viewWindow";
 import { publicSpecials } from "@/lib/specialPlan";
 import SpecialLogin from "./SpecialLogin";
 import SocialButtons from "@/components/SocialButtons";
@@ -30,11 +28,10 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   const [accountId, pendingLink] = await Promise.all([safe("special.account", () => getAccountId(), null), safe("special.pending", () => getPendingLink(), null)]);
   const prospect = accountId ? await safe("special.prospect", () => getProspectByAccount(accountId), null) : null;
   const pendingNew = pendingLink && !pendingLink.none ? pendingLink : null; // 처음 로그인한 카카오·구글 (아직 계정 없음)
-  const [events, studentRegs, guestRegs, info] = await Promise.all([
+  const [events, studentRegs, guestRegs] = await Promise.all([
     listSpecialLectures().then(publicSpecials),
     getSpecialRegistrationsFor(myApps.map((a) => a.id)),
     prospect ? specialRegistrationsOfProspect(prospect.id) : Promise.resolve([]),
-    viewInfo(myApps),
   ]);
   const mine = [...new Map([...studentRegs, ...guestRegs].map((r) => [r.id, r])).values()];
   // 비수강생 화면: ?guest=1, 또는 수강 신청 없이 비수강생 기록·처음 로그인만 있을 때 (?student=1이면 수강생 신청 화면)
@@ -84,23 +81,17 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   const applyNow = toApply.filter((event) => open.includes(event)); // 지금 신청할 수 있는 특강만 신청서에
   const notYet = toApply.filter((event) => !open.includes(event)); // 아직 신청 전·마감: 안내 한 줄
   const eventById = new Map(events.map((event) => [event.id, event]));
-  // 열람 기간: 그 특강 달 기수의 종강일(공식)·실제 마감일(다음 달 개강 전날). 마감일이 지나면 목록에서 빼요.
-  const windowOf = async (registration: (typeof mine)[number], event: (typeof events)[number]) => {
-    const w = registration.application_id ? info.get(registration.application_id) : undefined;
-    const until = w?.until ?? (await cohortUntil(event.event_date.slice(0, 7)));
-    return { end: w?.end ?? until, until };
-  };
-  const myRows = (await Promise.all(
+  // 특강은 실시간으로만(2026-12-04 Vella): 신청 줄은 특강 당일까지만 보이고 다음 날부터 빠져요. 다시 보기 없음.
+  const myRows = await Promise.all(
     mine
-      .filter((registration) => eventById.has(registration.special_lecture_id))
+      .filter((registration) => eventById.has(registration.special_lecture_id) && today <= eventById.get(registration.special_lecture_id)!.event_date)
       .map(async (registration) => {
         const event = eventById.get(registration.special_lecture_id)!;
-        const w = await windowOf(registration, event);
-        const canSee = canSeeSpecialMaterials(registration, event.event_date, today, w.until);
-        // started: 특강 시작 뒤 / past: 시작 2시간 뒤부터 '다시 보기' 단계
-        return { registration, event, canSee, w, started: specialStarted(event), past: specialReplay(event), materials: canSee ? await listSpecialMaterials(registration.special_lecture_id) : [] };
+        const canSee = canSeeSpecialMaterials(registration, event.event_date, today);
+        // started: 특강 시작 뒤 / past: 특강이 끝난 뒤(입장 링크 닫힘)
+        return { registration, event, canSee, started: specialStarted(event), past: specialEnded(event), materials: canSee ? await listSpecialMaterials(registration.special_lecture_id) : [] };
       }),
-  )).filter((row) => today <= row.w.until);
+  );
   // 다가오는 특강이 먼저(가까운 순), 지난 특강은 그 아래(최근 순)
   myRows.sort((a, b) => {
     const pa = a.event.event_date < today, pb = b.event.event_date < today;
@@ -110,7 +101,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="stagger space-y-6 pt-8">
-      {expired && <p className="card !bg-slate-100 flex items-center justify-center gap-2 font-bold text-slate-600"><Icon name="book" size={24} />열람 기간이 끝났어요</p>}
+      {expired && <p className="card !bg-slate-100 flex items-center justify-center gap-2 font-bold text-slate-600"><Icon name="book" size={24} />끝난 특강이에요 · 특강은 실시간으로만 볼 수 있어요</p>}
       <div className="text-center">
         <span className="rounded-full bg-sky-main px-4 py-1.5 text-sm font-bold text-sky-ink">{weekdayLabel}</span>
         <h1 className="font-jua mt-3 text-4xl text-sky-ink">{guestView ? "비수강생 특강 신청" : "특강 신청"}</h1>
@@ -120,7 +111,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
       <div className="mx-auto max-w-2xl space-y-4">
       {myRows.length > 0 && (
         <section className="space-y-3">
-          {myRows.map(({ registration, event, materials, canSee, w, started, past }) => (
+          {myRows.map(({ registration, event, materials, canSee, started, past }) => (
             // 신청한 특강: 한 줄('신청 확인')로 접어 두고, 누르면 강의실·자료·링크 안내가 펼쳐져요. 입금이 필요한 신청은 펼친 채로.
             <details key={registration.id} className="card group !p-0" open={registration.deposit !== "cancelled" && !specialConfirmed(registration, event.event_date) && !past}>
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
@@ -129,7 +120,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   <b className="block font-jua text-lg text-sky-ink"><IconText text={event.title} /> · {registration.mode === "onsite" ? "현장" : "불라방"}</b>
                 </span>
                 {(() => {
-                  const st = past ? { tone: "bg-slate-100 text-slate-600", text: "지난 특강" }
+                  const st = past ? { tone: "bg-slate-100 text-slate-600", text: "끝난 특강" }
                     : registration.deposit === "cancelled" ? { tone: "bg-slate-200 text-slate-600", text: "취소됨" }
                     : specialConfirmed(registration, event.event_date) ? { tone: "bg-emerald-100 text-emerald-700", text: "신청 확정" }
                     : { tone: "bg-amber-200 text-amber-900", text: "입금 필요" };
@@ -164,12 +155,10 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   <p className="rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">{specialWhen(event)} · 시작 10분 전까지 필기구를 챙겨 {CLASSROOM}로 와주세요.</p>
                 </div>
               ) : !canSee ? (
-                <p className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">{needsDeposit(event) ? "보증금이 확인된 신청만" : "확정된 신청만"} 지난 특강 자료와 영상을 볼 수 있어요.</p>
+                <p className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">{needsDeposit(event) ? "보증금이 확인된 신청만" : "확정된 신청만"} 특강 자료와 링크를 볼 수 있어요.</p>
               ) : (
                 <div className="space-y-3">
-                  {past && (
-                    <p className="rounded-2xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700"><Icon name="replay" size={20} className="mr-1" />지난 특강 · {viewPhase(w.end, w.until, today) === "extended" ? `${dayLabelKo(w.until)}까지` : `종강일(${dayLabelKo(w.end)})까지`} 다시 볼 수 있어요</p>
-                  )}
+                  <p className="rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-700">{past ? "특강이 끝났어요 · 특강은 실시간으로만 볼 수 있어요" : "특강은 실시간으로만 볼 수 있어요 · 다시 보기가 없어요"}</p>
                   {event.material_note && (
                     <div className="rounded-2xl border-2 border-sky-main bg-white p-4 text-center text-[15px] leading-relaxed text-slate-700">
                       {event.material_note.split("\n").map((line, i) =>
@@ -188,10 +177,8 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   ) : (
                     <p className="rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">{past ? "올라온 자료가 없어요." : "자료는 특강 하루 전에 이 페이지에 올라와요."}</p>
                   )}
-                  {event.youtube_id ? (
-                    <a href={`https://youtu.be/${event.youtube_id}`} target="_blank" rel="noreferrer" className="btn flex w-full items-center justify-center gap-2 text-center"><Icon name={past ? "replay" : "mic"} size={28} />{past ? "특강 다시 보기 ↗" : "특강 입장하기 ↗"}</a>
-                  ) : past ? (
-                    <p className="rounded-2xl bg-sky-soft p-4 text-center text-sm text-slate-600">특강 영상이 준비되면 이곳에 올라와요.</p>
+                  {past ? null : event.youtube_id ? (
+                    <a href={`https://youtu.be/${event.youtube_id}`} target="_blank" rel="noreferrer" className="btn flex w-full items-center justify-center gap-2 text-center"><Icon name="mic" size={28} />특강 입장하기 ↗</a>
                   ) : (
                     <p className="rounded-2xl bg-sky-soft p-4 text-center text-sm font-bold text-sky-ink">
                       <Icon name="laptop" size={22} className="mr-1" />특강 링크는 {event.event_date === today ? "특강 시작 전에" : event.event_date === tomorrow ? "내일" : "특강 당일"} 이곳에 올라와요

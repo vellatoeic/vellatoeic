@@ -78,7 +78,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
           </label>
           <label className="flex items-start gap-3 rounded-xl bg-sky-soft p-3">
             <input type="radio" name="mode" value="online" required onChange={() => setMode("online")} className="mt-1 accent-sky-deep" />
-            <span><b className="block text-sky-ink">불라방</b><span className="text-sm text-slate-600">유튜브 라이브로 들어요.</span></span>
+            <span><b className="block text-sky-ink">불라방</b><span className="text-sm text-slate-600">유튜브 라이브로 실시간으로만 들어요 · 다시 보기가 없어요.</span></span>
           </label>
         </div>
       </div>}
