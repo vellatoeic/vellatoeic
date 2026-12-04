@@ -46,14 +46,20 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
           <path d="M50 50 C 66 58, 78 60, 105 72" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
           <path d="M40 8 Q 49.5 -3 59 8" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
+        {/* 휴대폰: 진짜 지도처럼 여러 갈래 길이 엇갈려요 (2026-12-04 Vella: 꽉 차고 나열된 느낌 말고 지도 느낌으로) */}
         <svg className="tour-road ph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M-5 24 C 30 20, 40 30, 52 27 S 80 22, 105 28" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".9" />
-          <path d="M52 27 C 36 44, 66 58, 48 74 S 60 92, 44 105" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" opacity=".9" />
-          <path d="M-5 24 C 30 20, 40 30, 52 27 S 80 22, 105 28" fill="none" stroke="#9fd8f5" strokeWidth=".5" strokeDasharray="1 1.2" />
-          <path d="M52 27 C 36 44, 66 58, 48 74 S 60 92, 44 105" fill="none" stroke="#9fd8f5" strokeWidth="1" strokeDasharray="1 1.4" />
-          <path d="M27 4 Q 50 -1 72 6.5" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
+          <g fill="none" stroke="#fff" strokeLinecap="round" opacity=".85">
+            <path d="M-5 23 C 30 19, 60 27, 105 22" strokeWidth="2.2" />
+            <path d="M18 -5 C 30 20, 62 40, 46 62 S 58 90, 40 105" strokeWidth="6.5" />
+            <path d="M105 44 C 70 46, 40 50, -5 47" strokeWidth="2.2" />
+            <path d="M78 -5 C 88 28, 60 52, 86 72 S 80 96, 96 105" strokeWidth="4.5" />
+            <path d="M-5 71 C 30 74, 70 68, 105 73" strokeWidth="2.2" />
+            <path d="M-5 92 C 26 88, 60 96, 105 90" strokeWidth="2.2" />
+          </g>
+          <path d="M18 -5 C 30 20, 62 40, 46 62 S 58 90, 40 105" fill="none" stroke="#9fd8f5" strokeWidth=".8" strokeDasharray="1 1.3" />
+          <path d="M29 3.4 Q 50 -0.6 71 5" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
-        <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" /><Tree className="tour-tree t5" /><Tree className="tour-tree t6" />
+        <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" /><Tree className="tour-tree t5" /><Tree className="tour-tree t6" /><Tree className="tour-tree t7" /><Tree className="tour-tree t8" /><Tree className="tour-tree t9" /><Tree className="tour-tree t10" />
         {/* 현장 수업 ↔ 불라방: 같은 수업을 실시간으로 잇는다는 표시 (지붕 위 점선 가운데) */}
         <div className="tour-bridge" aria-hidden="true"><span>↔ 같은 수업 · 실시간</span></div>
         <div className="tour-sign"><b>VELLA TOEIC</b><i>{SLOGAN}</i></div>
@@ -71,12 +77,15 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
       </div>
       <p className="tour-hint">건물을 눌러 들어가 보세요 · {visited.length}/{places.length}곳 방문</p>
 
-      {/* 목록으로도 보기 (지도가 작게 보이는 화면 · 화면 읽기 도구용) */}
-      <ul className="tour-list">
-        {places.map((p) => (
-          <li key={p.id}><Link href={`/tour/${p.id}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
-        ))}
-      </ul>
+      {/* 목록으로도 보기: 지도가 주인공이라 접어 둬요 (화면 읽기 도구 · 작은 화면용) */}
+      <details className="tour-listbox">
+        <summary>목록으로 보기</summary>
+        <ul className="tour-list">
+          {places.map((p) => (
+            <li key={p.id}><Link href={`/tour/${p.id}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
+          ))}
+        </ul>
+      </details>
 
       {mounted && welcome && createPortal(
         <div className="tour-dim" role="dialog" aria-modal="true" aria-label="혼토익에 지친 모두 드루와!">
