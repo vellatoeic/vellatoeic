@@ -6,8 +6,9 @@ import { courseEndNotices, type CourseEndInput } from "./courseEndPopups";
 import { viewInfo } from "./viewWindowServer";
 import { shiftMonth } from "./signupMonths";
 import { activeStudentApps } from "./student";
-import { isForEveryone, isLive, liveFor, week1LastDay, myNotices, popupNotices, readKey, seenStorageKey, type Notice } from "./notices";
-import { classDaysOf } from "./classCalendar";
+import { day4Of, isForEveryone, isLive, liveFor, week1LastDay, myNotices, popupNotices, readKey, seenStorageKey, type Notice } from "./notices";
+import { classDaysOf, scheduleDays } from "./classCalendar";
+import { scheduleClassFor } from "./schedule";
 import { studentStartDay } from "./studentDays";
 import { todayKST } from "./config";
 import { classAppsFor, classCohortNow } from "./classCohort";
@@ -45,7 +46,7 @@ export async function noticeSummary() {
     };
   }
   // 반복 공지용: 학생 첫 수업일(반 개강일, 중간 등록생은 신청 후 첫 수업일)
-  const students = await safe("notice.studentStart", () => Promise.all(apps.map(async (a) => { const days = await classDaysOf(a); return { ...a, start: studentStartDay(days, a.created_at), week1End: week1LastDay(days) }; })), apps.map((a) => ({ ...a, start: null as string | null })));
+  const students = await safe("notice.studentStart", () => Promise.all(apps.map(async (a) => { const days = await classDaysOf(a); return { ...a, start: studentStartDay(days, a.created_at), week1End: day4Of(await scheduleDays(a.cohort, scheduleClassFor(a.course, "all"))) ?? week1LastDay(days) }; })), apps.map((a) => ({ ...a, start: null as string | null })));
   const cohort = apps[0].cohort;
   const reads = new Set((await listNoticeReads({ appIds: apps.map((a) => a.id) })).flatMap((r) => (r.cohort ? [r.notice_id, `${r.notice_id}:${r.cohort}`] : [r.notice_id])));
   const mine = myNotices(all, students, today, others);

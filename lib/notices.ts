@@ -67,6 +67,12 @@ export function week1LastDay(classDays: string[]): string | null {
   return days.filter((d) => wk(d) === wk(days[0])).at(-1) ?? null;
 }
 
+// 4일차 수업일 (2026-12-04 Vella: 스터디 안내는 매달 4일차 수업이 끝난 뒤 ~ 5일차 수업 전에 뜨게):
+// 그 달 주 4일 수업일 순서의 네 번째 날. 수업일이 4일보다 적으면(일정표 미저장 등) 1주차 마지막 수업일.
+export function day4Of(fullDays: string[]): string | null {
+  return [...new Set(fullDays)].sort()[3] ?? week1LastDay(fullDays);
+}
+
 export function noticeMatches(n: Pick<Notice, "targets" | "cohort">, students: Student[], others: Student[] = []) {
   const pool = n.cohort ? [...students, ...others].filter((s) => s.cohort === n.cohort) : students;
   if (n.cohort && pool.length === 0) return false;
@@ -81,7 +87,7 @@ export function liveFor(n: Notice, students: Student[], today: string) {
   if (!n.repeat_monthly) return isLive(n, today);
   if (n.starts_on > today) return false;
   const days = Math.max(1, n.repeat_days ?? 7);
-  // 시작: 개강일(첫 수업일) 또는 '1주차 수업이 끝난 뒤'(그 학생 반 1주차 마지막 수업 다음 날). 끝: 개강일부터 n일
+  // 시작: 개강일(첫 수업일) 또는 '4일차 수업이 끝난 뒤'(그 달 4일차 수업 다음 날 — week1End에 4일차 날짜가 들어와요, 격일반·중간 등록생도 같은 날). 끝: 개강일부터 n일
   return students.some((s) => {
     if (!s.start) return false;
     const from = n.repeat_after_week1 ? (s.week1End ? addDays(s.week1End, 1) : s.start) : s.start;

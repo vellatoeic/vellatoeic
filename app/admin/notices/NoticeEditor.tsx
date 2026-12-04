@@ -118,7 +118,7 @@ export default function NoticeEditor({ notice, today, monthEnd, months, defaultC
             <input type="checkbox" name="repeat_monthly" defaultChecked={notice?.repeat_monthly ?? false} className="accent-sky-deep" /> <Icon name="repeat" size={16} /> 매달 반복 · 개강일부터
             <input type="number" name="repeat_days" min={1} max={31} defaultValue={notice?.repeat_days ?? 7} className="input !w-16 !py-1" />일 동안
           </label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" name="repeat_after_week1" defaultChecked={notice?.repeat_after_week1 ?? false} className="accent-sky-deep" /> 개강 1주차 수업이 끝난 뒤부터 띄우기 <span className="text-xs text-slate-500">(1주차 마지막 수업 다음 날부터)</span></label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" name="repeat_after_week1" defaultChecked={notice?.repeat_after_week1 ?? false} className="accent-sky-deep" /> 4일차 수업이 끝난 뒤부터 띄우기 <span className="text-xs text-slate-500">(4일차 수업 다음 날부터 · 5일차 수업 전에 보여요 · 스터디 안내용)</span></label>
           <p className="text-xs text-slate-500">반복 공지는 학생 반 개강일(화목반은 화요일, 중간 등록생은 신청 후 첫 수업일)부터 매달 다시 떠요. 게시 종료일은 쓰지 않아요.<br /><b className="text-amber-700">본문에 날짜(예: 10/6)를 직접 쓰지 마세요.</b> &apos;첫 수업&apos;, &apos;다음 수업&apos;처럼 써야 매달 맞는 문장이 돼요.</p>
         </div>
         <div className="flex gap-4">

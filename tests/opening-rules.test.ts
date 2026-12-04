@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { homeworkDeadlineDay, homeworkStampTime, isHomeworkStickerEligible } from "@/lib/schedule";
 import { pinLoginAllowed } from "@/lib/socialLogin";
-import { liveFor, week1LastDay, type Notice } from "@/lib/notices";
+import { day4Of, liveFor, week1LastDay, type Notice } from "@/lib/notices";
 import { watchSummary } from "@/lib/watchlist";
 
 const ALL = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"];
@@ -70,4 +70,11 @@ test("수강증 카드가 아닌 사진: 직접 고르기로도 막고, 글자�
   // 글자 읽기를 못 함(꺼짐·상한·시간 초과) → 알 수 없으니 선생님 확인
   assert.equal("status" in receiptVerdict({ ...base, outcome: "skipped", ocr_text: null, reading: {} }, s, false), true);
   assert.equal("status" in receiptVerdict({ ...base, outcome: "review", ocr_text: null, reading: {} }, s, false), true);
+});
+
+test("스터디 안내: 4일차 수업일 = 그 달 주 4일 수업일의 네 번째 날 (격일반 · 월요일 개강 달도 같은 기준)", () => {
+  assert.equal(day4Of(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"]), "2026-12-04");
+  assert.equal(day4Of(["2027-03-01", "2027-03-02", "2027-03-03", "2027-03-04", "2027-03-08"]), "2027-03-04");
+  assert.equal(day4Of(["2026-12-01", "2026-12-02"]), "2026-12-02"); // 수업일이 4일보다 적으면 1주차 마지막 날
+  assert.equal(day4Of([]), null);
 });
