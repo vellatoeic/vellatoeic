@@ -9,7 +9,7 @@ import Icon from "@/components/Icon";
 // 한 번에 보내는 용량은 4MB까지라, 여러 장이라 커지면 한 번 더 줄여서 보내요.
 const BUDGET = 3.4 * 1024 * 1024;
 
-async function shrink(file: File, side = 1400, quality = 0.72): Promise<Blob> {
+export async function shrink(file: File, side = 1400, quality = 0.72): Promise<Blob> {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file));
   const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");

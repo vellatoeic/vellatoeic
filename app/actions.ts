@@ -8,13 +8,14 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
   saveMission, type Mission, createYbmOrder, listYbmOrders, updateYbmOrders, setAttendanceState, listStamps, createNotice, updateNotice, deleteNotice, markNoticeRead, listTestResults, saveTestResult, saveTestOverride, setTestDouble, deleteTestOverride, listFaq, getFaq, createFaq, updateFaq, deleteFaq, createQuestion, updateQuestion, getQuestion, listAudios, getAudio, createAudioLink, setAudioOrder, deleteAudios, createSpecialMaterialLink, createSpecialLecture, createSpecialRegistration, updateOnsiteRegistrations, expireSpecialDeposits, updateDepositEvent, listDepositEvents, getSpecialRegistrationsFor, deleteSpecialLecture, deleteSpecialMaterial, deleteSpecialRegistration, getSpecialLecture, updateSpecialLecture, cleanupOrphanSpecialFiles,
 } from "@/lib/db";
 import { canWatch, isActive, loginApps } from "@/lib/access";
+import { studyEligible } from "@/lib/study";
 import { parseBankSms } from "@/lib/bankSms";
 import { checkTestAnswer, earlyTestDay, testMonthOpen, testsForClassDay, type TestKind } from "@/lib/tests";
 import { classDaysOf, planFor, takesTests } from "@/lib/dailyTests";
@@ -1573,6 +1574,42 @@ export async function replyToPhotoComment(feedbackId: string, text: string): Pro
   if (!ok) return { error: "다시 로그인한 뒤 써 주세요." };
   revalidatePath("/class");
   return { ok: true };
+}
+
+// 문풀반 스터디 인증 올리기 (SQL 73): 사진 1~3장(고칠 때는 사진 없이 막힌 번호만도 돼요) + 막힌 문제 번호 + 소개 화면 공개 동의.
+export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error?: string }> {
+  if (await isViewOnly()) return { error: "보기 전용 화면에서는 올릴 수 없어요." };
+  const id = clean(fd.get("app_id"));
+  const day = clean(fd.get("day"));
+  const ids = await getStudentIds();
+  if (!ids.includes(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayKST()) return { error: "다시 로그인한 뒤 올려 주세요." };
+  const [app] = await getApplications([id]);
+  if (!app || !canWatch(app) || !studyEligible(app)) return { error: "문풀반 RC 수강생만 올릴 수 있어요." };
+  if (!(await calendarDaysOf(app)).includes(day)) return { error: "수업이 있는 날짜를 골라 주세요." };
+  const files = fd.getAll("photo").filter((x): x is File => x instanceof File && x.size > 0);
+  const had = (await listMyStudyProofs([app.id])).some((x) => x.day === day);
+  if (files.length > 3) return { error: "사진은 3장까지 올릴 수 있어요." };
+  if (files.length === 0 && !had) return { error: "스터디 사진을 한 장 이상 올려 주세요." };
+  if (files.some((f) => f.size > 3 * 1024 * 1024)) return { error: "사진이 너무 커요. 다시 골라 주세요." };
+  let images: Buffer[] = [];
+  if (files.length) {
+    const sharp = (await import("sharp")).default;
+    try {
+      images = await Promise.all(files.map(async (f) => sharp(Buffer.from(await f.arrayBuffer())).rotate().resize({ width: 1400, height: 1400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer()));
+    } catch {
+      return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
+    }
+  }
+  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), share_ok: fd.get("share_ok") === "on" }, images);
+  revalidatePath("/class/study");
+  return { ok: true };
+}
+export async function removeStudyProof(fd: FormData) {
+  if (await isViewOnly()) return;
+  const day = clean(fd.get("day"));
+  const ids = await getStudentIds();
+  if (ids.length && /^\d{4}-\d{2}-\d{2}$/.test(day)) await deleteStudyProof(ids, day);
+  revalidatePath("/class/study");
 }
 
 // 풀이 듣고 싶은 문제 보내기 (SQL 68): 숙제 글에 적힌 번호 중에서 고른 것만 저장해요. 다시 보내면 바뀌어요(비워 보내면 요청 없음).

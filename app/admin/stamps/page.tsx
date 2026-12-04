@@ -208,6 +208,10 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             </div>
           </section>
         )}
+        <Link href="/admin/study" className="flex items-center justify-between gap-3 rounded-3xl bg-white px-5 py-4 shadow-sm">
+          <span><b className="block font-jua text-lg text-sky-ink">문풀반 스터디 인증</b><span className="text-sm text-slate-500">스터디 사진 · 막힌 문제 번호 · 안 올린 학생</span></span>
+          <span className="shrink-0 font-bold text-sky-deep">보기 →</span>
+        </Link>
         <Link href={`/admin/homework?d=${d}`} className="flex items-center justify-between gap-3 rounded-3xl bg-white px-5 py-4 shadow-sm">
           <span><b className="block font-jua text-lg text-sky-ink">숙제 사진 검사</b><span className="text-sm text-slate-500">학생이 낸 사진을 한 장씩 넘겨 보고, 사진을 눌러 코멘트를 달아요</span></span>
           <span className="shrink-0 font-bold text-sky-deep">{homework.filter((h) => h.day === d && (h.photos?.length ?? 0) > 0).length}명 제출 →</span>

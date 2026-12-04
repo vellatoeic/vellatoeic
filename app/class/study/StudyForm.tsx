@@ -1,0 +1,77 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { submitStudyProof } from "@/app/actions";
+import { shrink } from "../HomeworkUpload";
+import Icon from "@/components/Icon";
+
+// 스터디 인증 올리기: 날짜 고르기 → 사진 1~3장(휴대폰에서 줄여서 보내요) → 막힌 문제 번호(선택) → 올리기
+export default function StudyForm({ appId, days, done, defaultDay }: { appId: string; days: { day: string; label: string }[]; done: Record<string, { stuck: string; share_ok: boolean }>; defaultDay: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [day, setDay] = useState(defaultDay);
+  const [files, setFiles] = useState<File[]>([]);
+  const [stuck, setStuck] = useState(done[defaultDay]?.stuck ?? "");
+  const [share, setShare] = useState(done[defaultDay]?.share_ok ?? false);
+  const [error, setError] = useState("");
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pending, start] = useTransition();
+  const had = !!done[day];
+  const pick = (d: string) => { setDay(d); setStuck(done[d]?.stuck ?? ""); setShare(done[d]?.share_ok ?? false); setFiles([]); setOk(false); setError(""); };
+
+  async function send() {
+    setError(""); setOk(false);
+    if (files.length === 0 && !had) return setError("스터디 사진을 한 장 이상 골라 주세요.");
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.set("app_id", appId); fd.set("day", day); fd.set("stuck", stuck);
+      if (share) fd.set("share_ok", "on");
+      for (const f of files) fd.append("photo", await shrink(f), "study.jpg");
+      start(async () => {
+        const res = await submitStudyProof(fd);
+        if (res?.error) return setError(res.error);
+        setOk(true); setFiles([]);
+      });
+    } catch {
+      setError("사진을 읽지 못했어요. 다른 사진으로 다시 올려 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const working = busy || pending;
+  return (
+    <section className="card space-y-4">
+      <div>
+        <p className="label">1. 스터디한 날</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {days.map((d) => (
+            <button key={d.day} type="button" aria-pressed={d.day === day} onClick={() => pick(d.day)} className={`rounded-full px-3 py-1.5 text-sm font-bold ${d.day === day ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
+              {d.label}{done[d.day] && <span className="ml-1">✓</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="label">2. 스터디 사진 <span className="font-body text-xs font-normal text-slate-500">· 3장까지{had ? " · 새로 고르면 예전 사진과 바뀌어요" : ""}</span></p>
+        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])].slice(0, 3); e.target.value = ""; setFiles(f); setOk(false); }} />
+        <button type="button" onClick={() => input.current?.click()} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-sky-main bg-white px-3 py-4 font-jua text-sky-ink">
+          <Icon name="camera" size={22} />{files.length ? `사진 ${files.length}장 골랐어요 · 다시 고르기` : had ? "사진 바꾸기 (그대로 두려면 건너뛰기)" : "사진 고르기"}
+        </button>
+        <p className="mt-1 text-xs text-slate-500">답 단서를 적은 교재나 스터디하는 모습을 찍어 주세요.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="stuck">3. 막힌 문제 번호 <span className="font-body text-xs font-normal text-slate-500">· 없으면 비워 두세요</span></label>
+        <input id="stuck" className="input mt-1.5" inputMode="text" placeholder="예: 105, 112, 118" maxLength={120} value={stuck} onChange={(e) => setStuck(e.target.value)} />
+        <p className="mt-1 text-xs text-slate-500">조원 모두 어렵거나 풀이가 엇갈린 문제 번호를 적으면 쌤이 수업에서 풀어 드려요.</p>
+      </div>
+      <label className="flex items-start gap-2 rounded-2xl bg-sky-soft/60 px-3 py-2.5 text-sm text-sky-ink">
+        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-0.5 accent-sky-deep" />
+        <span>이 사진을 벨라토익 소개 화면에 올려도 좋아요 <span className="block text-xs text-slate-500">선택이에요. 얼굴이나 이름이 보이지 않는 사진만, 쌤이 확인한 뒤에 올라가요.</span></span>
+      </label>
+      <button type="button" onClick={send} disabled={working} className="btn w-full !py-3 disabled:opacity-60">{working ? "올리는 중…" : had ? "스터디 인증 고치기" : "스터디 인증 올리기"}</button>
+      {ok && <p className="text-center font-jua text-emerald-600">스터디 인증 완료! 수고했어요 :)</p>}
+      {error && <p className="text-center text-sm font-bold text-red-600">{error}</p>}
+    </section>
+  );
+}

@@ -34,6 +34,7 @@ import { loginSetup } from "@/lib/socialServer";
 import { defaultHolidays, holidayKey, parseHolidays, schoolDaysFor, scheduleClassFor, scheduleKey } from "@/lib/schedule";
 import { classAppsFor } from "@/lib/classCohort";
 import { studentDays } from "@/lib/studentDays";
+import { studyEligible } from "@/lib/study";
 import { shiftMonth } from "@/lib/signupMonths";
 import { publicSpecials } from "@/lib/specialPlan";
 import { boardsFor, studentKeyOf } from "@/lib/gifts";
@@ -452,6 +453,14 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {!myNo && (
         <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
           <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
+          <span className="text-sky-main">›</span>
+        </Link>
+      )}
+
+      {/* 문풀반 스터디 인증 (SQL 73): 문풀반 RC 수강생 · 개강 뒤에만 */}
+      {paid.some((a) => a.cohort === cohort && opened(a.cohort) && studyEligible(a)) && (
+        <Link href="/class/study" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
+          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="people" size={24} />스터디 인증 <span className="text-sm font-normal text-slate-500">· 사진 올리기</span></span>
           <span className="text-sky-main">›</span>
         </Link>
       )}
