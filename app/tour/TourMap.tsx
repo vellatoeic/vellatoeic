@@ -45,7 +45,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
           <path d="M-5 34 C 22 24, 30 54, 50 50 S 80 34, 105 46" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
           <path d="M50 50 C 45 66, 60 78, 42 105" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
           <path d="M50 50 C 66 58, 78 60, 105 72" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
-          <path d="M12 12 Q 21 -2 31 7" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
+          <path d="M40 8 Q 49.5 -3 59 8" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
         <svg className="tour-road ph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M8 6 C 30 0, 70 1, 92 7 S 100 30, 96 50 S 101 82, 90 95 S 30 101, 10 95 S -1 70, 4 50 S -2 14, 8 6 Z" fill="#eaf7e3" opacity=".9" />
@@ -66,7 +66,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
             <Link key={p.id} href={`/tour/${p.id}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
               {p.id === "finder" && !visited.includes(p.id) && <span className="tour-start">여기부터!</span>}
               <PlaceArt id={p.id} eager />
-              <span className="tour-tag"><b>{p.name}{visited.includes(p.id) && <em aria-label="다녀옴"> ✓</em>}</b><small>{p.tag}</small></span>
+              <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
             </Link>
           );
         })}
