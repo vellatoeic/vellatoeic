@@ -46,18 +46,20 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
           <path d="M50 50 C 66 58, 78 60, 105 72" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
           <path d="M40 8 Q 49.5 -3 59 8" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
-        {/* 휴대폰: 진짜 지도처럼 여러 갈래 길이 엇갈려요 (2026-12-04 Vella: 꽉 차고 나열된 느낌 말고 지도 느낌으로) */}
+        {/* 휴대폰: 드라마 사이트 휴대폰 지도와 같은 짜임 (2026-12-04 Vella: 표처럼 보이지 않게) — 길은 가로줄이 아니라 비스듬히 꺾이며 이어지는 골목길 */}
         <svg className="tour-road ph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <g fill="none" stroke="#fff" strokeLinecap="round" opacity=".85">
-            <path d="M-5 23 C 30 19, 60 27, 105 22" strokeWidth="2.2" />
-            <path d="M18 -5 C 30 20, 62 40, 46 62 S 58 90, 40 105" strokeWidth="6.5" />
-            <path d="M105 44 C 70 46, 40 50, -5 47" strokeWidth="2.2" />
-            <path d="M78 -5 C 88 28, 60 52, 86 72 S 80 96, 96 105" strokeWidth="4.5" />
-            <path d="M-5 71 C 30 74, 70 68, 105 73" strokeWidth="2.2" />
-            <path d="M-5 92 C 26 88, 60 96, 105 90" strokeWidth="2.2" />
+          <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round" opacity=".8" strokeWidth="2.6">
+            <path d="M-5 31 L 37 27 L 61 15 L 70 -5" />
+            <path d="M37 27 L 45 43 L 105 49" />
+            <path d="M-5 37 L 13 43 L 45 43" />
+            <path d="M45 43 L 41 69 L 12 77 L -5 73" />
+            <path d="M41 69 L 63 83 L 105 91" />
+            <path d="M73 46 L 69 63 L 87 79 L 105 77" />
+            <path d="M12 77 L 21 105" />
+            <path d="M63 83 L 55 105" />
+            <path d="M61 15 L 105 20" />
           </g>
-          <path d="M18 -5 C 30 20, 62 40, 46 62 S 58 90, 40 105" fill="none" stroke="#9fd8f5" strokeWidth=".8" strokeDasharray="1 1.3" />
-          <path d="M29 3.4 Q 50 -0.6 71 5" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
+          <path d="M27 3.6 Q 50 0 75 7" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
         <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" /><Tree className="tour-tree t5" /><Tree className="tour-tree t6" /><Tree className="tour-tree t7" /><Tree className="tour-tree t8" /><Tree className="tour-tree t9" /><Tree className="tour-tree t10" />
         {/* 현장 수업 ↔ 불라방: 같은 수업을 실시간으로 잇는다는 표시 (지붕 위 점선 가운데) */}
