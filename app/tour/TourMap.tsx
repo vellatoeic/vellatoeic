@@ -36,9 +36,8 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
     <div className="tour">
       <div className="tour-scene">
         <Cloud className="tour-cloud c1" /><Cloud className="tour-cloud c2" /><Cloud className="tour-cloud c3" />
-        {/* 벨라토익 세계 (2026-12-04 Vella: 줄 세운 느낌 말고 가상의 공간처럼): 하늘에 떠 있는 땅 + 구불구불한 길 + 흩어진 건물. 현장↔불라방은 지붕 위 선으로 이어요 */}
+        {/* 벨라토익 세계 (2026-12-04 Vella: 줄 세운 느낌 말고 가상의 공간처럼): 구불구불한 길 + 흩어진 건물 (연두색 땅은 뺐어요 — 하늘색 바탕 그대로). 현장↔불라방은 지붕 위 선으로 이어요 */}
         <svg className="tour-road pc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M5 22 C 18 2, 44 9, 60 6 S 99 8, 96 40 S 100 86, 80 95 S 40 101, 21 95 S -3 72, 3 46 S -1 30, 5 22 Z" fill="#eaf7e3" opacity=".9" />
           <path d="M-5 34 C 22 24, 30 54, 50 50 S 80 34, 105 46" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".9" />
           <path d="M50 50 C 45 66, 60 78, 42 105" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".9" />
           <path d="M50 50 C 66 58, 78 60, 105 72" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".9" />
@@ -48,7 +47,6 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
           <path d="M40 8 Q 49.5 -3 59 8" fill="none" stroke="#2b8fc7" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
         <svg className="tour-road ph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M8 6 C 30 0, 70 1, 92 7 S 100 30, 96 50 S 101 82, 90 95 S 30 101, 10 95 S -1 70, 4 50 S -2 14, 8 6 Z" fill="#eaf7e3" opacity=".9" />
           <path d="M-5 24 C 30 20, 40 30, 52 27 S 80 22, 105 28" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".9" />
           <path d="M52 27 C 36 44, 66 58, 48 74 S 60 92, 44 105" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" opacity=".9" />
           <path d="M-5 24 C 30 20, 40 30, 52 27 S 80 22, 105 28" fill="none" stroke="#9fd8f5" strokeWidth=".5" strokeDasharray="1 1.2" />
