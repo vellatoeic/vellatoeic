@@ -50,6 +50,7 @@ export default async function NoticesAdmin({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5 pt-8">
       <AdminTabs active="notices" />
+      <a href="/admin/notices/preview" className="flex items-center justify-between gap-3 rounded-3xl bg-white px-5 py-4 shadow-sm"><span><b className="block font-jua text-lg text-sky-ink">매달 반복 공지 미리보기</b><span className="text-sm text-slate-500">스터디 안내가 학생에게 뜨는 모양 · 언제부터 · 누구에게</span></span><span className="shrink-0 font-bold text-sky-deep">보기 →</span></a>
 
       <details className="card">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink">+ 새 공지 쓰기</summary>
