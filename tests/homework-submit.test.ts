@@ -134,12 +134,14 @@ test("단어 테스트 답안 번호: '단어일기 DAY n' 항목에 테스트�
   assert.equal(vocaTestNo("RC\n1. 문제집 5p"), null);
 });
 
-import { naverAppUrl } from "@/lib/naverApp";
+import { naverAppUrl, naverLoginUrl } from "@/lib/naverApp";
 test("답안 확인: 네이버 주소는 휴대폰에서 네이버 앱으로 (다른 주소 · 컴퓨터는 그대로)", () => {
   const url = "https://blog.naver.com/vella_toeic/1234";
   assert.ok(naverAppUrl(url, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)")!.startsWith("naversearchapp://inappbrowser?url=https%3A%2F%2Fblog.naver.com"));
   const android = naverAppUrl(url, "Mozilla/5.0 (Linux; Android 14)")!;
-  assert.ok(android.startsWith("intent://inappbrowser?url=") && android.includes("package=com.nhn.android.search") && android.includes("S.browser_fallback_url=https%3A%2F%2Fblog.naver.com"));
+  assert.ok(android.startsWith("intent://inappbrowser?url=") && android.includes("package=com.nhn.android.search") && android.includes("S.browser_fallback_url=https%3A%2F%2Fnid.naver.com"));
+  assert.equal(naverLoginUrl(url), "https://nid.naver.com/nidlogin.login?mode=form&url=https%3A%2F%2Fblog.naver.com%2Fvella_toeic%2F1234");
+  assert.equal(naverLoginUrl("https://example.com/"), null);
   assert.equal(naverAppUrl(url, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), null);
   assert.equal(naverAppUrl("https://example.com/naver.com/", "Mozilla/5.0 (iPhone)"), null);
 });

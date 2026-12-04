@@ -106,7 +106,7 @@ export default function StickerBoard({
                       <summary className="cursor-pointer list-none underline underline-offset-2">‘비공개 게시글’이라고 나오나요?</summary>
                       <ol className="mt-1.5 space-y-1 rounded-xl bg-white/70 px-3 py-2 text-left leading-relaxed">
                         <li>1. 답안 글은 벨라쌤 블로그와 <b>서로이웃</b>인 수강생에게만 보여요.</li>
-                        <li>2. 휴대폰에서는 버튼을 누르면 <b>네이버 앱</b>으로 열려요. 네이버 앱에 서로이웃을 신청한 아이디로 로그인해 두세요.</li>
+                        <li>2. 휴대폰에서는 버튼을 누르면 <b>네이버 앱</b>으로, 컴퓨터에서는 <b>네이버 로그인</b> 화면으로 열려요. 서로이웃을 신청한 아이디로 로그인해요.</li>
                         <li>3. 앱으로 안 열리면 버튼을 길게 눌러 <b>링크 복사</b> → 네이버 앱 검색창에 붙여 넣어 열어요.</li>
                         <li>4. 아직 서로이웃이 아니라면 첫 수업 미션의 블로그 서로이웃을 먼저 신청해요(쌤이 수락하면 보여요).</li>
                       </ol>
