@@ -49,6 +49,11 @@ main { animation: vt-pagein 0.4s ease-out backwards; }
 /* 굵은 글씨는 Pretendard 굵게 */
 b, strong, .font-bold, .btn, .btn-ghost, .label { font-family: var(--font-jua); font-weight: 700; }
 
+/* 줄바꿈 (2026-12-04 Vella: 글이 길어지면 보기 좋게 아래로): 한글은 낱말 중간이 아니라 띄어쓰기에서만 줄을 바꿔요.
+   띄어쓰기 없이 아주 긴 글자(주소 등)는 칸을 넘지 않게 그때만 끊어요. 괄호 안 말은 통째로 다음 줄로 (.keep-line, components/IconText.tsx) */
+body { word-break: keep-all; overflow-wrap: break-word; }
+.keep-line { display: inline-block; max-width: 100%; }
+
 /* 아이콘 (components/Icon.tsx): 글자 옆에서는 줄 가운데에 맞춰요 */
 .vt-icon { display: inline-block; flex: none; vertical-align: -0.2em; object-fit: contain; }
 .vt-pulse { animation: vt-pulse 1.6s ease-in-out infinite; }
