@@ -4,6 +4,15 @@ import type { TourPlace } from "../places";
 // YBM 서면센터 건물 안 (2026-12-04 Vella: 건물을 누르면 학원에 들어가는 느낌으로 — 층을 누르면 그 방이 열려요)
 // 위에서부터: 8층 벨라쌤 강의실(수업 소개) → 스터디 현장(쌤이 고른 스터디 인증 사진) → 자습실. 맨 아래는 1층 입구(수강 신청).
 // 층 번호는 강의실(8층)만 실제 층이고, 나머지는 이름으로만 적어요.
+// 방 안 그림 (2026-12-04 Vella가 만든 수채 그림 한 장을 세 칸으로 자른 것: public/img/tour/room-{class·study·self}.webp)
+// 층 줄에는 작은 창문처럼(thumb), 방을 열면 맨 위에 크게.
+const ROOM = { class: { w: 1100, h: 304, alt: "강의실" }, study: { w: 826, h: 461, alt: "스터디룸" }, self: { w: 826, h: 461, alt: "자습실" } } as const;
+function RoomPic({ name, thumb = false }: { name: keyof typeof ROOM; thumb?: boolean }) {
+  const r = ROOM[name];
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/img/tour/room-${name}.webp?v=1`} alt={thumb ? "" : `${r.alt} 그림`} width={r.w} height={r.h} className={thumb ? "tour-floor-thumb" : "tour-room-pic"} loading={thumb ? "eager" : "lazy"} decoding="async" draggable={false} />;
+}
+
 export default function CenterBuilding({ place, photos }: { place: TourPlace; photos: string[] }) {
   const main = place.links.find((l) => l.main);
   return (
@@ -15,10 +24,11 @@ export default function CenterBuilding({ place, photos }: { place: TourPlace; ph
         <summary>
           <span className="fl">8F</span>
           <span className="nm"><b>벨라쌤 강의실</b><small>{CLASSROOM} · 현장 수업</small></span>
-          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <RoomPic name="class" thumb />
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
+          <RoomPic name="class" />
           <h2>{place.title}</h2>
           <ul className="tour-lines">{place.lines.map((l) => <li key={l}>{l}</li>)}</ul>
           <div className="tour-things">
@@ -35,10 +45,11 @@ export default function CenterBuilding({ place, photos }: { place: TourPlace; ph
         <summary>
           <span className="fl">STUDY</span>
           <span className="nm"><b>생생한 스터디 현장</b><small>열공하는 베비들</small></span>
-          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <RoomPic name="study" thumb />
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
+          <RoomPic name="study" />
           <h2>수업 전에 조별로 모여 함께 공부해요</h2>
           <ul className="tour-lines">
             <li>문풀반은 수업 전에 조별 스터디를 해요.</li>
@@ -57,10 +68,11 @@ export default function CenterBuilding({ place, photos }: { place: TourPlace; ph
         <summary>
           <span className="fl">자습</span>
           <span className="nm"><b>자습실</b><small>수업 전후로 공부하는 곳</small></span>
-          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <RoomPic name="self" thumb />
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
+          <RoomPic name="self" />
           <h2>수업 전후로 남아서 공부할 수 있어요</h2>
           <ul className="tour-lines">
             <li>학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.</li>
