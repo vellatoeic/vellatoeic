@@ -10,14 +10,18 @@
 .tour-cloud { position: absolute; width: 26%; opacity: .9; animation: tour-drift 16s ease-in-out infinite alternate; }
 .tour-cloud.c1 { top: 3%; left: 4%; } .tour-cloud.c2 { top: 30%; right: -4%; width: 22%; animation-duration: 21s; } .tour-cloud.c3 { bottom: 5%; left: -5%; width: 30%; animation-duration: 25s; }
 @keyframes tour-drift { to { transform: translateX(14px); } }
+/* 떠다니는 구름 (2026-12-04 Vella): 지도 위를 왼쪽에서 오른쪽으로 아주 천천히 지나가요 */
+.tour-fog { position: absolute; left: 0; z-index: 3; width: 34%; opacity: .78; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(18, 64, 92, .08)); animation: tour-float 70s linear infinite; }
+.tour-fog.f1 { top: 20%; animation-delay: -12s; } .tour-fog.f2 { top: 52%; width: 44%; opacity: .6; animation-duration: 95s; animation-delay: -55s; } .tour-fog.f3 { top: 78%; width: 30%; animation-duration: 82s; animation-delay: -30s; }
+@keyframes tour-float { from { transform: translateX(-110%); } to { transform: translateX(400%); } }
 .tour-tree { position: absolute; width: 6%; }
 .tour-tree.t1 { top: 25%; left: 2%; } .tour-tree.t2 { top: 49%; right: 2%; } .tour-tree.t3 { top: 72.5%; left: 2%; } .tour-tree.t4 { bottom: 1%; right: 3%; } .tour-tree.t5 { top: 25.5%; right: 4%; } .tour-tree.t6 { top: 49.5%; left: 4%; }
 /* 가운데 이름: 길 위에서도 읽히게 흰 판 위에 한 줄로 (컴퓨터만) */
-.tour-sign { display: none; position: absolute; top: 51.5%; left: 50%; transform: translate(-50%, -50%); z-index: 1; align-items: baseline; gap: 10px; border-radius: 99px; background: #fff; padding: 7px 18px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 0 #cfe6f5; }
+.tour-sign { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; align-items: baseline; gap: 10px; border-radius: 99px; background: #fff; padding: 7px 18px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 0 #cfe6f5; }
 .tour-sign b { font-size: 1.15rem; font-weight: 800; letter-spacing: .03em; }
 .tour-sign i { font-style: normal; font-size: .82rem; font-weight: 700; color: var(--deep); }
 /* 현장 ↔ 불라방 이음: 두 건물 지붕 위 점선 가운데 이름표 */
-.tour-bridge { position: absolute; left: 50%; top: 1.6%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+.tour-bridge { position: absolute; left: 50%; top: 1.9%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
 .tour-bridge span { display: block; border-radius: 99px; background: #2b8fc7; padding: 3px 10px; font-size: .66rem; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 0 #1f6f9e; }
 .tour-place { position: absolute; z-index: 1; width: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
 /* 누를 수 있다는 신호: 건물이 아주 살짝 떠올랐다 내려와요 (건물마다 박자가 달라요) */
@@ -37,9 +41,9 @@
 .tour-tag small { font-size: .62rem; opacity: .8; white-space: nowrap; }
 .tour-place.seen .tour-tag { background: var(--deep); } .tour-tag em { font-style: normal; }
 /* 휴대폰(세로) 자리 */
-/* 두 줄로 나란히 (왼쪽 27% · 오른쪽 73%), 줄마다 같은 높이 */
-.p-center { left: 27%; top: 14%; } .p-live { left: 73%; top: 14%; } .p-online { left: 27%; top: 38%; } .p-plaza { left: 73%; top: 38%; }
-.p-finder { left: 27%; top: 61.5%; } .p-theater { left: 73%; top: 61.5%; } .p-teacher { left: 27%; top: 85%; } .p-exam { left: 73%; top: 85%; }
+/* 휴대폰: 길 양옆으로 엇갈리게 */
+.p-center { left: 27%; top: 13%; } .p-live { left: 72%; top: 15.5%; } .p-online { left: 28%; top: 37%; } .p-plaza { left: 73%; top: 40%; }
+.p-finder { left: 26%; top: 60.5%; } .p-theater { left: 73%; top: 63.5%; } .p-teacher { left: 28%; top: 84%; } .p-exam { left: 72%; top: 87%; }
 
 .tour-hint { margin-top: 12px; text-align: center; font-size: .85rem; color: #4c7189; }
 .tour-list { margin-top: 14px; display: grid; gap: 8px; }
@@ -132,14 +136,16 @@
   .tour-head h1 { font-size: 2.4rem; }
   .tour-scene { aspect-ratio: 16 / 8.6; }
   .tour-place { width: 16%; } .tour-road.pc { display: block; } .tour-road.ph { display: none; }
+  .tour-fog { width: 16%; } .tour-fog.f2 { width: 21%; } .tour-fog.f3 { width: 14%; }
+  @keyframes tour-float { from { transform: translateX(-110%); } to { transform: translateX(760%); } }
   .tour-tree { width: 2.6%; } .tour-cloud { width: 12%; } .tour-cloud.c2 { width: 10%; } .tour-cloud.c3 { width: 14%; }
-  .tour-bridge { left: 21.5%; top: 3.6%; } .tour-bridge span { font-size: .78rem; padding: 4px 12px; }
+  .tour-bridge { left: 21.5%; top: 4.6%; } .tour-bridge span { font-size: .78rem; padding: 4px 12px; }
   .tour-sign { display: flex; }
   .tour-tag b { font-size: .95rem; } .tour-tag small { font-size: .7rem; }
-  .p-center { left: 12%; top: 27.5%; } .p-live { left: 31%; top: 27.5%; } .p-online { left: 60%; top: 27.5%; } .p-plaza { left: 87%; top: 27.5%; }
-  .p-finder { left: 13%; top: 77%; } .p-teacher { left: 38%; top: 77%; } .p-exam { left: 62%; top: 77%; } .p-theater { left: 87%; top: 77%; }
-  .tour-tree.t1 { top: 14%; left: 44.5%; } .tour-tree.t2 { top: 17%; right: 25.5%; } .tour-tree.t3 { top: 62%; left: 24.5%; } .tour-tree.t4 { bottom: 9%; right: 49%; } .tour-tree.t5 { top: 62%; right: 25%; } .tour-tree.t6 { top: 12%; left: 46.8%; }
+  .p-center { left: 12%; top: 31%; } .p-live { left: 31%; top: 25%; } .p-online { left: 59%; top: 24%; } .p-plaza { left: 86%; top: 34%; }
+  .p-finder { left: 15%; top: 76%; } .p-teacher { left: 37%; top: 79%; } .p-exam { left: 64%; top: 80%; } .p-theater { left: 87%; top: 76%; }
+  .tour-tree.t1 { top: 14%; left: 45%; } .tour-tree.t2 { top: 46%; left: 24%; } .tour-tree.t3 { top: 44%; right: 26%; } .tour-tree.t4 { bottom: 7%; right: 49.5%; } .tour-tree.t5 { top: 60%; right: 4%; } .tour-tree.t6 { top: 12%; left: 47.5%; }
   .tour-list { display: none; }
   .tour-dim { align-items: center; }
 }
-@media (prefers-reduced-motion: reduce) { .tour-cloud { animation: none; } .tour-place { transition: none; } .tour-place .tour-img, .tour-place .tour-art, .tour-hot a i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-fog { animation: none; display: none; } .tour-cloud { animation: none; } .tour-place { transition: none; } .tour-place .tour-img, .tour-place .tour-art, .tour-hot a i { animation: none; } }

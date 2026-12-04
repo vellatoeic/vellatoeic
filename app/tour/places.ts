@@ -7,6 +7,7 @@ export type TourPlace = { id: string; name: string; tag: string; title: string; 
 const YBM = "https://www.ybmedu.com/seomyon/vellatoeic";
 const YBM_ONLINE = "https://www.ybmedu.com/seomyon/vellatoeic?fireYn=1";
 const YOUTUBE = "https://www.youtube.com/@vella_toeic";
+const YBM_LECTURE = "https://toeic.ybmclass.com/toeic/toeic_teacher_detail_v2.asp?tchr_no=278"; // YBM 인강 벨라쌤 강좌 (2026-12-04 Vella)
 const TOEIC_EXAM = "https://exam.toeic.co.kr/"; // 토익 공식 사이트 (시험 일정 · 접수)
 
 export const PLACES: TourPlace[] = [
@@ -23,12 +24,12 @@ export const PLACES: TourPlace[] = [
   {
     id: "online", name: "YBM 인강", tag: "내 시간에 맞춰", title: "원하는 시간에 듣는 YBM 인강",
     lines: ["YBM 인강으로 벨라토익 강의를 들어요.", "인강 교재는 이 홈페이지에서 주문해요."],
-    links: [{ label: "인강 교재 주문", href: "/ybm", main: true }],
+    links: [{ label: "YBM 인강 수강 신청", href: YBM_LECTURE, out: true, main: true }, { label: "인강 교재 주문", href: "/ybm" }],
   },
   {
     id: "plaza", name: "명예의 광장", tag: "성적 인증 · 후기", title: "먼저 다녀간 수강생들의 기록",
-    lines: ["실제 수강생의 성적 인증과 후기를 모았어요.", "목표 점수를 넘긴 이야기를 확인해 보세요."],
-    links: [{ label: "성적 인증 · 후기 보기", href: "/?home=1#proof", main: true }, { label: "수강생 찐후기", href: "https://m.blog.naver.com/vella_toeic/223736372852", out: true }, { label: "수강생 기록", href: "https://blog.naver.com/vella_toeic/223359543948", out: true }],
+    lines: ["실제 수강생의 성적 인증과 후기를 모았어요.", "인스타그램에도 수강생 성적표가 올라와요."],
+    links: [{ label: "성적 인증 · 후기 보기", href: "/?home=1#proof", main: true }, { label: "인스타그램 성적표 보기", href: INSTAGRAM_URL, out: true }, { label: "수강생 찐후기", href: "https://m.blog.naver.com/vella_toeic/223736372852", out: true }, { label: "수강생 기록", href: "https://blog.naver.com/vella_toeic/223359543948", out: true }],
   },
   {
     id: "finder", name: "반 찾기 안내소", tag: "나에게 맞는 반", title: "3문제로 나에게 맞는 반 찾기",

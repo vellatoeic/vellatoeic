@@ -74,16 +74,16 @@ export default function CenterBuilding({ place, photos }: { place: TourPlace; ph
       <details className="tour-floor f-self" name="center-floor">
         <summary>
           <span className="fl">자습</span>
-          <span className="nm"><b>자습실</b><small>수업 전후로 공부하는 곳</small></span>
+          <span className="nm"><b>자습실</b><small>층마다 있어요</small></span>
           <RoomPic name="self" thumb />
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
           <RoomPic name="self" />
-          <h2>수업 전후로 남아서 공부할 수 있어요</h2>
+          <h2>편한 곳에서 자유롭게 공부해요</h2>
           <ul className="tour-lines">
-            <li>학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.</li>
-            <li>그날 배운 내용은 그날 복습하고 가요.</li>
+            <li>YBM 부산 서면센터에는 층마다 자습 공간이 있어요.</li>
+            <li>학원 운영 시간 안에 편한 곳에서 쓸 수 있어요.</li>
           </ul>
         </div>
       </details>
