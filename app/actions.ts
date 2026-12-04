@@ -1576,7 +1576,7 @@ export async function replyToPhotoComment(feedbackId: string, text: string): Pro
   return { ok: true };
 }
 
-// 문풀반 스터디 인증 올리기 (SQL 73): 사진 1~3장(고칠 때는 사진 없이 막힌 번호만도 돼요) + 막힌 문제 번호 + 소개 화면 공개 동의.
+// 문풀반 스터디 인증 올리기 (SQL 73·75): 조장이 대표로 — 사진 1~3장(고칠 때는 사진 없이도 돼요) + 함께한 조원 + 막힌 문제 번호.
 export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error?: string }> {
   if (await isViewOnly()) return { error: "보기 전용 화면에서는 올릴 수 없어요." };
   const id = clean(fd.get("app_id"));
@@ -1600,11 +1600,11 @@ export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error
       return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
     }
   }
-  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), share_ok: fd.get("share_ok") === "on" }, images);
+  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), members: clean(fd.get("members")).replace(/\s+/g, " ").slice(0, 120), share_ok: true }, images);
   revalidatePath("/class/study");
   return { ok: true };
 }
-// 관리자: 스터디 사진을 소개 화면(둘러보기 · YBM 서면센터)에 올리기 / 내리기 — 학생이 동의한 사진만
+// 관리자: 스터디 사진을 소개 화면(둘러보기 · YBM 서면센터)에 올리기 / 내리기
 export async function toggleStudyFeature(fd: FormData) {
   if (!(await isAdmin())) return;
   await setStudyFeatured(clean(fd.get("id")), clean(fd.get("path")), fd.get("on") === "1");

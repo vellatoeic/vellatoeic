@@ -1,0 +1,78 @@
+import { CLASSROOM } from "@/lib/config";
+import type { TourPlace } from "../places";
+
+// YBM 서면센터 건물 안 (2026-12-04 Vella: 건물을 누르면 학원에 들어가는 느낌으로 — 층을 누르면 그 방이 열려요)
+// 위에서부터: 8층 벨라쌤 강의실(수업 소개) → 스터디 현장(쌤이 고른 스터디 인증 사진) → 자습실. 맨 아래는 1층 입구(수강 신청).
+// 층 번호는 강의실(8층)만 실제 층이고, 나머지는 이름으로만 적어요.
+export default function CenterBuilding({ place, photos }: { place: TourPlace; photos: string[] }) {
+  const main = place.links.find((l) => l.main);
+  return (
+    <section className="tour-bldg" aria-label="YBM 서면센터 건물 안">
+      <p className="tour-bldg-hint">층을 눌러 들어가 보세요</p>
+      <div className="tour-bldg-roof"><b>YBM</b><span>부산 서면센터</span></div>
+
+      <details className="tour-floor f-class" name="center-floor">
+        <summary>
+          <span className="fl">8F</span>
+          <span className="nm"><b>벨라쌤 강의실</b><small>{CLASSROOM} · 현장 수업</small></span>
+          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <span className="go">들어가기</span>
+        </summary>
+        <div className="tour-room-in">
+          <h2>{place.title}</h2>
+          <ul className="tour-lines">{place.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+          <div className="tour-things">
+            {place.links.map((l, n) => (
+              <a key={l.href + l.label} href={l.href} className={`tour-thing${l.main ? " main" : ""}`} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                <span className="n">{n + 1}</span><b>{l.label}</b><i aria-hidden="true">{l.out ? "↗" : "›"}</i>
+              </a>
+            ))}
+          </div>
+        </div>
+      </details>
+
+      <details className="tour-floor f-study" name="center-floor">
+        <summary>
+          <span className="fl">STUDY</span>
+          <span className="nm"><b>생생한 스터디 현장</b><small>열공하는 베비들</small></span>
+          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <span className="go">들어가기</span>
+        </summary>
+        <div className="tour-room-in">
+          <h2>수업 전에 조별로 모여 함께 공부해요</h2>
+          <ul className="tour-lines">
+            <li>문풀반은 수업 전에 조별 스터디를 해요.</li>
+            <li>스터디를 마치면 조장이 홈페이지에 스터디 인증을 남겨요.</li>
+          </ul>
+          {photos.length > 0 ? (
+            <div className="tour-study-grid">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {photos.map((url, n) => <img key={url} src={url} alt={`수강생 스터디 인증 사진 ${n + 1}`} loading="lazy" decoding="async" />)}
+            </div>
+          ) : <p className="tour-room-empty">스터디 인증 사진이 곧 올라와요.</p>}
+        </div>
+      </details>
+
+      <details className="tour-floor f-self" name="center-floor">
+        <summary>
+          <span className="fl">자습</span>
+          <span className="nm"><b>자습실</b><small>수업 전후로 공부하는 곳</small></span>
+          <span className="win" aria-hidden="true"><i /><i /><i /></span>
+          <span className="go">들어가기</span>
+        </summary>
+        <div className="tour-room-in">
+          <h2>수업 전후로 남아서 공부할 수 있어요</h2>
+          <ul className="tour-lines">
+            <li>학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.</li>
+            <li>그날 배운 내용은 그날 복습하고 가요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <div className="tour-bldg-door">
+        <span className="fl">1F</span>
+        {main ? <a href={main.href} className="tour-btn main" {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{main.label}{main.out ? " ↗" : ""}</a> : null}
+      </div>
+    </section>
+  );
+}

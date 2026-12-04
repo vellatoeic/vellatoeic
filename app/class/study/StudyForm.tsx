@@ -5,19 +5,19 @@ import { submitStudyProof } from "@/app/actions";
 import { shrink } from "../HomeworkUpload";
 import Icon from "@/components/Icon";
 
-// 스터디 인증 올리기: 날짜 고르기 → 사진 1~3장(휴대폰에서 줄여서 보내요) → 막힌 문제 번호(선택) → 올리기
-export default function StudyForm({ appId, days, done, defaultDay }: { appId: string; days: { day: string; label: string }[]; done: Record<string, { stuck: string; share_ok: boolean }>; defaultDay: string }) {
+// 스터디 인증 올리기 (조장이 대표로): 날짜 고르기 → 사진 1~3장(휴대폰에서 줄여서 보내요) → 함께한 조원 → 막힌 문제 번호(선택) → 올리기
+export default function StudyForm({ appId, days, done, defaultDay }: { appId: string; days: { day: string; label: string }[]; done: Record<string, { stuck: string; members: string }>; defaultDay: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [day, setDay] = useState(defaultDay);
   const [files, setFiles] = useState<File[]>([]);
   const [stuck, setStuck] = useState(done[defaultDay]?.stuck ?? "");
-  const [share, setShare] = useState(done[defaultDay]?.share_ok ?? false);
+  const [members, setMembers] = useState(done[defaultDay]?.members ?? "");
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, start] = useTransition();
   const had = !!done[day];
-  const pick = (d: string) => { setDay(d); setStuck(done[d]?.stuck ?? ""); setShare(done[d]?.share_ok ?? false); setFiles([]); setOk(false); setError(""); };
+  const pick = (d: string) => { setDay(d); setStuck(done[d]?.stuck ?? ""); setMembers(done[d]?.members ?? ""); setFiles([]); setOk(false); setError(""); };
 
   async function send() {
     setError(""); setOk(false);
@@ -25,8 +25,7 @@ export default function StudyForm({ appId, days, done, defaultDay }: { appId: st
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.set("app_id", appId); fd.set("day", day); fd.set("stuck", stuck);
-      if (share) fd.set("share_ok", "on");
+      fd.set("app_id", appId); fd.set("day", day); fd.set("stuck", stuck); fd.set("members", members);
       for (const f of files) fd.append("photo", await shrink(f), "study.jpg");
       start(async () => {
         const res = await submitStudyProof(fd);
@@ -61,14 +60,14 @@ export default function StudyForm({ appId, days, done, defaultDay }: { appId: st
         <p className="mt-1 text-xs text-slate-500">답 단서를 적은 교재나 스터디하는 모습을 찍어 주세요.</p>
       </div>
       <div>
-        <label className="label" htmlFor="stuck">3. 막힌 문제 번호 <span className="font-body text-xs font-normal text-slate-500">· 없으면 비워 두세요</span></label>
+        <label className="label" htmlFor="members">3. 함께한 조원 <span className="font-body text-xs font-normal text-slate-500">· 이름을 적어 주세요</span></label>
+        <input id="members" className="input mt-1.5" placeholder="예: 김벨라, 이토익, 박서면" maxLength={120} value={members} onChange={(e) => setMembers(e.target.value)} />
+      </div>
+      <div>
+        <label className="label" htmlFor="stuck">4. 막힌 문제 번호 <span className="font-body text-xs font-normal text-slate-500">· 없으면 비워 두세요</span></label>
         <input id="stuck" className="input mt-1.5" inputMode="text" placeholder="예: 105, 112, 118" maxLength={120} value={stuck} onChange={(e) => setStuck(e.target.value)} />
         <p className="mt-1 text-xs text-slate-500">조원 모두 어렵거나 풀이가 엇갈린 문제 번호를 적으면 쌤이 수업에서 풀어 드려요.</p>
       </div>
-      <label className="flex items-start gap-2 rounded-2xl bg-sky-soft/60 px-3 py-2.5 text-sm text-sky-ink">
-        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-0.5 accent-sky-deep" />
-        <span>이 사진을 벨라토익 소개 화면에 올려도 좋아요 <span className="block text-xs text-slate-500">선택이에요. 얼굴이나 이름이 보이지 않는 사진만, 쌤이 확인한 뒤에 올라가요.</span></span>
-      </label>
       <button type="button" onClick={send} disabled={working} className="btn w-full !py-3 disabled:opacity-60">{working ? "올리는 중…" : had ? "스터디 인증 고치기" : "스터디 인증 올리기"}</button>
       {ok && <p className="text-center font-jua text-emerald-600">스터디 인증 완료! 수고했어요 :)</p>}
       {error && <p className="text-center text-sm font-bold text-red-600">{error}</p>}

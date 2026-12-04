@@ -79,6 +79,8 @@
 | `72_homework_post_1204_solve_edit.sql` | 완료 · 2026-12-04 · npm run sql | 12/4 문풀반 숙제 글 고치기 (2026-12-04 Vella): 순서를 1 문제집 숙제+2회독 → 2 TEST 21~23 3회독 → 3 TEST 24 풀고 스터디 → 4 단어일기로, TEST 24 아래 설명은 답안 안내 한 줄만. 글자만 바꾸는 UPDATE예요. |
 | `73_study_proofs.sql` | 완료 · 2026-12-04 · npm run sql | 문풀반 스터디 인증란(study_proofs: 학생이 스터디 사진 + 막힌 문제 번호를 올려요, 카페 '스터디 인증' 게시판 대신) + 스터디 공지 문구 고치기('이번 달도' 빼기 · 카페 인증/숙제 댓글 → 사이트 스터디 인증) + [인증하러 가기] 주소를 사이트로. 지우는 것은 없어요. |
 | `74_study_featured.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 인증 사진 중 소개 화면(둘러보기 · YBM 서면센터)에 올린 것 기록: study_proofs.featured (학생 동의 + 쌤이 고른 사진의 사본 경로). 칸 하나 추가만 해요. |
+| `75_study_members.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 인증은 조장이 대표로 올려요 (2026-12-04 Vella): 함께한 조원 이름을 적는 칸 추가(study_proofs.members). 칸 하나 추가만 해요. |
+| `76_study_notice_leader.sql` | 완료 · 2026-12-04 · npm run sql | 스터디 공지(현장용) 문구: 스터디 인증은 조장이 대표로 올려요 (2026-12-04 Vella). 글자만 바꾸는 UPDATE예요. |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

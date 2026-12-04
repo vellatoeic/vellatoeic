@@ -4,6 +4,7 @@ import PlaceArt from "../PlaceArt";
 import { Cloud, Tree } from "../TourArt";
 import { PLACES } from "../places";
 import Visit from "./Visit";
+import CenterBuilding from "./CenterBuilding";
 import { listFeaturedStudyPhotos } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import "../tour.css";
@@ -22,7 +23,7 @@ export default async function TourPlacePage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const i = PLACES.findIndex((x) => x.id === id);
   if (i < 0) notFound();
-  // YBM 서면센터: 자습 공간 · 스터디 안내 + 수강생이 올린 스터디 인증 사진(동의 + 쌤이 고른 것만)
+  // YBM 서면센터: 건물 안 '스터디 현장' 층에 보여줄 스터디 인증 사진(쌤이 고른 것만)
   const studyPhotos = id === "center" ? await safe("tour.studyPhotos", () => listFeaturedStudyPhotos(8), []) : [];
   const p = PLACES[i], prev = PLACES[(i + PLACES.length - 1) % PLACES.length], next = PLACES[(i + 1) % PLACES.length];
   return (
@@ -37,6 +38,13 @@ export default async function TourPlacePage({ params }: { params: Promise<{ id: 
             <div className="tour-stage-art"><PlaceArt id={p.id} eager /></div>
             <span className="tour-stage-name">{p.name}</span>
           </div>
+          {id === "center" ? (
+            <div className="tour-room-body">
+              <p className="tour-kicker">{p.tag}</p>
+              <h1>YBM 서면센터에 오신 걸 환영해요</h1>
+              <CenterBuilding place={p} photos={studyPhotos} />
+            </div>
+          ) : (
           <div className="tour-room-body">
             <p className="tour-kicker">{p.tag}</p>
             <h1>{p.title}</h1>
@@ -50,26 +58,8 @@ export default async function TourPlacePage({ params }: { params: Promise<{ id: 
               ))}
             </div>
           </div>
+          )}
         </div>
-        {id === "center" && (
-          <section className="tour-study">
-            <span className="tour-kicker">자습 공간 · 스터디</span>
-            <h2>수업 전후로 함께 공부해요</h2>
-            <ul className="tour-lines">
-              <li>학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.</li>
-              <li>문풀반은 수업 전에 조별 스터디를 하고, 홈페이지에 스터디 인증을 남겨요.</li>
-            </ul>
-            {studyPhotos.length > 0 && (
-              <>
-                <p className="tour-things-title">수강생 스터디 인증</p>
-                <div className="tour-study-grid">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {studyPhotos.map((url, n) => <img key={url} src={url} alt={`수강생 스터디 인증 사진 ${n + 1}`} loading="lazy" decoding="async" />)}
-                </div>
-              </>
-            )}
-          </section>
-        )}
         <nav className="tour-nextprev" aria-label="다른 건물">
           <Link href={`/tour/${prev.id}`}><small>← 이전 건물</small><b>{prev.name}</b></Link>
           <Link href={`/tour/${next.id}`}><small>다음 건물 →</small><b>{next.name}</b></Link>

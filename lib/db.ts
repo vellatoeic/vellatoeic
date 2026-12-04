@@ -1641,12 +1641,12 @@ export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]>
   return memPosts().filter((x) => x.cohort === cohort);
 }
 // 문풀반 스터디 인증 (SQL 73 study_proofs): 학생 · 날짜마다 한 줄. 사진은 숙제 보관함의 '기수/study-신청id/…' (달이 지나면 숙제 사진과 함께 지워져요)
-export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; featured?: string[]; created_at?: string; updated_at?: string };
+export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; members?: string; featured?: string[]; created_at?: string; updated_at?: string };
 const memStudy = () => ((globalThis as { __vellaStudy?: StudyProof[] }).__vellaStudy ??= []);
 export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]> {
   if (appIds.length === 0) return [];
   if (sb) {
-    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, featured, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
+    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, share_ok, featured, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
     if (error) throw error;
     return (data ?? []) as StudyProof[];
   }
@@ -1655,12 +1655,12 @@ export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]>
 export async function listStudyProofs(cohort: string): Promise<StudyProof[]> {
   if (sb) {
     const db = sb;
-    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, featured, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
+    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, share_ok, featured, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
   }
   return memStudy().filter((x) => x.cohort === cohort).sort((a, b) => b.day.localeCompare(a.day));
 }
 // 사진을 올리고 기록을 저장해요. 사진 없이(images 빈 배열) 부르면 막힌 번호 · 공개 동의만 고쳐요. 다시 올리면 예전 사진은 지워요.
-export async function saveStudyProof(p: { app_id: string; cohort: string; day: string; stuck: string; share_ok: boolean }, images: Buffer[]) {
+export async function saveStudyProof(p: { app_id: string; cohort: string; day: string; stuck: string; members: string; share_ok: boolean }, images: Buffer[]) {
   const stamp = Date.now().toString(36);
   const paths = images.map((_, i) => `${p.cohort}/study-${p.app_id}/${p.day}-${stamp}-${i + 1}.jpg`);
   const now = new Date().toISOString();
@@ -1675,8 +1675,8 @@ export async function saveStudyProof(p: { app_id: string; cohort: string; day: s
     const { error } = await sb.from("study_proofs").upsert(row, { onConflict: "app_id,day" });
     if (error) { if (paths.length) await sb.storage.from(BUCKET).remove(paths); throw error; }
     if (paths.length && keep.length) await sb.storage.from(BUCKET).remove(keep);
-    // 사진을 바꿨거나 공개 동의를 풀었으면 소개 화면에 올린 사본도 내려요
-    if (paths.length || !p.share_ok) {
+    // 사진을 바꿨으면 소개 화면에 올린 예전 사본도 내려요
+    if (paths.length) {
       const { data: f } = await sb.from("study_proofs").select("featured").eq("app_id", p.app_id).eq("day", p.day).maybeSingle();
       const pub = (f?.featured as string[] | null) ?? [];
       if (pub.length) { await sb.storage.from(BUCKET).remove(pub); await sb.from("study_proofs").update({ featured: [] }).eq("app_id", p.app_id).eq("day", p.day); }
@@ -1689,7 +1689,7 @@ export async function saveStudyProof(p: { app_id: string; cohort: string; day: s
   if (old) Object.assign(old, p, { photos: paths.length ? paths : old.photos, updated_at: now });
   else list.push({ ...p, photos: paths, created_at: now, updated_at: now });
 }
-// 소개 화면에 올리기 (SQL 74 study_proofs.featured): 학생이 동의한 사진 중 쌤이 고른 것만. 원본을 가로 900px로 줄여 'tour-study/…'에 따로 둬요
+// 소개 화면에 올리기 (SQL 74 study_proofs.featured): 쌤이 고른 사진만 (2026-12-04 Vella: 얼굴을 찍지 않아 학생 동의 칸은 없앴어요). 원본을 가로 900px로 줄여 'tour-study/…'에 따로 둬요
 // (원본은 달이 지나면 지워지지만 이 사본은 남아요). 내리면 사본도 지워요.
 export async function setStudyFeatured(proofId: string, path: string, on: boolean): Promise<boolean> {
   if (!sb || !isUuid(proofId)) return false;
@@ -1698,7 +1698,6 @@ export async function setStudyFeatured(proofId: string, path: string, on: boolea
   const pub = `tour-study/${proofId}/${path.split("/").pop()}`;
   const cur = ((row.featured as string[] | null) ?? []).filter((x) => x !== pub);
   if (on) {
-    if (!row.share_ok) return false;
     const file = await sb.storage.from(BUCKET).download(path);
     if (file.error || !file.data) return false;
     const sharp = (await import("sharp")).default;
