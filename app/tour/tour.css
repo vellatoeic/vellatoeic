@@ -176,3 +176,19 @@
   .tour-cloud { width: 20%; } .tour-fog { width: 26%; } .tour-fog.f2 { width: 34%; } .tour-fog.f3 { width: 24%; }
   .tour-hint { padding: 0 12px; } .tour-listbox { padding: 0 12px; }
 }
+
+/* ── 시안 (/tour?look=2): 하늘색 · 흰색 한 계열 — 색 수를 줄이고 바탕을 진하게 해서 건물이 또렷하게 ── */
+.tour-compare { margin: 0; padding: 6px 12px; text-align: center; font-size: .8rem; color: #4c7189; } .tour-compare a { font-weight: 800; text-decoration: underline; }
+.tone-blue .tour-scene { background: linear-gradient(180deg, #4d9fd6 0%, #3c8cc4 55%, #3482ba 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .18); }
+.tone-blue .tour-road g, .tone-blue .tour-road path[stroke="#fff"] { stroke: #7fbfe6; opacity: .55; }
+.tone-blue .tour-road path[stroke="#9fd8f5"] { stroke: #cfe9f8; opacity: .7; }
+.tone-blue .tour-road path[stroke="#2b8fc7"] { stroke: #fff; opacity: .8; }
+.tone-blue .tour-cloud, .tone-blue .tour-fog { opacity: .35; filter: none; }
+.tone-blue .tour-tree { opacity: .45; filter: brightness(1.6) saturate(.4); }
+.tone-blue .tour-img { filter: drop-shadow(0 6px 8px rgba(10, 40, 70, .28)); }
+.tone-blue .tour-tag { background: #fff; color: #17466b; box-shadow: 0 2px 0 rgba(10, 40, 70, .25); }
+.tone-blue .tour-place.seen .tour-tag { background: #cfe9f8; }
+.tone-blue .tour-bridge span { background: #fff; color: #2b78ad; box-shadow: 0 2px 0 rgba(10, 40, 70, .2); }
+.tone-blue .tour-start { background: #fff; color: #2b78ad; box-shadow: 0 2px 0 rgba(10, 40, 70, .2); }
+.tone-blue .tour-sign { background: none; box-shadow: none; } .tone-blue .tour-sign b { color: #fff; text-shadow: 0 2px 8px rgba(10, 40, 70, .35); } .tone-blue .tour-sign i { color: #dff1fb; text-shadow: 0 1px 6px rgba(10, 40, 70, .35); }
+.tone-blue .tour-place .tour-img, .tone-blue .tour-place .tour-art { animation: none; }

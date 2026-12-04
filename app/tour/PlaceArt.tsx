@@ -8,10 +8,11 @@ const IMG: Record<string, { w: number; h: number }> = {
 };
 const IMG_VER = 4; // 그림 파일을 바꾸면 숫자를 올려요 (브라우저가 예전 그림을 기억하지 않게)
 
-export default function PlaceArt({ id, eager = false, drawn = false }: { id: string; eager?: boolean; drawn?: boolean }) {
+// tone = 시안: 하늘색 · 흰색 한 계열로 맞춘 그림 (public/img/tour/blue/, /tour?look=2)
+export default function PlaceArt({ id, eager = false, drawn = false, tone = false }: { id: string; eager?: boolean; drawn?: boolean; tone?: boolean }) {
   const img = drawn ? undefined : IMG[id]; // drawn = 비교용: 직접 그린 SVG 버전 (/tour?v=1)
   // eslint-disable-next-line @next/next/no-img-element
-  if (img) return <img src={`/img/tour/${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  if (img) return <img src={`/img/tour/${tone ? "blue/" : ""}${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
   const Art = ART[id];
   return Art ? <Art /> : null;
 }

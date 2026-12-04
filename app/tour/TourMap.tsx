@@ -13,7 +13,7 @@ import { readVisited } from "./visited";
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
-export default function TourMap({ places }: { places: TourPlace[] }) {
+export default function TourMap({ places, tone = false }: { places: TourPlace[]; tone?: boolean }) {
   const [welcome, setWelcome] = useState(false);
   const [skipWeek, setSkipWeek] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
@@ -33,7 +33,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
   };
 
   return (
-    <div className="tour">
+    <div className={`tour${tone ? " tone-blue" : ""}`}>
       <div className="tour-scene">
         <Cloud className="tour-cloud c1" /><Cloud className="tour-cloud c2" /><Cloud className="tour-cloud c3" />
         {/* 벨라토익 세계 (2026-12-04 Vella: 줄 세운 느낌 말고 가상의 공간처럼): 구불구불한 길 + 흩어진 건물 (연두색 땅은 뺐어요 — 하늘색 바탕 그대로). 현장↔불라방은 지붕 위 선으로 이어요 */}
@@ -71,7 +71,7 @@ export default function TourMap({ places }: { places: TourPlace[] }) {
           return (
             <Link key={p.id} href={`/tour/${p.id}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
               {p.id === "finder" && !visited.includes(p.id) && <span className="tour-start">여기부터!</span>}
-              <PlaceArt id={p.id} eager />
+              <PlaceArt id={p.id} eager tone={tone} />
               <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
             </Link>
           );
