@@ -492,7 +492,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
         return (
-          <section key={a.id} className="card !px-2.5 sm:!px-6">
+          <section key={a.id} className="card !px-1.5 max-sm:-mx-2.5 sm:!px-6">{/* 휴대폰: 상자가 여러 겹이라 겹마다 양옆 여백을 줄여요 (2026-12-04 Vella: 한눈에 안 들어와요) */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-sky-main px-3 py-1 text-sm font-bold text-sky-ink">{cohortLabel(a.cohort)}</span>
               <h2 className="font-jua text-2xl text-sky-ink">

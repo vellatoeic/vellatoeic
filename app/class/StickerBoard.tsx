@@ -276,7 +276,7 @@ export default function StickerBoard({
   };
 
   return (
-    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[32px] border-[6px] sm:border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
+    <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[32px] border-[4px] sm:border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
       <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
         <div>
@@ -286,7 +286,7 @@ export default function StickerBoard({
         <span className="rounded-full bg-[#9fd8f5] px-3 py-2 text-[13px] font-bold text-[#1f5a80]">강의실</span>
       </header>
 
-      <main className="relative z-[1] px-2 pb-[22px] pt-[18px] sm:px-[14px] lg:px-6 lg:pb-7">
+      <main className="relative z-[1] px-1.5 pb-[22px] pt-[18px] sm:px-[14px] lg:px-6 lg:pb-7">
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
 
@@ -296,7 +296,7 @@ export default function StickerBoard({
             <span className="mt-1 block text-[13.5px]">{total}회 강의 + 숙제 {homeworkTotal}개 완주<br />{firstName}님 정말 대단해요 <Icon name="sparkle" size={18} /></span>
           </div>
         ) : (
-          <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
+          <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
             <div className="mb-1.5 flex items-baseline justify-between text-sm">
               <span className="inline-flex items-center gap-1"><Icon name="cloud" size={20} />출석</span>
               <span><b className="font-jua text-lg font-normal">{attendanceCount}</b> / {total}</span>
@@ -313,7 +313,7 @@ export default function StickerBoard({
         )}
 
 
-        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
+        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
           <div className="grid grid-cols-5 gap-1 text-center">
             {badgeStates.map((badge) => (
               <div key={badge.id}>
@@ -327,7 +327,7 @@ export default function StickerBoard({
           </div>
         </div>
 
-        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9]">
+        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
           <div className="mb-1.5 grid grid-cols-5 gap-[5px] text-center font-jua text-[13px] text-[#7aa3bd]">
             {["월", "화", "수", "목", "금"].map((day) => <span key={day}>{day}</span>)}
           </div>
@@ -380,7 +380,7 @@ export default function StickerBoard({
         </div>
 
         {!readOnly && panelDay && (
-          <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white px-3 py-4 shadow-[0_2px_0_#d5ecf9] sm:p-4">
+          <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white px-2 py-4 shadow-[0_2px_0_#d5ecf9] sm:p-4">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
               <span>{dayNos[panelDay] ? `DAY ${dayNos[panelDay]} · ` : ""}{dayLabel(panelDay)}{panelDay === today ? " · 오늘" : ""}</span>
               <span className="shrink-0 whitespace-nowrap font-body text-xs font-normal text-[#7aa3bd]">{earlySet.has(panelDay) ? "등록 전 수업 · 강의만 볼 수 있어요" : attendanceByDay.has(panelDay) ? "출석 완료" : panelDay === today ? "아직 출석 전" : "출석 기록 없음"}</span>
@@ -407,7 +407,7 @@ export default function StickerBoard({
                 {dayPosts.length === 0
                   ? <p className="mb-2 rounded-[14px] bg-[#f2f9fd] px-3 py-3 text-center text-sm text-[#7aa3bd]">{hwNotes[homeworkTargetDay] ?? "숙제가 올라오면 여기에 보여요."}</p>
                   : dayPosts.map((post) => (
-                    <div key={post.label} className="mb-2 rounded-[14px] bg-[#fffbe6] px-3 py-2.5 text-sm leading-relaxed text-[#5a4a16]">
+                    <div key={post.label} className="mb-2 rounded-[14px] bg-[#fffbe6] px-2.5 py-2.5 text-sm leading-relaxed text-[#5a4a16] sm:px-3">
                       {dayPosts.length > 1 && <b className="mb-0.5 block font-jua text-xs text-[#a7741a]">{post.label}</b>}
                       {/* 'RC'/'LC' 줄 = 과목 제목, '1. …' = 항목, 그 아래 줄 = 설명 (lib/homeworkFormat.ts). 단과는 자기 과목만 */}
                       {sectionsForTrack(homeworkSections(post.body), track).map((sec, si) => (

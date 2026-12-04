@@ -22,12 +22,12 @@ export default function SolveRequest({ appId, course, day, items, sent, below }:
     setSaved(total > 0); setDirty(false);
   });
   return (
-    <div className="mt-2 rounded-xl bg-white/80 px-3 py-3 ring-1 ring-[#bfe3f7]">
+    <div className="mt-2 rounded-xl bg-white/80 px-2 py-3 ring-1 ring-[#bfe3f7] sm:px-3">
       <p className="font-jua text-sm text-[#1f5a80]">풀이 듣고 싶은 문제 <span className="font-body text-xs font-normal text-[#7aa3bd]">· 채점한 뒤 번호를 눌러요</span></p>
       {items.map((it) => (
         <div key={it.key} className="mt-2">
           <p className="text-xs font-bold text-[#5b88a6]">{it.key}</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
+          <div className="mt-1 flex flex-wrap gap-1 sm:gap-1.5">
             {it.nos.map((no) => {
               const on = (picks[it.key] ?? []).includes(no);
               return <button key={no} type="button" aria-pressed={on} onClick={() => toggle(it.key, no)} className={`h-9 min-w-9 rounded-full px-2 font-jua text-sm ${on ? "bg-[#2b8fc7] text-white shadow-[0_2px_0_#1f6f9e]" : "bg-[#eaf6fd] text-[#1f5a80]"}`}>{no}</button>;
