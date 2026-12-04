@@ -19,8 +19,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: p ? `${p.name} · 벨라토익 둘러보기` : "벨라토익 둘러보기", description: p?.title, robots: { index: false } };
 }
 
-export default async function TourPlacePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TourPlacePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ look?: string }> }) {
   const { id } = await params;
+  const tone = (await searchParams).look === "2"; // 색 맞춤 시안 (지도에서 이어져요)
+  const q = tone ? "?look=2" : "";
   const i = PLACES.findIndex((x) => x.id === id);
   if (i < 0) notFound();
   // YBM 서면센터: 건물 안 '스터디 현장' 층에 보여줄 스터디 인증 사진(쌤이 고른 것만)
@@ -29,20 +31,20 @@ export default async function TourPlacePage({ params }: { params: Promise<{ id: 
   return (
     <div className="tour-wrap">
       <Visit id={p.id} />
-      <div className="tour tour-room">
-        <Link href="/tour" className="tour-back"><span aria-hidden="true">←</span> 지도로 돌아가기</Link>
+      <div className={`tour tour-room${tone ? " tone-blue" : ""}`}>
+        <Link href={`/tour${q}`} className="tour-back"><span aria-hidden="true">←</span> 지도로 돌아가기</Link>
         <div className="tour-room-grid">
           <div className="tour-stage">
             <Cloud className="tour-cloud c1" /><Cloud className="tour-cloud c2" />
             <Tree className="tour-tree s1" /><Tree className="tour-tree s2" />
-            <div className="tour-stage-art"><PlaceArt id={p.id} eager /></div>
+            <div className="tour-stage-art"><PlaceArt id={p.id} eager tone={tone} /></div>
             <span className="tour-stage-name">{p.name}</span>
           </div>
           {id === "center" ? (
             <div className="tour-room-body">
               <p className="tour-kicker">{p.tag}</p>
               <h1>YBM 서면센터에 오신 걸 환영해요</h1>
-              <CenterBuilding place={p} photos={studyPhotos} />
+              <CenterBuilding place={p} photos={studyPhotos} tone={tone} />
             </div>
           ) : (
           <div className="tour-room-body">
@@ -61,8 +63,8 @@ export default async function TourPlacePage({ params }: { params: Promise<{ id: 
           )}
         </div>
         <nav className="tour-nextprev" aria-label="다른 건물">
-          <Link href={`/tour/${prev.id}`}><small>← 이전 건물</small><b>{prev.name}</b></Link>
-          <Link href={`/tour/${next.id}`}><small>다음 건물 →</small><b>{next.name}</b></Link>
+          <Link href={`/tour/${prev.id}${q}`}><small>← 이전 건물</small><b>{prev.name}</b></Link>
+          <Link href={`/tour/${next.id}${q}`}><small>다음 건물 →</small><b>{next.name}</b></Link>
         </nav>
       </div>
     </div>

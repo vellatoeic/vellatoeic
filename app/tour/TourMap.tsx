@@ -69,7 +69,7 @@ export default function TourMap({ places, tone = false }: { places: TourPlace[];
         <Cloud className="tour-fog f1" /><Cloud className="tour-fog f2" /><Cloud className="tour-fog f3" />
         {places.map((p) => {
           return (
-            <Link key={p.id} href={`/tour/${p.id}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
+            <Link key={p.id} href={`/tour/${p.id}${tone ? "?look=2" : ""}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
               {p.id === "finder" && !visited.includes(p.id) && <span className="tour-start">여기부터!</span>}
               <PlaceArt id={p.id} eager tone={tone} />
               <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
@@ -84,7 +84,7 @@ export default function TourMap({ places, tone = false }: { places: TourPlace[];
         <summary>목록으로 보기</summary>
         <ul className="tour-list">
           {places.map((p) => (
-            <li key={p.id}><Link href={`/tour/${p.id}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
+            <li key={p.id}><Link href={`/tour/${p.id}${tone ? "?look=2" : ""}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
           ))}
         </ul>
       </details>
