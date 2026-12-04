@@ -1,6 +1,7 @@
 "use client";
 
 import HomeworkUpload from "./HomeworkUpload";
+import SolveRequest from "./SolveRequest";
 import NaverAppLink from "@/components/NaverAppLink";
 import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
@@ -49,7 +50,7 @@ export default function StickerBoard({
   attendance: StampAttendance[];
   homework: { day: string; created_at: string; stamp?: string | null }[]; // stamp = 쌤이 찍은 '참 잘했어요' 도장
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
-  posts?: Record<string, { label: string; body: string; images?: string[]; voca?: { no: number; items: [string, string][] } }[]>; // 날짜 → 쌤이 올린 숙제 글
+  posts?: Record<string, { label: string; body: string; images?: string[]; voca?: { no: number; items: [string, string][] }; ask?: { course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]> } }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, { url: string; pins: { id?: string; x: number; y: number; body: string; reply?: string | null }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
   answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
@@ -409,6 +410,7 @@ export default function StickerBoard({
                           </ul>
                         </div>
                       ))}
+                      {post.ask && post.ask.items.length > 0 && <SolveRequest key={`${post.ask.course}:${post.ask.day}`} appId={appId} course={post.ask.course} day={post.ask.day} items={post.ask.items} sent={post.ask.sent} />}
                       {/* 단어 테스트 답안 (자동): 테스트를 본 뒤에 눌러 펼쳐요 */}
                       {post.voca && (
                         <details className="mt-2 rounded-xl bg-white/80 ring-1 ring-[#ffe58a]">

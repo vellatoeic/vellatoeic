@@ -1,6 +1,6 @@
 "use server";
 
-import { HW_PHOTO_MAX, fixBookNames } from "@/lib/homeworkFormat";
+import { HW_PHOTO_MAX, fixBookNames, cleanPicks, requestItems } from "@/lib/homeworkFormat";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -8,7 +8,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1571,6 +1571,20 @@ export async function replyToPhotoComment(feedbackId: string, text: string): Pro
   const ids = await getStudentIds();
   const ok = await setFeedbackReply(feedbackId, ids, text.replace(/\r/g, "").trim().slice(0, 300));
   if (!ok) return { error: "다시 로그인한 뒤 써 주세요." };
+  revalidatePath("/class");
+  return { ok: true };
+}
+
+// 풀이 듣고 싶은 문제 보내기 (SQL 68): 숙제 글에 적힌 번호 중에서 고른 것만 저장해요. 다시 보내면 바뀌어요(비워 보내면 요청 없음).
+export async function saveSolveRequests(appId: string, course: string, day: string, picks: Record<string, number[]>): Promise<{ ok?: true; error?: string }> {
+  if (await isViewOnly()) return { error: "보기 전용 화면에서는 보낼 수 없어요." };
+  const ids = await getStudentIds();
+  if (!ids.includes(appId) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || (course !== "start" && course !== "solve")) return { error: "다시 로그인한 뒤 보내 주세요." };
+  const [app] = await getApplications([appId]);
+  if (!app || !canWatch(app) || (app.course !== "intensive" && app.course !== course)) return { error: "수강 정보를 확인하지 못했어요." };
+  const post = (await listHomeworkPosts(app.cohort)).find((x) => x.course === course && x.day === day);
+  if (!post) return { error: "숙제 글을 찾지 못했어요." };
+  await saveHomeworkRequest({ app_id: app.id, cohort: app.cohort, course, day, picks: cleanPicks(requestItems(post.body, app.track), picks ?? {}) });
   revalidatePath("/class");
   return { ok: true };
 }

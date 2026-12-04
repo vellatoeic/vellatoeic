@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { studentNudges } from "@/lib/studentNudges";
-import { homeworkSourceDay, vocaTestNo } from "@/lib/homeworkFormat";
+import { homeworkSourceDay, requestItems, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
 import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL, DESK } from "@/lib/config";
@@ -17,7 +17,7 @@ import TestForm from "@/components/tests/TestForm";
 import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
 import { specialConfirmed, specialDay } from "@/lib/special";
-import { listAudios, listHomeworkFeedback, listHomeworkPosts, listVocaKeys, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
+import { listAudios, listHomeworkFeedback, listHomeworkPosts, listMyHomeworkRequests, listVocaKeys, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { activeStudentApps } from "@/lib/student";
@@ -106,6 +106,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id)), { attendance: [], homework: [] });
   // 숙제 (SQL 55): 쌤이 올린 반별 숙제 글 + 내가 낸 사진 주소. 실패해도 강의실은 열려요.
   const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
+  // 풀이 듣고 싶은 문제: 내가 보낸 번호 (SQL 68)
+  const myRequests = await safe("homeworkRequests", () => listMyHomeworkRequests(paid.map((a) => a.id)), []);
   // 단어 테스트 답안: 시작반 숙제 글에 '단어일기 DAY n' 테스트가 있으면 그 번호 답안을 같이 보여줘요 (시작반 · 속성반 학생에게만 읽어요)
   const vocaNos = paid.some((a) => a.course === "start" || a.course === "intensive") ? [...new Set([...hwPosts.values()].flat().filter((x) => x.course === "start").map((x) => vocaTestNo(x.body)).filter((n): n is number => n != null))] : [];
   const vocaKeys = new Map((await safe("vocaKeys", () => listVocaKeys("start", vocaNos), [])).map((k) => [k.test_no, k.items] as const));
@@ -125,7 +127,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 시작반·문풀반은 자기 반 글만, 속성반은 두 반 글 모두 (RC·LC 단과는 스티커판에서 자기 과목 묶음만).
   // 격일반은 내 수업일을 누르면 '다음 수업일'(안 듣는 날)에 올라온 숙제가 보여요 (lib/homeworkFormat.ts homeworkSourceDay).
   const postsFor = (a: (typeof paid)[number]) => {
-    const out: Record<string, { label: string; body: string; images: string[]; voca?: { no: number; items: [string, string][] } }[]> = {};
+    const out: Record<string, { label: string; body: string; images: string[]; voca?: { no: number; items: [string, string][] }; ask?: { course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]> } }[]> = {};
     const notes: Record<string, string> = {};
     const mine = (hwPosts.get(a.cohort) ?? []).filter((post) => a.course === "intensive" || post.course === a.course);
     const nos = dayNoByApp.get(a.id) ?? {};
@@ -134,7 +136,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       const src = homeworkSourceDay(d, allDays, isAlt(a.track));
       if (!src) continue;
       const list = mine.filter((post) => post.day === src && (post.body.trim() || post.photos?.length));
-      if (list.length) out[d] = list.map((post) => { const no = post.course === "start" ? vocaTestNo(post.body) : null; const items = no != null ? vocaKeys.get(no) : undefined; return { label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []), voca: no != null && items?.length ? { no, items } : undefined }; });
+      if (list.length) out[d] = list.map((post) => { const no = post.course === "start" ? vocaTestNo(post.body) : null; const items = no != null ? vocaKeys.get(no) : undefined; return { label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []), voca: no != null && items?.length ? { no, items } : undefined, ask: { course: post.course, day: post.day, items: requestItems(post.body, a.track), sent: myRequests.find((r) => r.app_id === a.id && r.course === post.course && r.day === post.day)?.picks ?? {} } }; });
       else if (src !== d) notes[d] = `DAY ${nos[src] ?? ""} 수업 후 공개됩니다`.replace("DAY  ", "다음 ");
     }
     return { posts: out, notes };

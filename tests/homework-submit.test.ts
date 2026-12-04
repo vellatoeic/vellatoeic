@@ -143,3 +143,18 @@ test("답안 확인: 네이버 주소는 휴대폰에서 네이버 앱으로 (�
   assert.equal(naverAppUrl(url, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), null);
   assert.equal(naverAppUrl("https://example.com/naver.com/", "Mozilla/5.0 (iPhone)"), null);
 });
+
+import { cleanPicks, requestItems, tallyRequests } from "@/lib/homeworkFormat";
+test("풀이 듣고 싶은 문제: 숙제 글의 '○번만 풀기'에서 번호를 뽑고, 번호별 인원을 세요", () => {
+  const body = "LC\n1. 15-17p 해석하기\n음원 듣기\nRC\n1. 개념집 13-15p 복습\n암기\n2. 문제집 11p\n1-18번만 풀기\n3. 문제집 38p\n10 11 13 14 16 18 19 20번만 풀기\n4. 문제집 TEST 23 풀기";
+  const items = requestItems(body, "all");
+  assert.deepEqual(items.map((x) => x.key), ["문제집 11p", "문제집 38p"]);
+  assert.equal(items[0].nos.length, 18);
+  assert.deepEqual(items[1].nos, [10, 11, 13, 14, 16, 18, 19, 20]);
+  assert.deepEqual(requestItems("RC\n2. 문제집 38p\nACTUAL TEST 1\n1, 3, 4, 5번만 풀기", "all")[0].nos, [1, 3, 4, 5]);
+  assert.equal(requestItems(body, "lc").length, 0); // LC 단과에게는 RC 번호가 안 보여요
+  assert.deepEqual(cleanPicks(items, { "문제집 11p": [3, 99, 7], "없는 항목": [1], "문제집 38p": "x" }), { "문제집 11p": [3, 7] });
+  const t = tallyRequests(items, [{ "문제집 11p": [3, 7] }, { "문제집 11p": [7] }, { "문제집 38p": [10] }]);
+  assert.deepEqual(t[0].rows, [{ no: 7, count: 2 }, { no: 3, count: 1 }]);
+  assert.equal(t[0].people, 2);
+});

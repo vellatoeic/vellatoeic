@@ -27,6 +27,47 @@ export function fixBookNames(course: string, body: string): string {
   return body.replace(/(RC\s*)?본\s*교재(\s*뒷편에\s*오답노트)/g, "개념집$2").replace(/(RC\s*)?본\s*교재(\s*뒷편)/g, "RC 교재$2");
 }
 
+// 풀이 듣고 싶은 문제 (SQL 68, 2026-12-04 Vella: 카페 댓글로 받던 '풀이 듣고 싶은 번호'를 사이트에서):
+// 숙제 항목 설명에 '1-18번만 풀기' · '10 11 13번만 풀기'처럼 번호가 적혀 있으면 그 번호들이 학생 화면에 누르는 칩으로 나와요.
+// 항목 이름(예: '문제집 11p')이 열쇠. 번호가 없는 항목(예: 'TEST 23 풀기')은 칩이 없어요.
+export type RequestItem = { key: string; nos: number[] };
+export function requestItems(body: string, track: string): RequestItem[] {
+  const out: RequestItem[] = [];
+  for (const sec of sectionsForTrack(homeworkSections(body), track)) for (const it of sec.items) {
+    const nos = new Set<number>();
+    for (const line of [it.title, ...it.notes]) {
+      const m = line.match(/^(.*?\d)\s*번/);
+      if (!m || !/풀/.test(line)) continue;
+      for (const t of m[1].matchAll(/(\d{1,3})\s*[-~–]\s*(\d{1,3})|(\d{1,3})/g)) {
+        if (t[3]) nos.add(Number(t[3]));
+        else { const a = Number(t[1]), b = Number(t[2]); if (b >= a && b - a <= 60) for (let n = a; n <= b; n++) nos.add(n); }
+      }
+    }
+    const key = it.title.trim().slice(0, 40);
+    if (nos.size > 0 && key && !out.some((x) => x.key === key)) out.push({ key, nos: [...nos].sort((a, b) => a - b) });
+  }
+  return out;
+}
+// 학생이 보낸 번호를 숙제 글에 있는 번호만 남겨 정리
+export function cleanPicks(items: RequestItem[], picks: Record<string, unknown>): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const it of items) {
+    const raw = picks[it.key];
+    const nos = Array.isArray(raw) ? it.nos.filter((n) => raw.includes(n)) : [];
+    if (nos.length) out[it.key] = nos;
+  }
+  return out;
+}
+// 쌤 화면: 항목마다 번호별 요청 인원 (많은 순 · 같으면 번호순)
+export function tallyRequests(items: RequestItem[], all: Record<string, number[]>[]): { key: string; rows: { no: number; count: number }[]; people: number }[] {
+  return items.map((it) => {
+    const count = new Map<number, number>();
+    let people = 0;
+    for (const p of all) { const mine = p[it.key] ?? []; if (mine.length) people++; for (const n of mine) if (it.nos.includes(n)) count.set(n, (count.get(n) ?? 0) + 1); }
+    return { key: it.key, people, rows: [...count].map(([no, c]) => ({ no, count: c })).sort((a, b) => b.count - a.count || a.no - b.no) };
+  });
+}
+
 // 단어 테스트 답안 자동 (SQL 67, 2026-12-03 Vella: 숙제가 나갈 때마다 해당 답안을 게시):
 // 시작반 숙제 글에 '단어일기 DAY n' 항목이 있고 그 항목에 '테스트'가 적혀 있으면(또는 '[단어 테스트 답안]' 줄이 있으면) VOCA Test n 답안을 붙여요.
 export function vocaTestNo(body: string): number | null {

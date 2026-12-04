@@ -1,7 +1,7 @@
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, dayLabel, todayKST, type CourseId, type Track } from "@/lib/config";
-import { getSetting, listCohortApplications, listHomeworkPosts, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
+import { getSetting, listCohortApplications, listHomeworkPosts, listHomeworkRequests, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { canWatch } from "@/lib/access";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
@@ -12,6 +12,7 @@ import CopyText from "../CopyText";
 import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework, removeHomeworkPostPhoto, saveHomeworkPosts } from "@/app/actions";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import PostPhotoUpload from "./PostPhotoUpload";
+import { requestItems, tallyRequests } from "@/lib/homeworkFormat";
 import SelectAll from "../SelectAll";
 import GiftAdmin from "./GiftAdmin";
 import LoginForm from "../LoginForm";
@@ -106,6 +107,19 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const bulkApps = everyone.filter((a) => (t === "all" ? true : a.slot === t)).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const bulkGroups = classTabs.map((c) => ({ key: c.key, title: c.title, items: bulkApps.filter((a) => a.course === c.course && a.track === c.track) })).filter((g) => g.items.length > 0);
 
+  // 풀이 요청: 그날 숙제 글(반별)에 번호가 있으면 반 · 오전/저녁마다 번호별 인원
+  const solveReqs = await listHomeworkRequests(cohort, d).catch(() => []);
+  const solveAsk = (["start", "solve"] as const).flatMap((c) => {
+    const post = hwPosts.find((x) => x.day === d && x.course === c);
+    const items = post ? requestItems(post.body, "all") : [];
+    if (items.length === 0) return [];
+    const mine = solveReqs.filter((r) => r.course === c);
+    const slotOf = new Map(everyone.map((a) => [a.id, a.slot ?? null] as const));
+    return ([["am", "오전반"], ["pm", "저녁반"]] as const).map(([sl, name]) => {
+      const picks = mine.filter((r) => slotOf.get(r.app_id) === sl).map((r) => r.picks);
+      return { label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks) };
+    });
+  });
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="stamps" />
@@ -154,6 +168,29 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             </div>
           </CloseOnSubmitForm>
         </details>
+        {/* 풀이 듣고 싶은 문제 (SQL 68): 그날 숙제 글의 번호별 요청 인원 — 반 · 오전/저녁으로 나눠, 많은 순 */}
+        {solveAsk.length > 0 && (
+          <section className="rounded-3xl bg-white p-4 shadow-sm">
+            <h2 className="font-jua text-lg text-sky-ink">풀이 요청 <span className="font-body text-sm font-normal text-slate-500">· {specialDay(d)} 숙제 · 학생이 누른 번호 (많은 순)</span></h2>
+            <div className="mt-2 grid gap-3 lg:grid-cols-2">
+              {solveAsk.map((g) => (
+                <div key={g.label} className="rounded-2xl bg-sky-soft/60 p-3">
+                  <p className="font-bold text-sky-ink">{g.label} <span className="text-sm font-normal text-slate-500">· {g.people}명 요청</span></p>
+                  {g.items.map((it) => (
+                    <div key={it.key} className="mt-2">
+                      <p className="text-sm font-bold text-slate-600">{it.key}</p>
+                      {it.rows.length === 0 ? <p className="text-sm text-slate-400">아직 요청이 없어요</p> : (
+                        <p className="mt-1 flex flex-wrap gap-1.5">
+                          {it.rows.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 text-sm ${r.count >= 3 ? "bg-sky-deep font-bold text-white" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}>{r.no}번 <b>{r.count}</b></span>)}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <Link href={`/admin/homework?d=${d}`} className="flex items-center justify-between gap-3 rounded-3xl bg-white px-5 py-4 shadow-sm">
           <span><b className="block font-jua text-lg text-sky-ink">숙제 사진 검사</b><span className="text-sm text-slate-500">학생이 낸 사진을 한 장씩 넘겨 보고, 사진을 눌러 코멘트를 달아요</span></span>
           <span className="shrink-0 font-bold text-sky-deep">{homework.filter((h) => h.day === d && (h.photos?.length ?? 0) > 0).length}명 제출 →</span>

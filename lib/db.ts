@@ -1640,6 +1640,36 @@ export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]>
   }
   return memPosts().filter((x) => x.cohort === cohort);
 }
+// 풀이 듣고 싶은 문제 (SQL 68 homework_requests: 신청 · 반(글) · 숙제 글 날짜마다 한 줄, picks = { 항목 이름: [번호…] })
+export type HomeworkRequest = { app_id: string; cohort: string; course: string; day: string; picks: Record<string, number[]>; updated_at?: string };
+const memRequests = () => ((globalThis as { __vellaHwReq?: HomeworkRequest[] }).__vellaHwReq ??= []);
+export async function listMyHomeworkRequests(appIds: string[]): Promise<HomeworkRequest[]> {
+  if (appIds.length === 0) return [];
+  if (sb) {
+    const { data, error } = await sb.from("homework_requests").select("app_id, cohort, course, day, picks").in("app_id", appIds);
+    if (error) throw error;
+    return (data ?? []) as HomeworkRequest[];
+  }
+  return memRequests().filter((x) => appIds.includes(x.app_id));
+}
+export async function listHomeworkRequests(cohort: string, day: string): Promise<HomeworkRequest[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<HomeworkRequest>((from, to) => db.from("homework_requests").select("app_id, cohort, course, day, picks").eq("cohort", cohort).eq("day", day).order("app_id").range(from, to));
+  }
+  return memRequests().filter((x) => x.cohort === cohort && x.day === day);
+}
+export async function saveHomeworkRequest(r: HomeworkRequest) {
+  const row = { ...r, updated_at: new Date().toISOString() };
+  if (sb) {
+    const { error } = await sb.from("homework_requests").upsert(row, { onConflict: "app_id,course,day" });
+    if (error) throw error;
+    return;
+  }
+  const list = memRequests(), i = list.findIndex((x) => x.app_id === r.app_id && x.course === r.course && x.day === r.day);
+  if (i >= 0) list[i] = row; else list.push(row);
+}
+
 // 단어 테스트 답안 (SQL 67 voca_answers: 반 · 테스트 번호 · [단어, 뜻] 목록). 필요한 번호만 읽어요.
 export type VocaKey = { test_no: number; items: [string, string][] };
 export async function listVocaKeys(course: string, nos: number[]): Promise<VocaKey[]> {

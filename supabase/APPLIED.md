@@ -72,6 +72,7 @@
 | `66_start_homework_book_names.sql` | 완료 · 2026-12-03 · npm run sql | 시작반 숙제 글의 교재 위치 문구 바로잡기 (2026-12-03 Vella): 오답노트 = '개념집' 뒷편, 단어일기 = 'RC 교재' 뒷편 ('본 교재'라고 쓰지 않기). 글자만 바꾸는 UPDATE예요. |
 | `67_voca_answers.sql` | 완료 · 2026-12-03 · npm run sql | 단어 테스트 답안 표 (시작반 VOCA Test 1~18): 숙제 글에 '단어일기 DAY n' 테스트가 나오면 그 번호 답안을 학생 숙제 칸에 자동으로 보여줘요. 답안 내용은 쌤 자료라 저장소에 올리지 않고 DB에만 넣어요. |
 | `zz_voca_data.sql` | 완료 · 2026-12-03 · npm run sql | 시작반 VOCA Test 1~18 답안 넣기 (자료: 쌤 PPT). 이 파일은 저장소에 올리지 않아요 (실행 후 삭제). |
+| `68_homework_requests.sql` | 완료 · 2026-12-04 · npm run sql | 12/4(DAY 4) 시작반 숙제 글 올리기(이미 있으면 그대로) + '풀이 듣고 싶은 문제' 표(homework_requests): 학생이 숙제 문제 번호를 눌러 보내면 쌤이 번호별 인원을 봐요. 지우는 것은 없어요. |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.
