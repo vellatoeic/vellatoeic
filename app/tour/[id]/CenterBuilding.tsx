@@ -6,11 +6,11 @@ import type { TourPlace } from "../places";
 // 층 번호는 강의실(8층)만 실제 층이고, 나머지는 이름으로만 적어요.
 // 방 안 그림 (2026-12-04 Vella가 만든 수채 그림 한 장을 세 칸으로 자른 것: public/img/tour/room-{class·study·self}.webp)
 // 층 줄에는 작은 창문처럼(thumb), 방을 열면 맨 위에 크게.
-const ROOM = { class: { w: 1100, h: 304, alt: "강의실" }, study: { w: 826, h: 461, alt: "스터디룸" }, self: { w: 826, h: 461, alt: "자습실" } } as const;
+const ROOM = { class: { w: 1100, h: 441, alt: "강의실" }, study: { w: 826, h: 461, alt: "스터디룸" }, self: { w: 826, h: 461, alt: "자습실" } } as const;
 function RoomPic({ name, thumb = false }: { name: keyof typeof ROOM; thumb?: boolean }) {
   const r = ROOM[name];
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/img/tour/room-${name}.webp?v=1`} alt={thumb ? "" : `${r.alt} 그림`} width={r.w} height={r.h} className={thumb ? "tour-floor-thumb" : "tour-room-pic"} loading={thumb ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  return <img src={`/img/tour/room-${name}.webp?v=2`} alt={thumb ? "" : `${r.alt} 그림`} width={r.w} height={r.h} className={thumb ? "tour-floor-thumb" : "tour-room-pic"} loading={thumb ? "eager" : "lazy"} decoding="async" draggable={false} />;
 }
 
 export default function CenterBuilding({ place, photos }: { place: TourPlace; photos: string[] }) {
@@ -28,7 +28,14 @@ export default function CenterBuilding({ place, photos }: { place: TourPlace; ph
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
-          <RoomPic name="class" />
+          {/* 그림 속 물건을 눌러요: 화이트보드 = 시간표 · 책상 = 교재 신청 · 문 = 수강 신청 (아래 버튼과 같은 곳으로 가요) */}
+          <div className="tour-hot">
+            <RoomPic name="class" />
+            <a href="/?home=1#courses" style={{ left: "29%", top: "36%" }}><i /><b>수업 시간표</b></a>
+            <a href="/guide/onsite" style={{ left: "50%", top: "80%" }}><i /><b>교재 신청</b></a>
+            {main && <a href={main.href} style={{ left: "87%", top: "50%" }} {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>수강 신청</b></a>}
+          </div>
+          <p className="tour-hot-hint">그림 속 노란 점을 눌러 보세요</p>
           <h2>{place.title}</h2>
           <ul className="tour-lines">{place.lines.map((l) => <li key={l}>{l}</li>)}</ul>
           <div className="tour-things">

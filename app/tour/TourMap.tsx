@@ -13,7 +13,7 @@ import { readVisited } from "./visited";
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
-export default function TourMap({ places, drawn = false }: { places: TourPlace[]; drawn?: boolean }) {
+export default function TourMap({ places }: { places: TourPlace[] }) {
   const [welcome, setWelcome] = useState(false);
   const [skipWeek, setSkipWeek] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
@@ -36,22 +36,27 @@ export default function TourMap({ places, drawn = false }: { places: TourPlace[]
     <div className="tour">
       <div className="tour-scene">
         <Cloud className="tour-cloud c1" /><Cloud className="tour-cloud c2" /><Cloud className="tour-cloud c3" />
-        {/* 지도 위 길 */}
-        <svg className="tour-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M-5 30 C 25 20, 30 50, 50 48 S 80 30, 105 42" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".75" />
-          <path d="M50 48 C 46 66, 60 76, 40 104" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".75" />
-          <path d="M-5 30 C 25 20, 30 50, 50 48 S 80 30, 105 42" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
-          <path d="M50 48 C 46 66, 60 76, 40 104" fill="none" stroke="#9fd8f5" strokeWidth=".6" strokeDasharray="2 2" />
+        {/* 지도 위 길 (2026-12-04): 건물들이 길 양옆에 서 있게 — 컴퓨터는 두 줄 사이를 가로지르는 길, 휴대폰은 가운데를 내려오는 길. 현장↔불라방은 지붕 위 점선으로 이어요 */}
+        <svg className="tour-road pc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-5 53 C 18 48, 34 56, 50 51.5 S 82 48, 105 53" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".85" />
+          <path d="M-5 53 C 18 48, 34 56, 50 51.5 S 82 48, 105 53" fill="none" stroke="#9fd8f5" strokeWidth=".7" strokeDasharray="2.4 2.4" />
+          <path d="M12 9 Q 21.5 -3 31 9" fill="none" stroke="#2b8fc7" strokeWidth=".5" strokeDasharray="1.2 1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
         </svg>
-        <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" />
-        {/* 현장 수업 ↔ 불라방: 같은 수업을 실시간으로 잇는다는 표시 (2026-12-02 Vella) */}
-        <div className="tour-bridge" aria-hidden="true"><i /><span>같은 수업 · 실시간</span><i /></div>
-        <div className="tour-sign"><span>토익의 시작</span><b>VELLA TOEIC</b><i>{SLOGAN}</i></div>
+        <svg className="tour-road ph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M50 -5 C 44 18, 56 38, 50 52 S 44 84, 50 105" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" opacity=".85" />
+          <path d="M50 -5 C 44 18, 56 38, 50 52 S 44 84, 50 105" fill="none" stroke="#9fd8f5" strokeWidth="1" strokeDasharray="1.2 1.6" />
+          <path d="M27 4.2 Q 50 -0.5 73 4.2" fill="none" stroke="#2b8fc7" strokeDasharray="1.2 1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 3 }} />
+        </svg>
+        <Tree className="tour-tree t1" /><Tree className="tour-tree t2" /><Tree className="tour-tree t3" /><Tree className="tour-tree t4" /><Tree className="tour-tree t5" /><Tree className="tour-tree t6" />
+        {/* 현장 수업 ↔ 불라방: 같은 수업을 실시간으로 잇는다는 표시 (지붕 위 점선 가운데) */}
+        <div className="tour-bridge" aria-hidden="true"><span>↔ 같은 수업 · 실시간</span></div>
+        <div className="tour-sign"><b>VELLA TOEIC</b><i>{SLOGAN}</i></div>
         {places.map((p) => {
           return (
             <Link key={p.id} href={`/tour/${p.id}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
-              <PlaceArt id={p.id} eager drawn={drawn} />
-              <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
+              {p.id === "finder" && !visited.includes(p.id) && <span className="tour-start">여기부터!</span>}
+              <PlaceArt id={p.id} eager />
+              <span className="tour-tag"><b>{p.name}{visited.includes(p.id) && <em aria-label="다녀옴"> ✓</em>}</b><small>{p.tag}</small></span>
             </Link>
           );
         })}

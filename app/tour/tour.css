@@ -6,22 +6,25 @@
 .tour-head p { margin-top: 6px; color: #4c7189; font-size: .95rem; }
 
 .tour-scene { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; aspect-ratio: 3 / 7.2; background: linear-gradient(180deg, #cdeafb 0%, #e6f5fd 46%, #f4fbff 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .12), inset 0 0 0 3px #fff; }
-.tour-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tour-road { position: absolute; inset: 0; width: 100%; height: 100%; } .tour-road.pc { display: none; }
 .tour-cloud { position: absolute; width: 26%; opacity: .9; animation: tour-drift 16s ease-in-out infinite alternate; }
 .tour-cloud.c1 { top: 3%; left: 4%; } .tour-cloud.c2 { top: 30%; right: -4%; width: 22%; animation-duration: 21s; } .tour-cloud.c3 { bottom: 5%; left: -5%; width: 30%; animation-duration: 25s; }
 @keyframes tour-drift { to { transform: translateX(14px); } }
 .tour-tree { position: absolute; width: 6%; }
-.tour-tree.t1 { top: 20%; left: 46%; } .tour-tree.t2 { top: 44%; left: 4%; } .tour-tree.t3 { top: 63%; right: 5%; } .tour-tree.t4 { bottom: 3%; right: 30%; }
-.tour-sign { display: none; position: absolute; top: 52.5%; left: 73%; transform: translate(-50%, -50%); text-align: center; line-height: 1.15; pointer-events: none; }
-.tour-sign span { display: block; font-size: .62rem; font-weight: 700; color: #4c7189; letter-spacing: .08em; }
-.tour-sign b { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; }
-.tour-sign i { font-style: normal; font-size: .62rem; font-weight: 700; color: var(--deep); }
-
-/* 현장 ↔ 불라방 이음: 두 건물 사이 점선 + 작은 이름표 */
-.tour-bridge { position: absolute; left: 49%; top: 6.2%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; pointer-events: none; z-index: 1; }
-.tour-bridge i { display: block; width: 14px; border-top: 3px dotted #2b8fc7; }
-.tour-bridge span { border-radius: 99px; background: #fff; padding: 2px 8px; font-size: .62rem; font-weight: 800; color: #2b8fc7; white-space: nowrap; box-shadow: 0 2px 0 #cfe6f5; }
-.tour-place { position: absolute; width: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
+.tour-tree.t1 { top: 25%; left: 2%; } .tour-tree.t2 { top: 49%; right: 2%; } .tour-tree.t3 { top: 72.5%; left: 2%; } .tour-tree.t4 { bottom: 1%; right: 3%; } .tour-tree.t5 { top: 25.5%; right: 4%; } .tour-tree.t6 { top: 49.5%; left: 4%; }
+/* 가운데 이름: 길 위에서도 읽히게 흰 판 위에 한 줄로 (컴퓨터만) */
+.tour-sign { display: none; position: absolute; top: 51.5%; left: 50%; transform: translate(-50%, -50%); z-index: 1; align-items: baseline; gap: 10px; border-radius: 99px; background: #fff; padding: 7px 18px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 0 #cfe6f5; }
+.tour-sign b { font-size: 1.15rem; font-weight: 800; letter-spacing: .03em; }
+.tour-sign i { font-style: normal; font-size: .82rem; font-weight: 700; color: var(--deep); }
+/* 현장 ↔ 불라방 이음: 두 건물 지붕 위 점선 가운데 이름표 */
+.tour-bridge { position: absolute; left: 50%; top: 1.6%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+.tour-bridge span { display: block; border-radius: 99px; background: #2b8fc7; padding: 3px 10px; font-size: .66rem; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 0 #1f6f9e; }
+.tour-place { position: absolute; z-index: 1; width: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: transform .18s ease; -webkit-tap-highlight-color: transparent; }
+/* 누를 수 있다는 신호: 건물이 아주 살짝 떠올랐다 내려와요 (건물마다 박자가 달라요) */
+.tour-place .tour-img, .tour-place .tour-art { animation: tour-bob 3.6s ease-in-out infinite alternate; }
+.tour-place:nth-of-type(2n) .tour-img { animation-delay: -1.2s; } .tour-place:nth-of-type(3n) .tour-img { animation-delay: -2.4s; }
+@keyframes tour-bob { to { transform: translateY(-5px); } }
+.tour-start { position: absolute; top: -4%; right: 2%; z-index: 2; transform: rotate(8deg); border-radius: 99px; background: #ffd23f; padding: 3px 10px; font-size: .68rem; font-weight: 800; color: #5a3b00; box-shadow: 0 2px 0 #e0b400; white-space: nowrap; }
 .tour-place:hover, .tour-place:focus-visible { transform: translate(-50%, -50%) scale(1.06); outline: none; }
 .tour-place:active { transform: translate(-50%, -50%) scale(.97); }
 .tour-art { width: 100%; height: auto; filter: drop-shadow(0 0 0 #fff) drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 5px 6px rgba(18, 64, 92, .18)); }
@@ -32,10 +35,11 @@
 .tour-tag { margin-top: -3%; display: grid; justify-items: center; border-radius: 12px; background: var(--ink); color: #fff; padding: 4px 10px 5px; box-shadow: 0 3px 0 rgba(18, 64, 92, .25); transform: rotate(-2deg); }
 .tour-tag b { font-size: .86rem; font-weight: 800; white-space: nowrap; }
 .tour-tag small { font-size: .62rem; opacity: .8; white-space: nowrap; }
-.tour-place.seen .tour-tag { background: var(--deep); }
+.tour-place.seen .tour-tag { background: var(--deep); } .tour-tag em { font-style: normal; }
 /* 휴대폰(세로) 자리 */
-.p-center { left: 28%; top: 12%; } .p-live { left: 70%; top: 12%; } .p-online { left: 27%; top: 35%; } .p-plaza { left: 73%; top: 38%; }
-.p-finder { left: 27%; top: 59%; } .p-theater { left: 73%; top: 62%; } .p-teacher { left: 27%; top: 83%; } .p-exam { left: 73%; top: 86%; }
+/* 두 줄로 나란히 (왼쪽 27% · 오른쪽 73%), 줄마다 같은 높이 */
+.p-center { left: 27%; top: 14%; } .p-live { left: 73%; top: 14%; } .p-online { left: 27%; top: 38%; } .p-plaza { left: 73%; top: 38%; }
+.p-finder { left: 27%; top: 61.5%; } .p-theater { left: 73%; top: 61.5%; } .p-teacher { left: 27%; top: 85%; } .p-exam { left: 73%; top: 85%; }
 
 .tour-hint { margin-top: 12px; text-align: center; font-size: .85rem; color: #4c7189; }
 .tour-list { margin-top: 14px; display: grid; gap: 8px; }
@@ -104,6 +108,14 @@
 .tour-bldg-door { display: flex; align-items: center; gap: 10px; border: 3px solid #12405c; border-top-width: 0; border-radius: 0 0 14px 14px; background: #eaf6fd; padding: 12px; }
 .tour-bldg-door .tour-btn { flex: 1; }
 @media (max-width: 360px) { .tour-floor-thumb { display: none; } }
+/* 방 그림 위의 누르는 곳 (2026-12-04 Vella: 드라마 사이트처럼 그림 속 물건을 눌러서 봐요) */
+.tour-hot { position: relative; margin-bottom: 12px; }
+.tour-hot .tour-room-pic { margin-bottom: 0; aspect-ratio: auto; height: auto; }
+.tour-hot a { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; }
+.tour-hot a i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 4px rgba(255, 210, 63, .45), 0 2px 0 #e0b400; animation: tour-ping 1.4s ease-in-out infinite alternate; }
+.tour-hot a b { border-radius: 99px; background: #12405c; padding: 2px 8px; font-size: .68rem; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 0 #0b2c40; }
+@keyframes tour-ping { to { box-shadow: 0 0 0 9px rgba(255, 210, 63, .15), 0 2px 0 #e0b400; } }
+.tour-hot-hint { margin: -4px 0 10px; text-align: center; font-size: .76rem; color: #4c7189; }
 .tour-nextprev { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tour-nextprev a { border-radius: 16px; background: #eaf6fd; padding: 10px 14px; } .tour-nextprev a:last-child { text-align: right; }
 .tour-nextprev small { display: block; font-size: .74rem; color: #4c7189; } .tour-nextprev b { font-weight: 800; }
@@ -119,15 +131,15 @@
   .tour-wrap { margin-inline: calc(50% - min(36rem, 50vw / var(--z, 1) - 1rem)); }
   .tour-head h1 { font-size: 2.4rem; }
   .tour-scene { aspect-ratio: 16 / 8.6; }
-  .tour-place { width: 17%; }
+  .tour-place { width: 16%; } .tour-road.pc { display: block; } .tour-road.ph { display: none; }
   .tour-tree { width: 2.6%; } .tour-cloud { width: 12%; } .tour-cloud.c2 { width: 10%; } .tour-cloud.c3 { width: 14%; }
-  .tour-bridge { left: 21.8%; top: 13.5%; } .tour-bridge i { width: 22px; } .tour-bridge span { font-size: .74rem; padding: 3px 10px; }
-  .tour-sign { display: block; top: 50%; left: 50%; } .tour-sign b { font-size: 1.5rem; } .tour-sign span, .tour-sign i { font-size: .8rem; }
+  .tour-bridge { left: 21.5%; top: 3.6%; } .tour-bridge span { font-size: .78rem; padding: 4px 12px; }
+  .tour-sign { display: flex; }
   .tour-tag b { font-size: .95rem; } .tour-tag small { font-size: .7rem; }
-  .p-center { left: 13%; top: 27%; } .p-live { left: 30.5%; top: 27%; } .p-online { left: 60%; top: 22%; } .p-plaza { left: 86%; top: 30%; }
-  .p-finder { left: 14%; top: 74%; } .p-teacher { left: 38%; top: 78%; } .p-exam { left: 62%; top: 78%; } .p-theater { left: 86%; top: 74%; }
-  .tour-tree.t1 { top: 44%; left: 27%; } .tour-tree.t2 { top: 50%; left: 6%; } .tour-tree.t3 { top: 52%; right: 8%; } .tour-tree.t4 { bottom: 8%; right: 38%; }
+  .p-center { left: 12%; top: 27.5%; } .p-live { left: 31%; top: 27.5%; } .p-online { left: 60%; top: 27.5%; } .p-plaza { left: 87%; top: 27.5%; }
+  .p-finder { left: 13%; top: 77%; } .p-teacher { left: 38%; top: 77%; } .p-exam { left: 62%; top: 77%; } .p-theater { left: 87%; top: 77%; }
+  .tour-tree.t1 { top: 14%; left: 44.5%; } .tour-tree.t2 { top: 17%; right: 25.5%; } .tour-tree.t3 { top: 62%; left: 24.5%; } .tour-tree.t4 { bottom: 9%; right: 49%; } .tour-tree.t5 { top: 62%; right: 25%; } .tour-tree.t6 { top: 12%; left: 46.8%; }
   .tour-list { display: none; }
   .tour-dim { align-items: center; }
 }
-@media (prefers-reduced-motion: reduce) { .tour-cloud { animation: none; } .tour-place { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-cloud { animation: none; } .tour-place { transition: none; } .tour-place .tour-img, .tour-place .tour-art, .tour-hot a i { animation: none; } }
