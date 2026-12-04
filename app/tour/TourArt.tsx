@@ -96,7 +96,7 @@ export const TheaterArt = () => (
   </Frame>
 );
 
-// 벨라쌤 집: 구름 굴뚝 오두막
+// 벨라쌤 소개 건물: 구름 굴뚝 오두막
 export const TeacherArt = () => (
   <Frame>
     <path d="M36 82 L100 34 L164 82 Z" fill={SKY} {...base} />
