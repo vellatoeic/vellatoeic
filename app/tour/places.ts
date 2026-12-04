@@ -37,7 +37,7 @@ export const PLACES: TourPlace[] = [
     links: [{ label: "나에게 맞는 반 찾기", href: "/?home=1#finder", main: true }, { label: "자주 묻는 질문", href: "/faq" }],
   },
   {
-    id: "theater", name: "특강 극장", tag: "누구나 현장 특강", title: "수강생이 아니어도 들을 수 있는 특강",
+    id: "theater", name: "특강", tag: "누구나 현장 특강", title: "수강생이 아니어도 들을 수 있는 특강",
     lines: ["매달 두 번, 토요일에 특강이 열려요.", `현장(${CLASSROOM}) 특강은 누구나 신청할 수 있어요.`],
     links: [{ label: "특강 신청하기", href: "/special?guest=1", main: true }],
   },
@@ -47,7 +47,7 @@ export const PLACES: TourPlace[] = [
     links: [{ label: "토익 시험 접수하러 가기", href: TOEIC_EXAM, out: true, main: true }],
   },
   {
-    id: "teacher", name: "벨라쌤 소개", tag: "소개 · SNS", title: "토익의 시작, 벨라쌤을 소개해요",
+    id: "teacher", name: "vella_toeic", tag: "소개 · SNS", title: "토익의 시작, 벨라쌤을 소개해요",
     lines: ["필요한 것만 제대로 공부하는 한 달 16회 수업이에요.", "수업 소식은 인스타와 블로그에 올라와요."],
     links: [{ label: "벨라쌤 소개 보기", href: "/?home=1#teacher", main: true }, { label: "인스타그램", href: INSTAGRAM_URL, out: true }, { label: "유튜브", href: YOUTUBE, out: true }, { label: "블로그", href: BLOG_URL, out: true }],
   },
