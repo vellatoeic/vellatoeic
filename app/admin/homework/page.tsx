@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
 // 숙제 사진 검사 (2026-12-02): 그날 사진으로 낸 숙제를 한 장씩 넘겨 보고, 사진의 한 부분을 눌러 코멘트를 달아요.
-// 날짜(사진이 있는 수업일) · 반(시작반/문풀반/속성반) · 시간대(오전/저녁)로 걸러요. 순서: 오전 → 저녁, 반, 이름.
+// 날짜(사진이 있는 수업일)를 고른 뒤 '반 · 시간대' 묶음(시작반 오전 · 시작반 저녁 · 문풀반 오전 …)을 눌러 그 묶음만 검사해요. 순서: 오전 → 저녁, 반, 이름.
 export default async function HomeworkReview({ searchParams }: { searchParams: Promise<{ d?: string; c?: string; t?: string; all?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
@@ -62,11 +62,21 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
             {replied.size > 0 && <span className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-bold text-amber-700">학생 답글 {replied.size}명</span>}
             <span className="text-xs text-slate-500">도장 {dayRows.filter((h) => h.stamp === "good").length} · 피드백 {dayRows.filter((h) => h.reviewed_at && h.stamp !== "good").length}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {([["", "전체"], ["start", "시작반"], ["solve", "문풀반"], ["intensive", "속성반"]] as const).filter(([c]) => !c || count(c, slot) > 0).map(([c, label]) => <Link key={c} href={href({ c })} className={chip(course === c)}>{label} <span className="font-normal opacity-80">{count(c, slot)}</span></Link>)}
-            <span className="mx-1 text-slate-300">|</span>
-            {([["", "오전·저녁"], ["am", "오전반"], ["pm", "저녁반"]] as const).map(([t, label]) => <Link key={t} href={href({ t })} className={chip(slot === t)}>{label} <span className="font-normal opacity-80">{count(course, t)}</span></Link>)}
-            <span className="ml-auto text-sm text-slate-500">학생 {picked.length}명 · 사진 {items.length}장</span>
+          {/* 반 · 시간대별로 나눠 검사 (2026-12-04 Vella): 묶음을 누르면 그 반 · 그 시간대 숙제만 한 장씩 넘겨 봐요. 숫자 = 그 묶음의 학생 수 */}
+          <div className="rounded-3xl bg-white p-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-sky-ink">반 · 시간대별로 보기</p>
+              <span className="text-sm text-slate-500">지금 보는 묶음: 학생 {picked.length}명 · 사진 {items.length}장</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              <Link href={href({ c: "", t: "" })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${!course && !slot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>전체 <span className="font-normal opacity-80">{count("", "")}명</span></Link>
+              {(["start", "solve", "intensive"] as const).flatMap((c) => (["am", "pm"] as const).map((t) => ({ c, t, n: count(c, t) }))).filter((g) => g.n > 0 || (g.c === course && g.t === slot)).map((g) => (
+                <Link key={`${g.c}-${g.t}`} href={href({ c: g.c, t: g.t })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${course === g.c && slot === g.t ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
+                  {COURSES[g.c].label} · {TIME_SLOTS[g.t]} <span className="font-normal opacity-80">{g.n}명</span>
+                </Link>
+              ))}
+            </div>
+            {count("", "") === 0 && <p className="mt-2 text-center text-sm text-slate-500">{all ? "이 날 사진으로 낸 숙제가 없어요." : "안 본 숙제가 없어요. 모두 검사했어요!"}</p>}
           </div>
           <Reviewer key={`${d}-${course}-${slot}-${all}`} items={items} pins={pins} />
         </>
