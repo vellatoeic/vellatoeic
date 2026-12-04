@@ -115,9 +115,13 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
     if (items.length === 0) return [];
     const mine = solveReqs.filter((r) => r.course === c);
     const slotOf = new Map(everyone.map((a) => [a.id, a.slot ?? null] as const));
+    const nameOf = new Map(everyone.map((a) => [a.id, a.name] as const));
     return ([["am", "오전반"], ["pm", "저녁반"]] as const).map(([sl, name]) => {
-      const picks = mine.filter((r) => slotOf.get(r.app_id) === sl).map((r) => r.picks);
-      return { label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks) };
+      const rows = mine.filter((r) => slotOf.get(r.app_id) === sl);
+      const picks = rows.map((r) => r.picks);
+      // 번호마다 누른 학생 (이름순)
+      const who = (key: string, no: number) => rows.filter((r) => (r.picks[key] ?? []).includes(no)).map((r) => ({ id: r.app_id, name: nameOf.get(r.app_id) ?? "?" })).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+      return { label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks).map((it) => ({ ...it, rows: it.rows.map((r) => ({ ...r, who: who(it.key, r.no) })) })) };
     });
   });
   return (
@@ -183,6 +187,19 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                         <p className="mt-1 flex flex-wrap gap-1.5">
                           {it.rows.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 text-sm ${r.count >= 3 ? "bg-sky-deep font-bold text-white" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}>{r.no}번 <b>{r.count}</b></span>)}
                         </p>
+                      )}
+                      {it.rows.length > 0 && (
+                        <details className="mt-1.5">
+                          <summary className="cursor-pointer text-xs text-sky-deep underline underline-offset-2">누가 눌렀는지 보기</summary>
+                          <ul className="mt-1 space-y-1 text-sm">
+                            {it.rows.map((r) => (
+                              <li key={r.no} className="flex gap-2">
+                                <span className="w-12 shrink-0 font-bold text-sky-ink">{r.no}번</span>
+                                <span className="min-w-0 text-slate-600">{r.who.map((w, i) => <span key={w.id}>{i > 0 && ", "}<Link href={`/admin/students/${w.id}`} className="underline decoration-sky-main underline-offset-2">{w.name}</Link></span>)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
                       )}
                     </div>
                   ))}
