@@ -1641,12 +1641,12 @@ export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]>
   return memPosts().filter((x) => x.cohort === cohort);
 }
 // 문풀반 스터디 인증 (SQL 73 study_proofs): 학생 · 날짜마다 한 줄. 사진은 숙제 보관함의 '기수/study-신청id/…' (달이 지나면 숙제 사진과 함께 지워져요)
-export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; created_at?: string; updated_at?: string };
+export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; featured?: string[]; created_at?: string; updated_at?: string };
 const memStudy = () => ((globalThis as { __vellaStudy?: StudyProof[] }).__vellaStudy ??= []);
 export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]> {
   if (appIds.length === 0) return [];
   if (sb) {
-    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
+    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, featured, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
     if (error) throw error;
     return (data ?? []) as StudyProof[];
   }
@@ -1655,7 +1655,7 @@ export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]>
 export async function listStudyProofs(cohort: string): Promise<StudyProof[]> {
   if (sb) {
     const db = sb;
-    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
+    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, share_ok, featured, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
   }
   return memStudy().filter((x) => x.cohort === cohort).sort((a, b) => b.day.localeCompare(a.day));
 }
@@ -1675,6 +1675,12 @@ export async function saveStudyProof(p: { app_id: string; cohort: string; day: s
     const { error } = await sb.from("study_proofs").upsert(row, { onConflict: "app_id,day" });
     if (error) { if (paths.length) await sb.storage.from(BUCKET).remove(paths); throw error; }
     if (paths.length && keep.length) await sb.storage.from(BUCKET).remove(keep);
+    // 사진을 바꿨거나 공개 동의를 풀었으면 소개 화면에 올린 사본도 내려요
+    if (paths.length || !p.share_ok) {
+      const { data: f } = await sb.from("study_proofs").select("featured").eq("app_id", p.app_id).eq("day", p.day).maybeSingle();
+      const pub = (f?.featured as string[] | null) ?? [];
+      if (pub.length) { await sb.storage.from(BUCKET).remove(pub); await sb.from("study_proofs").update({ featured: [] }).eq("app_id", p.app_id).eq("day", p.day); }
+    }
     return;
   }
   const list = memStudy(), old = list.find((x) => x.app_id === p.app_id && x.day === p.day);
@@ -1683,10 +1689,45 @@ export async function saveStudyProof(p: { app_id: string; cohort: string; day: s
   if (old) Object.assign(old, p, { photos: paths.length ? paths : old.photos, updated_at: now });
   else list.push({ ...p, photos: paths, created_at: now, updated_at: now });
 }
+// 소개 화면에 올리기 (SQL 74 study_proofs.featured): 학생이 동의한 사진 중 쌤이 고른 것만. 원본을 가로 900px로 줄여 'tour-study/…'에 따로 둬요
+// (원본은 달이 지나면 지워지지만 이 사본은 남아요). 내리면 사본도 지워요.
+export async function setStudyFeatured(proofId: string, path: string, on: boolean): Promise<boolean> {
+  if (!sb || !isUuid(proofId)) return false;
+  const { data: row } = await sb.from("study_proofs").select("photos, featured, share_ok").eq("id", proofId).maybeSingle();
+  if (!row || !(row.photos as string[]).includes(path)) return false;
+  const pub = `tour-study/${proofId}/${path.split("/").pop()}`;
+  const cur = ((row.featured as string[] | null) ?? []).filter((x) => x !== pub);
+  if (on) {
+    if (!row.share_ok) return false;
+    const file = await sb.storage.from(BUCKET).download(path);
+    if (file.error || !file.data) return false;
+    const sharp = (await import("sharp")).default;
+    const small = await sharp(Buffer.from(await file.data.arrayBuffer())).rotate().resize({ width: 900, height: 900, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
+    const up = await sb.storage.from(BUCKET).upload(pub, small, { contentType: "image/jpeg", upsert: true });
+    if (up.error) return false;
+    cur.push(pub);
+  } else {
+    await sb.storage.from(BUCKET).remove([pub]);
+  }
+  const { error } = await sb.from("study_proofs").update({ featured: cur }).eq("id", proofId);
+  if (error) throw error;
+  return true;
+}
+// 소개 화면에 보여줄 사진 주소 (최근 것부터 n장, 하루짜리 서명 주소)
+export async function listFeaturedStudyPhotos(limit = 8): Promise<string[]> {
+  if (!sb) return [];
+  const { data, error } = await sb.from("study_proofs").select("featured, updated_at").neq("featured", "[]").order("updated_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  const paths = (data ?? []).flatMap((x) => (x.featured as string[] | null) ?? []).slice(0, limit);
+  if (paths.length === 0) return [];
+  const { data: signed } = await sb.storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 26);
+  return (signed ?? []).flatMap((d) => (d.signedUrl ? [d.signedUrl] : []));
+}
+
 export async function deleteStudyProof(appIds: string[], day: string) {
   if (sb) {
-    const { data } = await sb.from("study_proofs").select("photos").in("app_id", appIds).eq("day", day);
-    const paths = (data ?? []).flatMap((x) => (x.photos as string[] | null) ?? []);
+    const { data } = await sb.from("study_proofs").select("photos, featured").in("app_id", appIds).eq("day", day);
+    const paths = (data ?? []).flatMap((x) => [...((x.photos as string[] | null) ?? []), ...((x.featured as string[] | null) ?? [])]);
     const { error } = await sb.from("study_proofs").delete().in("app_id", appIds).eq("day", day);
     if (error) throw error;
     if (paths.length) await sb.storage.from(BUCKET).remove(paths);

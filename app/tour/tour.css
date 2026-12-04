@@ -81,6 +81,11 @@
 .tour-thing.main { background: linear-gradient(135deg, #4fb3e8, #2b8fc7 60%, #1f78ad); color: #fff; box-shadow: 0 4px 0 #1f6f9e; }
 .tour-thing.main .n { background: rgba(255, 255, 255, .25); color: #fff; } .tour-thing.main i { color: #fff; }
 .tour-thing:active { transform: translateY(2px); }
+.tour-study { margin-top: 22px; border-radius: 28px; background: #fff; padding: 18px 16px; box-shadow: 0 2px 0 #d5ecf9; }
+.tour-study h2 { margin-top: 8px; font-size: 1.3rem; font-weight: 800; }
+.tour-study-grid { margin-top: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.tour-study-grid img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 16px; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(18, 64, 92, .15); }
+@media (min-width: 900px) { .tour-study { padding: 24px; } .tour-study-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
 .tour-nextprev { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tour-nextprev a { border-radius: 16px; background: #eaf6fd; padding: 10px 14px; } .tour-nextprev a:last-child { text-align: right; }
 .tour-nextprev small { display: block; font-size: .74rem; color: #4c7189; } .tour-nextprev b { font-weight: 800; }

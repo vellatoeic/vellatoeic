@@ -12,7 +12,7 @@ const TOEIC_EXAM = "https://exam.toeic.co.kr/"; // 토익 공식 사이트 (시�
 export const PLACES: TourPlace[] = [
   {
     id: "center", name: "YBM 서면센터", tag: "현장 수업", title: "강의실에서 함께 듣는 현장 수업",
-    lines: [`YBM어학원 부산 서면센터 ${CLASSROOM}에서 수업해요.`, "주 4회 · 4주 16회, 오전반과 저녁반이 있어요.", "학원에 자습 공간이 있어서 수업 전후로 공부할 수 있어요.", "교재는 첫 수업 날 강의실에서 받아요."],
+    lines: [`YBM어학원 부산 서면센터 ${CLASSROOM}에서 수업해요.`, "주 4회 · 4주 16회, 오전반과 저녁반이 있어요.", "교재는 첫 수업 날 강의실에서 받아요."],
     links: [{ label: "현장 수강 신청", href: YBM, out: true, main: true }, { label: "수업 시간표 보기", href: "/?home=1#courses" }, { label: "등록했어요 · 현장 교재 신청", href: "/guide/onsite" }],
   },
   {

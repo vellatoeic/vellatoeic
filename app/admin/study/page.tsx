@@ -7,6 +7,7 @@ import { classCohortNow } from "@/lib/classCohort";
 import { studyEligible, stuckTally } from "@/lib/study";
 import { specialDay } from "@/lib/special";
 import { COURSES, TRACKS, TIME_SLOTS, KINDS } from "@/lib/config";
+import { toggleStudyFeature } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "스터디 인증 · 관리", robots: { index: false } };
@@ -26,7 +27,7 @@ export default async function StudyAdmin() {
       <div>
         <Link href="/admin/stamps" className="text-sm text-sky-deep underline">← 출석·숙제로</Link>
         <h1 className="mt-2 font-jua text-3xl text-sky-ink">문풀반 스터디 인증</h1>
-        <p className="mt-1 text-sm text-slate-500">{Number(cohort.slice(5, 7))}월 · 대상 {targets.length}명(문풀반 RC 수강생 + 속성반). 학생은 강의실의 [스터디 인증]이나 스터디 공지의 [인증하러 가기]에서 올려요.</p>
+        <p className="mt-1 text-sm text-slate-500">{Number(cohort.slice(5, 7))}월 · 대상 {targets.length}명(문풀반 RC 수강생 + 속성반). 학생은 강의실의 [스터디 인증]이나 스터디 공지의 [인증하러 가기]에서 올려요.<br />학생이 '올려도 좋아요'라고 한 사진만 [소개에 올리기]가 보여요. 누르면 둘러보기 지도의 YBM 서면센터 화면에 나와요. <b className="text-amber-700">얼굴이나 이름이 보이는 사진은 올리지 말아 주세요.</b></p>
       </div>
       {days.length === 0 && <p className="card text-center text-slate-500">아직 올라온 스터디 인증이 없어요.</p>}
       {days.map((d) => {
@@ -55,7 +56,21 @@ export default async function StudyAdmin() {
                         <td className="pr-2 text-slate-600">{p.stuck || "-"}</td>
                         <td className="pr-2"><span className="flex gap-1">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {p.photos.map((k, n) => urls.get(k) ? <a key={k} href={urls.get(k)} target="_blank" rel="noreferrer"><img src={urls.get(k)} alt={`스터디 사진 ${n + 1}`} loading="lazy" className="h-14 w-14 rounded-lg object-cover ring-1 ring-sky-main" /></a> : null)}
+                          {p.photos.map((k, n) => {
+                            if (!urls.get(k)) return null;
+                            const on = (p.featured ?? []).some((f) => f.endsWith(`/${k.split("/").pop()}`));
+                            return (
+                              <span key={k} className="grid justify-items-center gap-1">
+                                <a href={urls.get(k)} target="_blank" rel="noreferrer"><img src={urls.get(k)} alt={`스터디 사진 ${n + 1}`} loading="lazy" className={`h-14 w-14 rounded-lg object-cover ring-2 ${on ? "ring-emerald-500" : "ring-sky-main/60"}`} /></a>
+                                {p.share_ok && p.id && (
+                                  <form action={toggleStudyFeature}>
+                                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="path" value={k} /><input type="hidden" name="on" value={on ? "0" : "1"} />
+                                    <button className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-emerald-500 text-white" : "bg-sky-soft text-sky-ink"}`}>{on ? "올림 · 내리기" : "소개에 올리기"}</button>
+                                  </form>
+                                )}
+                              </span>
+                            );
+                          })}
                         </span></td>
                         <td>{p.share_ok ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">올려도 좋아요</span> : <span className="text-xs text-slate-400">비공개</span>}</td>
                       </tr>
