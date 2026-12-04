@@ -1488,7 +1488,7 @@ export async function markHomeworkDone(fd: FormData) {
   revalidatePath("/class");
 }
 
-// 숙제 사진 제출 (SQL 55, 2026-12-01): 휴대폰에서 줄인 사진(그날 '제출하기' 수만큼, 3~8장) → 서버에서 한 번 더 정리(JPEG, 긴 쪽 1600px)해 비공개 보관함에 저장.
+// 숙제 사진 제출 (SQL 55, 2026-12-01): 휴대폰에서 줄인 사진(최대 5장) → 서버에서 한 번 더 정리(JPEG, 긴 쪽 1600px)해 비공개 보관함에 저장.
 // 권한·날짜 검사는 [별 받기](markHomeworkDone)와 같아요. 기한 안이면 별로 인정되는 시각으로 적어요.
 export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: string } | void> {
   if (await isViewOnly()) return { error: "보기 전용 화면에서는 올릴 수 없어요." };

@@ -5,7 +5,7 @@ import { submitHomeworkPhotos } from "@/app/actions";
 import Icon from "@/components/Icon";
 
 // 숙제 사진 올리기 (2026-12-01): 휴대폰에서 사진을 작게 줄여서(긴 쪽 1400px · JPEG) 보내요 → 용량·전송량을 아껴요.
-// 장수는 그날 숙제 글의 '제출하기' 수만큼(3~8장, lib/homeworkFormat.ts photoLimit). 다시 올리면 예전 사진은 지워지고 새 사진으로 바뀌어요.
+// 장수는 날마다 최대 5장(lib/homeworkFormat.ts photoLimit). 다시 올리면 예전 사진은 지워지고 새 사진으로 바뀌어요.
 // 한 번에 보내는 용량은 4MB까지라, 여러 장이라 커지면 한 번 더 줄여서 보내요.
 const BUDGET = 3.4 * 1024 * 1024;
 

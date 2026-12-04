@@ -117,11 +117,9 @@ test("숙제 글: '[단어 테스트 답안]' 줄이 있으면 사진을 접어 
 
 test("숙제 사진 장수 = '제출하기' 줄 수 (3~8장, 단과는 자기 과목만) · 시작반 교재 위치 문구", () => {
   const body = "RC\n1. 오답노트\n▶ 사진 찍어 제출하기\n2. 문제집\n▶ 제출하기\n3. 단어\n▶ 제출하기\n4. 복습\n▶ 제출하기\nLC\n1. 해석\n▶ 제출하기";
-  assert.equal(photoLimit([body], "all"), 5);
-  assert.equal(photoLimit([body], "lc"), 3); // LC 단과: 1개여도 적어도 3장
-  assert.equal(photoLimit([body], "rc"), 4);
-  assert.equal(photoLimit([], "all"), 3);
-  assert.equal(photoLimit([body, body], "all"), 8); // 속성반(두 반 글): 많아도 8장
+  assert.equal(photoLimit([body], "all"), 5); // 날마다 최대 5장으로 통일
+  assert.equal(photoLimit([body], "lc"), 5);
+  assert.equal(photoLimit([], "all"), 5);
   assert.equal(fixBookNames("start", "(본 교재 뒷편에 오답노트 있습니다-!)\n(본 교재 뒷편에 있습니다-!)"), "(개념집 뒷편에 오답노트 있습니다-!)\n(RC 교재 뒷편에 있습니다-!)");
   assert.equal(fixBookNames("start", "(RC 본 교재 뒷편에 있습니다-!)"), "(RC 교재 뒷편에 있습니다-!)");
   assert.equal(fixBookNames("solve", "(본 교재 뒷편에 있습니다-!)"), "(본 교재 뒷편에 있습니다-!)");

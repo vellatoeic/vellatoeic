@@ -12,13 +12,11 @@ export type HwSection = { subject: "RC" | "LC" | null; items: HwItem[] };
 const SUBJECT = /^[\s[\](){}<>■□▶▷#*|·:\-–—]*(RC|LC)[\s[\](){}<>■□▶▷#*|·:\-–—]*$/i;
 const NUMBERED = /^\s*(\d{1,2})\s*[.)]\s*(.+)$/;
 
-// 숙제 사진 장수 (2026-12-03 Vella: '제출하기'라고 적힌 만큼 올릴 수 있게):
-// 그날 학생에게 보이는 숙제 글에서 '제출하기'가 적힌 줄 수 = 올릴 수 있는 장수. 적어도 3장, 많아도 8장(한 번에 보내는 용량 한도).
-export const HW_PHOTO_MIN = 3, HW_PHOTO_MAX = 8;
-export function photoLimit(bodies: string[], track: string): number {
-  let n = 0;
-  for (const body of bodies) for (const sec of sectionsForTrack(homeworkSections(body), track)) for (const it of sec.items) n += [it.title, ...it.notes].filter((l) => l.includes("제출하기")).length;
-  return Math.min(HW_PHOTO_MAX, Math.max(HW_PHOTO_MIN, n));
+// 숙제 사진 장수 (2026-12-04 Vella: 날마다 최대 5장으로 통일 — 전에는 '제출하기' 줄 수만큼 3~8장이었어요)
+// 용량 조사(2026-12-04): 사진 1장 평균 157KB · 지금 인원(약 60명)은 5장이어도 한 달 약 0.4GB라 무료 1GB 안. 300명이 되기 전에 보관 기간 · 사진 크기 · 미리보기를 줄여야 해요(CLAUDE.md '숙제 사진 장수').
+export const HW_PHOTO_MAX = 5;
+export function photoLimit(_bodies: string[] = [], _track = "all"): number {
+  return HW_PHOTO_MAX;
 }
 
 // 시작반 교재 위치 문구 (2026-12-03 Vella): 오답노트는 '개념집' 뒷편, 단어일기는 'RC 교재' 뒷편 — '본 교재'라고 쓴 글은 저장할 때 바꿔요.
