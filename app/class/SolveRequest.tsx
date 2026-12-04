@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { saveSolveRequests } from "@/app/actions";
 
 // 풀이 듣고 싶은 문제 (2026-12-04 Vella: 카페 댓글 대신): 숙제 문제 번호를 눌러 고르고 [보내기] → 쌤이 번호별 인원을 봐요. 다시 보내면 바뀌어요.
-export default function SolveRequest({ appId, course, day, items, sent }: { appId: string; course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]> }) {
+export default function SolveRequest({ appId, course, day, items, sent, below }: { appId: string; course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]>; below?: React.ReactNode }) {
   const [picks, setPicks] = useState<Record<string, number[]>>(sent);
   const [saved, setSaved] = useState(Object.keys(sent).length > 0);
   const [dirty, setDirty] = useState(false);
@@ -35,6 +35,8 @@ export default function SolveRequest({ appId, course, day, items, sent }: { appI
           </div>
         </div>
       ))}
+      {/* 답안 확인 버튼: 번호 동그라미 바로 아래 (채점 → 번호 고르기) */}
+      {below && <div className="mt-3">{below}</div>}
       <button type="button" onClick={send} disabled={pending || (!dirty && saved) || (!dirty && total === 0)} className="mt-3 block w-full rounded-2xl bg-[#2b8fc7] px-3 py-2.5 text-center font-jua text-[15px] text-white shadow-[0_3px_0_#1f6f9e] disabled:bg-[#cfe6f5] disabled:text-[#5b88a6] disabled:shadow-none">
         {pending ? "보내는 중…" : saved && !dirty ? `쌤에게 보냈어요 · ${total}문제` : total > 0 ? `${total}문제 풀이 요청 보내기` : saved ? "요청 모두 빼기" : "번호를 골라 주세요"}
       </button>

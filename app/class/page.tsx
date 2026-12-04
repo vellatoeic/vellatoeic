@@ -116,10 +116,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 답안 확인 링크 (반별 · 달마다, settings answer_url:기수:반). 속성반은 두 반 모두.
   const answersFor = async (a: (typeof paid)[number]) => {
     const courses = a.course === "intensive" ? (["start", "solve"] as const) : ([a.course] as const);
-    const out: { label: string; url: string }[] = [];
+    const out: { label: string; url: string; course: string }[] = [];
     for (const c of courses) {
       const url = await getSetting(`answer_url:${a.cohort}:${c}`);
-      if (url) out.push({ label: courses.length > 1 ? `${c === "start" ? "시작반" : "문풀반"} 답안 확인` : "답안 확인", url });
+      if (url) out.push({ label: courses.length > 1 ? `${c === "start" ? "시작반" : "문풀반"} 답안 확인` : "답안 확인", url, course: c });
     }
     return out;
   };

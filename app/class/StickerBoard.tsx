@@ -52,7 +52,7 @@ export default function StickerBoard({
   cafeUrl?: string; // 예전 카페 숙제 주소 (이제 안 써요: 숙제는 사이트에서 사진으로 내요)
   posts?: Record<string, { label: string; body: string; images?: string[]; voca?: { no: number; items: [string, string][] }; ask?: { course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]> } }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, { url: string; pins: { id?: string; x: number; y: number; body: string; reply?: string | null }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
-  answers?: { label: string; url: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
+  answers?: { label: string; url: string; course?: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
@@ -93,6 +93,27 @@ export default function StickerBoard({
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
   const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => sectionsForTrack(homeworkSections(x.body), track).length > 0 || x.images?.length);
   const dayPhotos = photos[homeworkTargetDay] ?? [];
+  // 답안 확인 버튼: 번호를 고르는 글이 있으면 그 글의 번호 동그라미 바로 아래에 (2026-12-04 Vella), 없으면 숙제 칸 위에
+  const answersInPost = new Set(dayPosts.filter((x) => (x.ask?.items.length ?? 0) > 0).flatMap((x) => answers.filter((y) => y.course === x.ask!.course).map((y) => y.url)));
+  const answerBox = (list: { label: string; url: string }[]) => list.length === 0 ? null : (
+    <div className="mb-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {list.map((x) => <NaverAppLink key={x.url} href={x.url} className="inline-flex flex-1 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2.5 font-jua text-[15px] text-[#1f5a80] ring-2 ring-[#bfe3f7]"><Icon name="book" size={20} />{x.label} ↗</NaverAppLink>)}
+                  </div>
+                  {/* 답안 글은 네이버 블로그 '서로이웃 공개'라 네이버에 로그인돼 있어야 열려요 (2026-12-03 Vella: '비공개 게시글' 문의) */}
+                  {list.some((x) => /naver\.com/.test(x.url)) && (
+                    <details className="mt-1.5 text-center text-xs text-[#5b88a6]">
+                      <summary className="cursor-pointer list-none underline underline-offset-2">‘비공개 게시글’이라고 나오나요?</summary>
+                      <ol className="mt-1.5 space-y-1 rounded-xl bg-white/70 px-3 py-2 text-left leading-relaxed">
+                        <li>1. 답안 글은 벨라쌤 블로그와 <b>서로이웃</b>인 수강생에게만 보여요.</li>
+                        <li>2. 휴대폰에서는 버튼을 누르면 <b>네이버 앱</b>으로 열려요. 네이버 앱에 서로이웃을 신청한 아이디로 로그인해 두세요.</li>
+                        <li>3. 앱으로 안 열리면 버튼을 길게 눌러 <b>링크 복사</b> → 네이버 앱 검색창에 붙여 넣어 열어요.</li>
+                        <li>4. 아직 서로이웃이 아니라면 첫 수업 미션의 블로그 서로이웃을 먼저 신청해요(쌤이 수락하면 보여요).</li>
+                      </ol>
+                    </details>
+                  )}
+                </div>
+  );
   const hwMax = photoLimit(dayPosts.map((x) => x.body), track); // 그날 '제출하기' 수만큼 (3~8장)
   // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
   const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
@@ -410,7 +431,7 @@ export default function StickerBoard({
                           </ul>
                         </div>
                       ))}
-                      {post.ask && post.ask.items.length > 0 && <SolveRequest key={`${post.ask.course}:${post.ask.day}`} appId={appId} course={post.ask.course} day={post.ask.day} items={post.ask.items} sent={post.ask.sent} />}
+                      {post.ask && post.ask.items.length > 0 && <SolveRequest key={`${post.ask.course}:${post.ask.day}`} appId={appId} course={post.ask.course} day={post.ask.day} items={post.ask.items} sent={post.ask.sent} below={answerBox(answers.filter((y) => y.course === post.ask!.course))} />}
                       {/* 단어 테스트 답안 (자동): 테스트를 본 뒤에 눌러 펼쳐요 */}
                       {post.voca && (
                         <details className="mt-2 rounded-xl bg-white/80 ring-1 ring-[#ffe58a]">
@@ -441,23 +462,7 @@ export default function StickerBoard({
                       ))}
                     </div>
                   ))}
-                {answers.length > 0 && (<div className="mb-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {answers.map((x) => <NaverAppLink key={x.url} href={x.url} className="inline-flex flex-1 items-center justify-center gap-1 rounded-2xl bg-white px-3 py-2.5 font-jua text-[15px] text-[#1f5a80] ring-2 ring-[#bfe3f7]"><Icon name="book" size={20} />{x.label} ↗</NaverAppLink>)}
-                  </div>
-                  {/* 답안 글은 네이버 블로그 '서로이웃 공개'라 네이버에 로그인돼 있어야 열려요 (2026-12-03 Vella: '비공개 게시글' 문의) */}
-                  {answers.some((x) => /naver\.com/.test(x.url)) && (
-                    <details className="mt-1.5 text-center text-xs text-[#5b88a6]">
-                      <summary className="cursor-pointer list-none underline underline-offset-2">‘비공개 게시글’이라고 나오나요?</summary>
-                      <ol className="mt-1.5 space-y-1 rounded-xl bg-white/70 px-3 py-2 text-left leading-relaxed">
-                        <li>1. 답안 글은 벨라쌤 블로그와 <b>서로이웃</b>인 수강생에게만 보여요.</li>
-                        <li>2. 휴대폰에서는 버튼을 누르면 <b>네이버 앱</b>으로 열려요. 네이버 앱에 서로이웃을 신청한 아이디로 로그인해 두세요.</li>
-                        <li>3. 앱으로 안 열리면 버튼을 길게 눌러 <b>링크 복사</b> → 네이버 앱 검색창에 붙여 넣어 열어요.</li>
-                        <li>4. 아직 서로이웃이 아니라면 첫 수업 미션의 블로그 서로이웃을 먼저 신청해요(쌤이 수락하면 보여요).</li>
-                      </ol>
-                    </details>
-                  )}
-                </div>)}
+                {answerBox(answers.filter((x) => !answersInPost.has(x.url)))}
                 {selectedHomework ? (
                   <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
                     <p className="font-jua text-[15px]">{selectedHomeworkHasSticker ? <>숙제 제출 완료! <Icon name="star" size={18} /></> : "제출 기록 완료 · 기한(다음 날, 주 마지막 수업은 다음 수업일)이 지나 스티커는 없어요."}</p>
