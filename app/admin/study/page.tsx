@@ -27,7 +27,7 @@ export default async function StudyAdmin() {
       <div>
         <Link href="/admin/stamps" className="text-sm text-sky-deep underline">← 출석·숙제로</Link>
         <h1 className="mt-2 font-jua text-3xl text-sky-ink">문풀반 스터디 인증</h1>
-        <p className="mt-1 text-sm text-slate-500">{Number(cohort.slice(5, 7))}월 · 대상 {targets.length}명(문풀반 RC 수강생 + 속성반). 스터디 인증은 <b>조장이 대표로</b> 올려요(강의실의 [스터디 인증] · 스터디 공지의 [인증하러 가기]).<br />사진 아래 [소개에 올리기]를 누르면 둘러보기 지도의 YBM 서면센터 &lsquo;스터디 현장&rsquo; 층에 나와요. <b className="text-amber-700">얼굴이나 이름이 보이는 사진은 올리지 말아 주세요.</b></p>
+        <p className="mt-1 text-sm text-slate-500">{Number(cohort.slice(5, 7))}월 · 대상 {targets.length}명(문풀반 RC 수강생 + 속성반). 조 스터디는 <b>조장이 대표로</b> 하나만, 조 스터디에 못 온 학생은 <b>셀프 스터디</b>로 혼자 올려요(강의실의 [스터디 인증] · 스터디 공지의 [인증하러 가기]).<br />사진 아래 [소개에 올리기]를 누르면 둘러보기 지도의 YBM 서면센터 &lsquo;스터디 현장&rsquo; 층에 나와요. <b className="text-amber-700">얼굴이나 이름이 보이는 사진은 올리지 말아 주세요.</b></p>
       </div>
       {days.length === 0 && <p className="card text-center text-slate-500">아직 올라온 스터디 인증이 없어요.</p>}
       {days.map((d) => {
@@ -35,24 +35,25 @@ export default async function StudyAdmin() {
         const tally = stuckTally(list.map((p) => p.stuck));
         return (
           <section key={d} className="rounded-3xl bg-white p-4 shadow-sm">
-            <h2 className="font-jua text-xl text-sky-ink">{specialDay(d)} <span className="text-sm font-normal text-slate-500">· 인증 {list.length}조</span></h2>
+            <h2 className="font-jua text-xl text-sky-ink">{specialDay(d)} <span className="text-sm font-normal text-slate-500">· 조 스터디 {list.filter((p) => !p.self).length}조 · 셀프 스터디 {list.filter((p) => p.self).length}명</span></h2>
             {tally.length > 0 && (
               <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm"><b className="text-slate-600">막힌 문제</b>
                 {tally.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 ${r.count >= 2 ? "bg-sky-deep font-bold text-white" : "bg-sky-soft text-sky-ink"}`}>{r.no}번 <b>{r.count}</b></span>)}
               </p>
             )}
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="text-xs text-slate-400"><tr><th className="py-1 pr-2">조장</th><th className="pr-2">반</th><th className="pr-2">범위</th><th className="pr-2">함께한 조원</th><th className="pr-2">막힌 문제</th><th>사진</th></tr></thead>
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead className="text-xs text-slate-400"><tr><th className="py-1 pr-2">올린 학생</th><th className="pr-2">구분</th><th className="pr-2">반</th><th className="pr-2">범위</th><th className="pr-2">함께한 조원</th><th className="pr-2">막힌 문제</th><th>사진</th></tr></thead>
                 <tbody>
                   {list.map((p) => {
                     const a = byId.get(p.app_id);
                     return (
                       <tr key={p.app_id} className="border-t border-sky-soft align-top">
                         <td className="py-2 pr-2 font-bold">{a ? <Link href={`/admin/students/${a.id}`} className="underline decoration-sky-main underline-offset-2">{a.name}</Link> : "?"}</td>
+                        <td className="pr-2">{p.self ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">셀프</span> : <span className="rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky-ink">조장</span>}</td>
                         <td className="pr-2 text-slate-600">{a ? `${COURSES[a.course].label} ${TRACKS[a.track]} · ${a.slot ? TIME_SLOTS[a.slot] : "시간 미정"} · ${KINDS[a.kind].short}` : ""}</td>
                         <td className="pr-2 text-slate-600">{p.scope || "-"}</td>
-                        <td className="pr-2 text-slate-600">{p.members || "-"}</td>
+                        <td className="pr-2 text-slate-600">{p.self ? "혼자" : p.members || "-"}</td>
                         <td className="pr-2 text-slate-600">{p.stuck || "-"}</td>
                         <td><span className="flex gap-1">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
