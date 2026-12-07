@@ -17,7 +17,8 @@ export default async function TourPage({ searchParams }: { searchParams: Promise
       <header className="tour tour-head">
         <span className="k">처음 오셨나요?</span>
         <h1>벨라토익 둘러보기</h1>
-        <p>궁금한 건물을 눌러 들어가 보세요. 수업 방법부터 후기까지 한눈에 볼 수 있어요.</p>
+        {/* 문장 중간에서 줄이 잘리지 않게 문장마다 한 덩어리 (2026-12-07 Vella: '들어가 보세요.'에서 줄 바꿈) */}
+        <p><span className="tour-nb">궁금한 건물을 눌러 들어가 보세요.</span> <span className="tour-nb">수업 방법부터 후기까지 한눈에 볼 수 있어요.</span></p>
       </header>
       {!tone && <p className="tour-compare">예전 수채 지도예요 · <a href="/tour">지금 지도 보기</a></p>}
       <TourMap places={PLACES} tone={tone} />

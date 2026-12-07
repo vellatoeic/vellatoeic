@@ -213,3 +213,6 @@
 .tour-room-left .tour-hot { margin-bottom: 8px; } .tour-room-left .tour-hot-hint { margin: 0; }
 .tour-room-solo { margin-top: 12px; }
 @media (min-width: 900px) { .tour-room-grid { align-items: start; } .tour-room-solo { max-width: 44rem; margin-inline: auto; grid-template-columns: 1fr; } .tour-room-left { position: sticky; top: 84px; } }
+/* 문장 · 낱말 덩어리가 중간에서 잘리지 않게 */
+.tour-nb { display: inline-block; white-space: nowrap; }
+@media (max-width: 899px) { .tour-head p .tour-nb, .tour-hint .l1 { display: block; } .tour-hint .sep { display: none; } }
