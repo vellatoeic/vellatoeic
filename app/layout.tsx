@@ -1,3 +1,4 @@
+import { TOUR_OPEN } from "@/lib/tourOpen";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <nav className="site-hdr-in">
             <Link href="/" className="wordmark" aria-label="벨라토익 첫 화면">VELLA <i>TOEIC</i></Link>
             <div className="site-hdr-nav" aria-label="첫 화면 바로가기">
+              {TOUR_OPEN && <Link href="/tour">둘러보기</Link>}
               <Link href="/#finder">반 찾기</Link>
               <a href="https://www.ybmedu.com/seomyon/vellatoeic" target="_blank" rel="noopener noreferrer">수강 신청</a>
               <Link href="/guide">교재 신청</Link>
@@ -65,7 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Bell count={notice.unread} visitorKeys={notice.visitorKeys} />
               {admin ? <ModeSwitch viewing={!!viewing} /> : loggedIn ? <Link href="/class" className="hdr-class">강의실</Link> : <Link href="/login" className="hdr-login">로그인</Link>}
               {/* 관리자만 로그인해도 메뉴에 [로그아웃]이 보여야 해요 (로그아웃은 관리자까지 모두 풀어요) */}
-              <SiteMenu loggedIn={loggedIn || admin} admin={admin} />
+              <SiteMenu loggedIn={loggedIn || admin} admin={admin} tour={TOUR_OPEN} />
             </div>
           </nav>
           {viewing && (

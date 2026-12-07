@@ -8,11 +8,11 @@ const IMG: Record<string, { w: number; h: number }> = {
 };
 const IMG_VER = 4; // 그림 파일을 바꾸면 숫자를 올려요 (브라우저가 예전 그림을 기억하지 않게)
 
-// tone = 시안: 하늘색 · 흰색 한 계열로 맞춘 그림 (public/img/tour/blue/, /tour?look=2)
-export default function PlaceArt({ id, eager = false, drawn = false, tone = false }: { id: string; eager?: boolean; drawn?: boolean; tone?: boolean }) {
+// tone = 하늘색 · 흰색 한 계열 그림 (public/img/tour/blue/, 2026-12-07 Vella가 고른 기본 모습). over = 다녀온 건물: 그 위에 원래 색 그림을 겹쳐 서서히 나타나요
+export default function PlaceArt({ id, eager = false, drawn = false, tone = false, over = false }: { id: string; eager?: boolean; drawn?: boolean; tone?: boolean; over?: boolean }) {
   const img = drawn ? undefined : IMG[id]; // drawn = 비교용: 직접 그린 SVG 버전 (/tour?v=1)
   // eslint-disable-next-line @next/next/no-img-element
-  if (img) return <img src={`/img/tour/${tone ? "blue/" : ""}${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className="tour-img" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  if (img) return <img src={`/img/tour/${tone ? "blue/" : ""}${id}.webp?v=${IMG_VER}`} alt="" width={img.w} height={img.h} className={`tour-img${over ? " over" : ""}`} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} />;
   const Art = ART[id];
   return Art ? <Art /> : null;
 }

@@ -35,6 +35,10 @@
 /* 받은 그림(수채 스티커): 흰 테두리가 이미 있어서 옅은 그림자만. 건물마다 가로세로가 달라 높이를 맞춰요 */
 .tour-img { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; margin: 0 auto; filter: drop-shadow(0 6px 8px rgba(18, 64, 92, .18)); user-select: none; }
 .tour-place .tour-img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; object-position: center bottom; }
+/* 다녀온 건물: 하늘색 그림 위에 원래 색 그림이 서서히 나타나요 (2026-12-07 Vella: 누른 장소는 바뀌게) */
+.tour-pic { position: relative; display: block; width: 100%; }
+.tour-pic .tour-img.over { position: absolute; inset: 0; filter: none; animation: tour-color .9s ease both; }
+@keyframes tour-color { from { opacity: 0; } }
 .tour-card-art .tour-img, .tour-welcome-art .tour-img { max-height: 190px; width: auto; }
 .tour-tag { margin-top: -3%; display: grid; justify-items: center; border-radius: 12px; background: var(--ink); color: #fff; padding: 4px 10px 5px; box-shadow: 0 3px 0 rgba(18, 64, 92, .25); transform: rotate(-2deg); }
 .tour-tag b { font-size: .86rem; font-weight: 800; white-space: nowrap; }
@@ -146,7 +150,7 @@
   .p-center { left: 40%; top: 25%; } .p-live { left: 59%; top: 25%; } .p-online { left: 13%; top: 33%; } .p-plaza { left: 87%; top: 33%; }
   .p-finder { left: 15%; top: 77%; } .p-teacher { left: 37%; top: 80%; } .p-exam { left: 64%; top: 80%; } .p-theater { left: 87%; top: 77%; }
   .tour-tree.t1 { top: 13%; left: 25%; } .tour-tree.t2 { top: 48%; left: 26%; } .tour-tree.t3 { top: 47%; right: 27%; } .tour-tree.t4 { bottom: 7%; right: 49.5%; } .tour-tree.t5 { top: 13%; right: 25%; } .tour-tree.t6 { top: 11%; left: 27.5%; }
-  .tour-list { display: none; }
+  .tour-list, .tour-listbox { display: none; }
   .tour-dim { align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-fog { animation: none; display: none; } .tour-cloud { animation: none; } .tour-place { transition: none; } .tour-place .tour-img, .tour-place .tour-art, .tour-hot a i { animation: none; } }
@@ -156,9 +160,10 @@
 .tour-listbox summary::-webkit-details-marker { display: none; } .tour-tree.t7, .tour-tree.t8, .tour-tree.t9, .tour-tree.t10 { display: none; }
 @media (max-width: 899px) {
   /* 드라마 사이트 휴대폰 지도와 같은 자리 · 크기 (건물 7곳 자리를 그대로 쓰고, 8번째 토익 접수처는 오른쪽 빈 곳에) */
-  .tour-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
-  .tour-wrap { margin-inline: -16px; } .tour:not(.tour-room) { padding: 0 0 32px; }
-  .tour-scene { margin-top: 0; aspect-ratio: 1 / 1.76; height: auto; min-height: 0; max-height: none; border-radius: 0; box-shadow: none; }
+  /* 큰 틀은 컴퓨터와 같게 (2026-12-07 Vella): 위 제목 + 둥근 지도 판 + 아래 안내. 건물 자리 · 크기는 휴대폰 배치 그대로 */
+  .tour.tour-head.tour-head { padding: 12px 8px 2px; } .tour-head h1 { margin-top: 8px; font-size: 1.5rem; } .tour-head p { font-size: .84rem; }
+  .tour:not(.tour-room) { padding: 0 0 32px; }
+  .tour-scene { margin-top: 12px; aspect-ratio: 1 / 1.76; height: auto; min-height: 0; max-height: none; border-radius: 24px; }
   .tour-tag { margin-top: -5%; padding: 2px 9px 3px; border-radius: 6px; background: #4a6a80; transform: rotate(-3deg); box-shadow: 0 2px 0 rgba(18, 64, 92, .22); }
   .tour-tag b { font-size: .7rem; letter-spacing: .02em; } .tour-tag small { display: none; }
   .tour-place.seen .tour-tag { background: var(--deep); }
@@ -187,11 +192,12 @@
 .tone-blue .tour-tree { opacity: .45; filter: brightness(1.6) saturate(.4); }
 .tone-blue .tour-img { filter: drop-shadow(0 6px 8px rgba(10, 40, 70, .28)); }
 .tone-blue .tour-tag { background: #fff; color: #17466b; box-shadow: 0 2px 0 rgba(10, 40, 70, .25); }
-.tone-blue .tour-place.seen .tour-tag { background: #cfe9f8; }
+.tone-blue .tour-place.seen .tour-tag { background: #17466b; color: #fff; }
 .tone-blue .tour-bridge span { background: #fff; color: #2b78ad; box-shadow: 0 2px 0 rgba(10, 40, 70, .2); }
 .tone-blue .tour-start { background: #fff; color: #2b78ad; box-shadow: 0 2px 0 rgba(10, 40, 70, .2); }
 .tone-blue .tour-sign { background: none; box-shadow: none; } .tone-blue .tour-sign b { color: #fff; text-shadow: 0 2px 8px rgba(10, 40, 70, .35); } .tone-blue .tour-sign i { color: #dff1fb; text-shadow: 0 1px 6px rgba(10, 40, 70, .35); }
-.tone-blue .tour-place .tour-img, .tone-blue .tour-place .tour-art { animation: none; }
+.tone-blue .tour-place .tour-img, .tone-blue .tour-place .tour-art { animation: none; } .tone-blue .tour-pic .tour-img.over { animation: tour-color .9s ease both; }
+.tone-blue .tour-hint b { color: var(--deep); }
 /* 시안: 건물 안 화면도 같은 계열로 */
 .tone-blue .tour-stage { background: linear-gradient(180deg, #4d9fd6 0%, #3c8cc4 58%, #3a86bd 58%, #3482ba 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .18); }
 .tone-blue .tour-stage-name { background: #fff; color: #17466b; box-shadow: 0 3px 0 rgba(10, 40, 70, .25); }

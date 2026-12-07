@@ -11,6 +11,7 @@ import { faqForViewer, getSetting, listFaq, listSpecialLectures } from "@/lib/db
 import { safe } from "@/lib/safe";
 import { publicSpecials } from "@/lib/specialPlan";
 import { jsonLdHtml } from "@/lib/seo";
+import { TOUR_OPEN } from "@/lib/tourOpen";
 import { deadlineBadge, specialDay, specialRegistrationOpen } from "@/lib/special";
 import { COURSE_CARDS, startLabel } from "@/lib/homeCourses";
 import { homeCourseMonth } from "@/lib/homeCoursesServer";
@@ -121,6 +122,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
               <div className="door-btns">
                 <a href="#finder" className="db main">{icon("target", "xs")}반 찾기</a>
                 <a href={BRAND.courseUrl} {...out} className="db">{icon("school", "xs")}수강 신청 ↗</a>
+                {/* 도입 스위치(lib/tourOpen.ts)를 켜면 보여요 */}
+                {TOUR_OPEN && <Link href="/tour" className="db">{icon("reading", "xs")}둘러보기</Link>}
               </div>
             </div>
             <div className="door on">

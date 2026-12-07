@@ -13,7 +13,8 @@ import { readVisited } from "./visited";
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
 
-export default function TourMap({ places, tone = false }: { places: TourPlace[]; tone?: boolean }) {
+// tone = 하늘색 · 흰색 지도(기본). 다녀온 건물은 원래 색 그림으로 바뀌어요 (2026-12-07 Vella: 누른 장소는 바뀌게)
+export default function TourMap({ places, tone = true }: { places: TourPlace[]; tone?: boolean }) {
   const [welcome, setWelcome] = useState(false);
   const [skipWeek, setSkipWeek] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
@@ -27,6 +28,7 @@ export default function TourMap({ places, tone = false }: { places: TourPlace[];
     document.body.style.overflow = welcome ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [welcome]);
+  const q = tone ? "" : "?look=1"; // 예전 수채 지도(비교용)에서 들어가면 건물 화면도 수채로 이어져요
   const closeWelcome = () => {
     if (skipWeek) { try { localStorage.setItem(SEEN, String(Date.now() + 7 * 86400000)); } catch { /* 저장이 안 돼도 닫혀요 */ } }
     setWelcome(false);
@@ -68,23 +70,24 @@ export default function TourMap({ places, tone = false }: { places: TourPlace[];
         {/* 지도 위를 천천히 지나가는 구름 (건물 앞을 가볍게 덮고 지나가요 · 누르는 데는 방해 안 돼요) */}
         <Cloud className="tour-fog f1" /><Cloud className="tour-fog f2" /><Cloud className="tour-fog f3" />
         {places.map((p) => {
+          const seen = visited.includes(p.id);
           return (
-            <Link key={p.id} href={`/tour/${p.id}${tone ? "?look=2" : ""}`} className={`tour-place p-${p.id}${visited.includes(p.id) ? " seen" : ""}`} aria-label={`${p.name} 들어가기`}>
-              {p.id === "finder" && !visited.includes(p.id) && <span className="tour-start">여기부터!</span>}
-              <PlaceArt id={p.id} eager tone={tone} />
+            <Link key={p.id} href={`/tour/${p.id}${q}`} className={`tour-place p-${p.id}${seen ? " seen" : ""}`} aria-label={`${p.name} 들어가기${seen ? " (다녀온 곳)" : ""}`}>
+              {p.id === "finder" && !seen && <span className="tour-start">여기부터!</span>}
+              <span className="tour-pic"><PlaceArt id={p.id} eager tone={tone} />{tone && seen && <PlaceArt id={p.id} eager over />}</span>
               <span className="tour-tag"><b>{p.name}</b><small>{p.tag}</small></span>
             </Link>
           );
         })}
       </div>
-      <p className="tour-hint">건물을 눌러 들어가 보세요 · {visited.length}/{places.length}곳 방문</p>
+      <p className="tour-hint">건물을 눌러 들어가 보세요{tone ? " · 다녀온 건물은 색이 입혀져요" : ""} · {visited.length}/{places.length}곳 방문</p>
 
       {/* 목록으로도 보기: 지도가 주인공이라 접어 둬요 (화면 읽기 도구 · 작은 화면용) */}
       <details className="tour-listbox">
         <summary>목록으로 보기</summary>
         <ul className="tour-list">
           {places.map((p) => (
-            <li key={p.id}><Link href={`/tour/${p.id}${tone ? "?look=2" : ""}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
+            <li key={p.id}><Link href={`/tour/${p.id}${q}`}><b>{p.name}</b><span>{p.tag}</span><i aria-hidden="true">›</i></Link></li>
           ))}
         </ul>
       </details>

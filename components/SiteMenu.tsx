@@ -39,7 +39,10 @@ const TEACHER: { title: string; items: [string, string, string][] }[] = [
   { title: "화면 보기", items: [["/admin/view-as", "reading", "학생 화면으로 보기"], ["/?home=1", "laptop", "홈페이지"]] },
 ];
 
-export default function SiteMenu({ loggedIn = false, admin = false }: { loggedIn?: boolean; admin?: boolean }) {
+// tour = 벨라토익 둘러보기 도입 스위치(lib/tourOpen.ts)가 켜졌을 때만 소개 묶음 맨 위에 보여요
+const TOUR: [string, string, string] = ["/tour", "reading", "벨라토익 둘러보기"];
+
+export default function SiteMenu({ loggedIn = false, admin = false, tour = false }: { loggedIn?: boolean; admin?: boolean; tour?: boolean }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const teacher = admin && path.startsWith("/admin"); // 강사 모드: 관리 화면에서는 강사 메뉴만
@@ -110,7 +113,7 @@ export default function SiteMenu({ loggedIn = false, admin = false }: { loggedIn
               )}
               <details className="dr-group">
                 <summary>벨라토익 소개</summary>
-                {ABOUT.map(item)}
+                {(tour ? [TOUR, ...ABOUT] : ABOUT).map(item)}
                 <a className="dr-item" href={YBM_URL} target="_blank" rel="noopener noreferrer">
                   <img src="/img/icons/calendar.png" alt="" />
                   YBM에서 수강 신청 ↗
