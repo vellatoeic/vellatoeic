@@ -23,7 +23,9 @@ export default function SolveRequest({ appId, course, day, items, sent, below }:
   });
   return (
     <div className="mt-2 rounded-xl bg-white/80 px-2 py-3 ring-1 ring-[#bfe3f7] sm:px-3">
-      <p className="font-jua text-sm text-[#1f5a80]">풀이 듣고 싶은 문제 <span className="font-body text-xs font-normal text-[#7aa3bd]">· 채점한 뒤 번호를 눌러요</span></p>
+      <p className="font-jua text-sm text-[#1f5a80]">풀이 듣고 싶은 문제</p>
+      {/* 안내 멘트 (2026-12-07 Vella: 시작반도 답안 채점 후 풀이 듣고 싶은 문제를 골라 두게) */}
+      <p className="mt-1 rounded-lg bg-[#fff7d6] px-2.5 py-1.5 text-[13px] font-bold leading-snug text-[#8a6100]">숙제 문제를 풀고 아래 [답안 확인]으로 채점한 뒤, 풀이 듣고 싶은 문제 번호를 골라 보내 주세요. 수업에서 풀어 드려요!</p>
       {items.map((it) => (
         <div key={it.key} className="mt-2">
           <p className="text-xs font-bold text-[#5b88a6]">{it.key}</p>

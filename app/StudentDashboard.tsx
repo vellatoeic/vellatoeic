@@ -12,6 +12,7 @@ import { specialDay } from "@/lib/special";
 import type { Dashboard } from "@/lib/dashboard";
 import PreCourseCard from "@/components/PreCourseCard";
 import { dayLabelKo } from "@/lib/viewWindow";
+import { studyEligible } from "@/lib/study";
 
 // 학생 대시보드 (로그인한 이번 달 수강생의 첫 화면). 데이터는 lib/dashboard.ts studentDashboard.
 // 토스처럼 깔끔하게: 흰 카드 · 큰 숫자 · 오른쪽 화살표 목록. 움직임: 카드가 차례로 올라오고 진행 링이 차올라요.
@@ -229,6 +230,8 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
 
       <section className="sd-card sd-menu">
         <Row href="/class" icon="star" title="강의실 들어가기" sub="스티커판 · 강의 다시 보기 · 숙제 · LC 음원" />
+        {/* 스터디 인증 바로가기 (2026-12-07 Vella): 문풀반 RC를 듣는 학생만 */}
+        {studyEligible(d.app) && <Row href="/class/study" icon="people" title="스터디 인증" sub="조 스터디 · 셀프 스터디 올리기" />}
         {d.tests && <Row href="/class/tests" icon="chart" title="내 테스트 기록" sub="점수 그래프 · 밀린 테스트" />}
         <Row href="/class/scores" icon="trophy" title="내 모의고사 성적" sub="총점 · 틀린 문항" />
         <Row href="/special" icon="mic" title="특강" sub="신청 · 자료 · 실시간 입장" />
