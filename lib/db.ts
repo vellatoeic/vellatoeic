@@ -1641,12 +1641,12 @@ export async function listHomeworkPosts(cohort: string): Promise<HomeworkPost[]>
   return memPosts().filter((x) => x.cohort === cohort);
 }
 // 문풀반 스터디 인증 (SQL 73 study_proofs): 학생 · 날짜마다 한 줄. 사진은 숙제 보관함의 '기수/study-신청id/…' (달이 지나면 숙제 사진과 함께 지워져요)
-export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; members?: string; scope?: string; featured?: string[]; created_at?: string; updated_at?: string };
+export type StudyProof = { id?: string; app_id: string; cohort: string; day: string; photos: string[]; stuck: string; share_ok: boolean; members?: string; scope?: string; self?: boolean; featured?: string[]; created_at?: string; updated_at?: string };
 const memStudy = () => ((globalThis as { __vellaStudy?: StudyProof[] }).__vellaStudy ??= []);
 export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]> {
   if (appIds.length === 0) return [];
   if (sb) {
-    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, scope, share_ok, featured, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
+    const { data, error } = await sb.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, scope, self, share_ok, featured, created_at, updated_at").in("app_id", appIds).order("day", { ascending: false });
     if (error) throw error;
     return (data ?? []) as StudyProof[];
   }
@@ -1655,12 +1655,12 @@ export async function listMyStudyProofs(appIds: string[]): Promise<StudyProof[]>
 export async function listStudyProofs(cohort: string): Promise<StudyProof[]> {
   if (sb) {
     const db = sb;
-    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, scope, share_ok, featured, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
+    return allRows<StudyProof>((from, to) => db.from("study_proofs").select("id, app_id, cohort, day, photos, stuck, members, scope, self, share_ok, featured, created_at, updated_at").eq("cohort", cohort).order("day", { ascending: false }).order("created_at").range(from, to));
   }
   return memStudy().filter((x) => x.cohort === cohort).sort((a, b) => b.day.localeCompare(a.day));
 }
 // 사진을 올리고 기록을 저장해요. 사진 없이(images 빈 배열) 부르면 막힌 번호 · 공개 동의만 고쳐요. 다시 올리면 예전 사진은 지워요.
-export async function saveStudyProof(p: { app_id: string; cohort: string; day: string; stuck: string; members: string; scope: string; share_ok: boolean }, images: Buffer[]) {
+export async function saveStudyProof(p: { app_id: string; cohort: string; day: string; stuck: string; members: string; scope: string; self: boolean; share_ok: boolean }, images: Buffer[]) {
   const stamp = Date.now().toString(36);
   const paths = images.map((_, i) => `${p.cohort}/study-${p.app_id}/${p.day}-${stamp}-${i + 1}.jpg`);
   const now = new Date().toISOString();

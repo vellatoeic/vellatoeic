@@ -1602,7 +1602,8 @@ export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error
       return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
     }
   }
-  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), members: clean(fd.get("members")).replace(/\s+/g, " ").slice(0, 120), scope, share_ok: true }, images);
+  const self = fd.get("self") === "1"; // 셀프 스터디: 혼자 했으니 조원 칸은 비워요
+  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), members: self ? "" : clean(fd.get("members")).replace(/\s+/g, " ").slice(0, 120), scope, self, share_ok: true }, images);
   revalidatePath("/class/study");
   return { ok: true };
 }
