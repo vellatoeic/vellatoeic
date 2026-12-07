@@ -119,9 +119,10 @@
 /* 방 그림 위의 누르는 곳 (2026-12-04 Vella: 드라마 사이트처럼 그림 속 물건을 눌러서 봐요) */
 .tour-hot { position: relative; margin-bottom: 12px; }
 .tour-hot .tour-room-pic { margin-bottom: 0; aspect-ratio: auto; height: auto; }
-.tour-hot a { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; }
-.tour-hot a i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 4px rgba(255, 210, 63, .45), 0 2px 0 #e0b400; animation: tour-ping 1.4s ease-in-out infinite alternate; }
-.tour-hot a b { border-radius: 99px; background: #12405c; padding: 2px 8px; font-size: .68rem; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 0 #0b2c40; }
+/* 점은 물건 위(--x · --y), 이름표는 물건을 가리지 않게 따로(--lx · --ly) — 둘 다 같은 링크 */
+.tour-hot a i, .tour-hot a b { position: absolute; transform: translate(-50%, -50%); }
+.tour-hot a i { left: var(--x); top: var(--y); display: block; width: 22px; height: 22px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 4px rgba(255, 210, 63, .45), 0 2px 0 #e0b400; animation: tour-ping 1.4s ease-in-out infinite alternate; }
+.tour-hot a b { left: var(--lx); top: var(--ly); border-radius: 99px; background: #12405c; padding: 2px 8px; font-size: .68rem; font-weight: 800; color: #fff; white-space: nowrap; box-shadow: 0 2px 0 #0b2c40; }
 @keyframes tour-ping { to { box-shadow: 0 0 0 9px rgba(255, 210, 63, .15), 0 2px 0 #e0b400; } }
 .tour-hot-hint { margin: -4px 0 10px; text-align: center; font-size: .76rem; color: #4c7189; }
 .tour-nextprev { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

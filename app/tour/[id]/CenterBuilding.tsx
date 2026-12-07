@@ -15,6 +15,9 @@ function RoomPic({ name, thumb = false, tone = false }: { name: keyof typeof ROO
   return tone ? <picture><source media="(max-width: 899px)" srcSet={`/img/tour/blue/room-${name}.webp?v=2`} />{el}</picture> : el;
 }
 
+// 점 자리(x · y) + 이름표 자리(lx · ly): 이름표는 물건을 가리지 않게 옆 빈 곳에 (2026-12-07 Vella)
+const hot = (x: number, y: number, lx: number, ly: number) => ({ "--x": `${x}%`, "--y": `${y}%`, "--lx": `${lx}%`, "--ly": `${ly}%` }) as React.CSSProperties;
+
 export default function CenterBuilding({ place, photos, tone = false }: { place: TourPlace; photos: string[]; tone?: boolean }) {
   const main = place.links.find((l) => l.main);
   return (
@@ -33,9 +36,9 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
           {/* 그림 속 물건을 눌러요: 화이트보드 = 시간표 · 책상 = 교재 신청 · 문 = 수강 신청 (아래 버튼과 같은 곳으로 가요) */}
           <div className="tour-hot">
             <RoomPic name="class" tone={tone} />
-            <a href="/?home=1#courses" style={{ left: "29%", top: "36%" }}><i /><b>수업 시간표</b></a>
-            <a href="/guide/onsite" style={{ left: "50%", top: "80%" }}><i /><b>교재 신청</b></a>
-            {main && <a href={main.href} style={{ left: "87%", top: "50%" }} {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>수강 신청</b></a>}
+            <a href="/?home=1#courses" style={hot(28, 34, 28, 8)}><i /><b>수업 시간표</b></a>
+            <a href="/guide/onsite" style={hot(52, 88, 52, 68)}><i /><b>교재 신청</b></a>
+            {main && <a href={main.href} style={hot(86, 45, 68, 45)} {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>수강 신청</b></a>}
           </div>
           <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">파란</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
           <h2>{place.title}</h2>
