@@ -36,7 +36,7 @@ export default async function StudyPage() {
   const proofs = (await listMyStudyProofs([app.id])).filter((p) => p.cohort === app.cohort);
   const urls = await photoUrls(proofs.flatMap((p) => p.photos));
   const viewOnly = await isViewOnly();
-  const done = Object.fromEntries(proofs.map((p) => [p.day, { stuck: p.stuck, members: p.members ?? "" }]));
+  const done = Object.fromEntries(proofs.map((p) => [p.day, { stuck: p.stuck, members: p.members ?? "", scope: p.scope ?? "" }]));
 
   return (
     <div className="mx-auto max-w-md space-y-4 pt-8">
@@ -55,6 +55,7 @@ export default async function StudyPage() {
             <p className="flex items-center justify-between font-bold text-sky-ink"><span>{specialDay(p.day)} <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">스터디 완료</span></span>
               {!viewOnly && <form action={removeStudyProof}><input type="hidden" name="day" value={p.day} /><button className="text-xs font-normal text-slate-400 underline">지우기</button></form>}
             </p>
+            {p.scope && <p className="mt-1 text-sm text-slate-600">범위: {p.scope}</p>}
             {p.members && <p className="mt-1 text-sm text-slate-600">조원: {p.members}</p>}
             {p.stuck && <p className="mt-1 text-sm text-slate-600">막힌 문제: {p.stuck}</p>}
             <div className="mt-2 flex gap-1.5">

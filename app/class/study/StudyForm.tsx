@@ -5,27 +5,29 @@ import { submitStudyProof } from "@/app/actions";
 import { shrink } from "../HomeworkUpload";
 import Icon from "@/components/Icon";
 
-// 스터디 인증 올리기 (조장이 대표로): 날짜 고르기 → 사진 1~3장(휴대폰에서 줄여서 보내요) → 함께한 조원 → 막힌 문제 번호(선택) → 올리기
-export default function StudyForm({ appId, days, done, defaultDay }: { appId: string; days: { day: string; label: string }[]; done: Record<string, { stuck: string; members: string }>; defaultDay: string }) {
+// 스터디 인증 올리기 (조장이 대표로): 날짜 고르기 → 사진 1장(휴대폰에서 줄여서 보내요) → 스터디한 범위 → 함께한 조원 → 막힌 문제 번호(선택) → 올리기
+export default function StudyForm({ appId, days, done, defaultDay }: { appId: string; days: { day: string; label: string }[]; done: Record<string, { stuck: string; members: string; scope: string }>; defaultDay: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [day, setDay] = useState(defaultDay);
   const [files, setFiles] = useState<File[]>([]);
   const [stuck, setStuck] = useState(done[defaultDay]?.stuck ?? "");
   const [members, setMembers] = useState(done[defaultDay]?.members ?? "");
+  const [scope, setScope] = useState(done[defaultDay]?.scope ?? "");
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, start] = useTransition();
   const had = !!done[day];
-  const pick = (d: string) => { setDay(d); setStuck(done[d]?.stuck ?? ""); setMembers(done[d]?.members ?? ""); setFiles([]); setOk(false); setError(""); };
+  const pick = (d: string) => { setDay(d); setStuck(done[d]?.stuck ?? ""); setMembers(done[d]?.members ?? ""); setScope(done[d]?.scope ?? ""); setFiles([]); setOk(false); setError(""); };
 
   async function send() {
     setError(""); setOk(false);
-    if (files.length === 0 && !had) return setError("스터디 사진을 한 장 이상 골라 주세요.");
+    if (files.length === 0 && !had) return setError("스터디 사진을 골라 주세요.");
+    if (!scope.trim()) return setError("스터디한 범위를 적어 주세요.");
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.set("app_id", appId); fd.set("day", day); fd.set("stuck", stuck); fd.set("members", members);
+      fd.set("app_id", appId); fd.set("day", day); fd.set("stuck", stuck); fd.set("members", members); fd.set("scope", scope);
       for (const f of files) fd.append("photo", await shrink(f), "study.jpg");
       start(async () => {
         const res = await submitStudyProof(fd);
@@ -52,19 +54,23 @@ export default function StudyForm({ appId, days, done, defaultDay }: { appId: st
         </div>
       </div>
       <div>
-        <p className="label">2. 스터디 사진 <span className="font-body text-xs font-normal text-slate-500">· 3장까지{had ? " · 새로 고르면 예전 사진과 바뀌어요" : ""}</span></p>
-        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])].slice(0, 3); e.target.value = ""; setFiles(f); setOk(false); }} />
+        <p className="label">2. 스터디 사진 <span className="font-body text-xs font-normal text-slate-500">· 1장{had ? " · 새로 고르면 예전 사진과 바뀌어요" : ""}</span></p>
+        <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = [...(e.target.files ?? [])].slice(0, 1); e.target.value = ""; setFiles(f); setOk(false); }} />
         <button type="button" onClick={() => input.current?.click()} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-sky-main bg-white px-3 py-4 font-jua text-sky-ink">
-          <Icon name="camera" size={22} />{files.length ? `사진 ${files.length}장 골랐어요 · 다시 고르기` : had ? "사진 바꾸기 (그대로 두려면 건너뛰기)" : "사진 고르기"}
+          <Icon name="camera" size={22} />{files.length ? "사진을 골랐어요 · 다시 고르기" : had ? "사진 바꾸기 (그대로 두려면 건너뛰기)" : "사진 고르기"}
         </button>
         <p className="mt-1 text-xs text-slate-500">답 단서를 적은 교재나 스터디하는 모습을 찍어 주세요.</p>
       </div>
       <div>
-        <label className="label" htmlFor="members">3. 함께한 조원 <span className="font-body text-xs font-normal text-slate-500">· 이름을 적어 주세요</span></label>
+        <label className="label" htmlFor="scope">3. 스터디한 범위 <span className="font-body text-xs font-normal text-slate-500">· 어디부터 어디까지 했는지</span></label>
+        <input id="scope" className="input mt-1.5" placeholder="예: TEST 25 · 101~130번" maxLength={60} value={scope} onChange={(e) => setScope(e.target.value)} />
+      </div>
+      <div>
+        <label className="label" htmlFor="members">4. 함께한 조원 <span className="font-body text-xs font-normal text-slate-500">· 이름을 적어 주세요</span></label>
         <input id="members" className="input mt-1.5" placeholder="예: 김벨라, 이토익, 박서면" maxLength={120} value={members} onChange={(e) => setMembers(e.target.value)} />
       </div>
       <div>
-        <label className="label" htmlFor="stuck">4. 막힌 문제 번호 <span className="font-body text-xs font-normal text-slate-500">· 없으면 비워 두세요</span></label>
+        <label className="label" htmlFor="stuck">5. 막힌 문제 번호 <span className="font-body text-xs font-normal text-slate-500">· 없으면 비워 두세요</span></label>
         <input id="stuck" className="input mt-1.5" inputMode="text" placeholder="예: 105, 112, 118" maxLength={120} value={stuck} onChange={(e) => setStuck(e.target.value)} />
         <p className="mt-1 text-xs text-slate-500">조원 모두 어렵거나 풀이가 엇갈린 문제 번호를 적으면 쌤이 수업에서 풀어 드려요.</p>
       </div>
