@@ -42,8 +42,8 @@ export default async function StudyAdmin() {
               </p>
             )}
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="text-xs text-slate-400"><tr><th className="py-1 pr-2">조장</th><th className="pr-2">반</th><th className="pr-2">함께한 조원</th><th className="pr-2">막힌 문제</th><th>사진</th></tr></thead>
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="text-xs text-slate-400"><tr><th className="py-1 pr-2">조장</th><th className="pr-2">반</th><th className="pr-2">범위</th><th className="pr-2">함께한 조원</th><th className="pr-2">막힌 문제</th><th>사진</th></tr></thead>
                 <tbody>
                   {list.map((p) => {
                     const a = byId.get(p.app_id);
@@ -51,6 +51,7 @@ export default async function StudyAdmin() {
                       <tr key={p.app_id} className="border-t border-sky-soft align-top">
                         <td className="py-2 pr-2 font-bold">{a ? <Link href={`/admin/students/${a.id}`} className="underline decoration-sky-main underline-offset-2">{a.name}</Link> : "?"}</td>
                         <td className="pr-2 text-slate-600">{a ? `${COURSES[a.course].label} ${TRACKS[a.track]} · ${a.slot ? TIME_SLOTS[a.slot] : "시간 미정"} · ${KINDS[a.kind].short}` : ""}</td>
+                        <td className="pr-2 text-slate-600">{p.scope || "-"}</td>
                         <td className="pr-2 text-slate-600">{p.members || "-"}</td>
                         <td className="pr-2 text-slate-600">{p.stuck || "-"}</td>
                         <td><span className="flex gap-1">
