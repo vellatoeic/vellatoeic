@@ -25,8 +25,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function TourPlacePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ look?: string }> }) {
   const { id } = await params;
-  const tone = (await searchParams).look !== "1"; // 기본 = 하늘색 · 흰색 (?look=1 = 예전 수채, 지도에서 이어져요)
-  const q = tone ? "" : "?look=1";
+  // 건물 안 화면은 휴대폰에서도 컴퓨터와 같은 파스텔(수채) 그림 (2026-12-07 Vella) — 하늘색 · 흰색은 휴대폰 지도에서만
+  const tone = false;
+  const q = (await searchParams).look === "1" ? "?look=1" : ""; // 예전 수채 지도(비교용)에서 왔으면 그 지도로 돌아가요
   const i = PLACES.findIndex((x) => x.id === id);
   if (i < 0) notFound();
   // YBM 서면센터: 건물 안 '스터디 현장' 층에 보여줄 스터디 인증 사진(쌤이 고른 것만)
