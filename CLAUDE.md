@@ -197,7 +197,7 @@
 
 ## 숙제 사이트 제출 (SQL 55, 2026-12-01 Vella: 카페 대신 사이트에서)
 - 위쪽 '스티커판' 설명의 카페 제출 규칙을 대체해요. 숙제 칸은 스티커판 '그날 칸'(DAY n) 안 강의 아래.
-- 쌤: 관리 [출석·숙제] 그날 보드 위 '○/○ 숙제 올리기'(시작반·문풀반 글 한 칸씩, saveHomeworkPosts → 표 homework_posts(cohort·course start/solve·day·body), 비워 저장하면 글 없음). 속성반은 두 반 글을 모두 봐요(격일반은 자기 반 글을 자기 수업일에).
+- 쌤: 관리 [출석·숙제] 그날 보드 위 '○/○ 숙제 올리기'(시작반·문풀반 글 한 칸씩, saveHomeworkPosts → 표 homework_posts(cohort·course start/solve·day·body), 비워 저장하면 글 없음). 속성반은 두 반 글을 모두 보되 LC 숙제는 한 번만(2026-12-07 Vella: 두 반 LC 숙제가 같은 내용 — 시작반 글의 LC를 남기고 문풀반 글에서는 LC 묶음을 빼요, lib/homeworkFormat.ts singleLc)(격일반은 자기 반 글을 자기 수업일에).
 - 학생: 날짜를 누르면 숙제 글 + [숙제 사진 올리기](한 번에 3장까지, app/class/HomeworkUpload.tsx가 긴 쪽 1400px JPEG로 줄여 보내고 서버가 sharp로 한 번 더 정리 → 비공개 보관함 homework '기수/신청id/날짜-…jpg', homework.photos에 경로). 올리면 '숙제 제출 완료' + 내 사진 미리보기 + [사진 다시 올리기](예전 사진은 지우고 바꿈, 처음 낸 시각 유지) + [제출 취소]. 첫 수업일은 사진 없이 [숙제 확인했어요 · 별 받기]. 별 기한 규칙(다음 날 · 주 마지막 수업은 다음 수업일)은 그대로(submitHomeworkPhotos도 homeworkStampTime 사용). 보기 전용 중에는 못 올려요.
 - 쌤 확인: 그날 보드 숙제 이름 옆 숫자(1·2·3) = 사진 보기(/admin/photo), 학생 통합 화면 날짜 줄에 '사진 n'. 사진으로 낸 별은 이름을 눌러도 지워지지 않아요(cycleHomework 보호).
 - 보관: 사진은 그 달의 다음 달 개강 전날까지 → 다음 달 첫 수업일부터 관리 화면을 열 때 하루 한 번 자동 삭제(lib/homeworkPhotos.ts autoCleanupHomeworkPhotos, settings hw_photo_cleanup). 제출 기록(별)은 계속 남아요. 테스트 tests/homework-submit.test.ts.

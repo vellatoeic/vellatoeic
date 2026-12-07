@@ -158,3 +158,16 @@ test("풀이 듣고 싶은 문제: 숙제 글의 '○번만 풀기'에서 번호
   assert.deepEqual(t[0].rows, [{ no: 3, count: 1 }, { no: 7, count: 2 }]);
   assert.equal(t[0].people, 2);
 });
+
+import { singleLc, homeworkSections as hwSecs } from "@/lib/homeworkFormat";
+test("속성반: 두 반 글의 LC 숙제는 한 번만 (첫 글에 남기고 나머지 글에서는 빼요)", () => {
+  const start = "LC\n\n1. 22p\n단어 암기\n\nRC\n\n1. 개념집 20p 복습";
+  const solve = "LC\n\n1. 22p\n단어 암기\n\nRC\n\n1. 문제집 + 2회독\n\n2. 단어일기 DAY 5";
+  const [a, b] = singleLc([start, solve]);
+  assert.equal(a, start);
+  assert.deepEqual(hwSecs(b).map((x) => x.subject), ["RC"]);
+  assert.equal(hwSecs(b)[0].items.length, 2);
+  // LC가 뒤에 있어도, 한 글에만 있어도 그대로
+  assert.deepEqual(hwSecs(singleLc(["RC\n1. a\n\nLC\n1. b", "RC\n1. c\n\nLC\n1. b"])[1]).map((x) => x.subject), ["RC"]);
+  assert.deepEqual(singleLc(["RC\n1. a", solve]), ["RC\n1. a", solve]);
+});

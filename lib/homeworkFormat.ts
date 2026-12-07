@@ -103,6 +103,28 @@ export function homeworkSections(body: string): HwSection[] {
   return out.filter((x) => x.items.length > 0);
 }
 
+// 속성반 LC 숙제는 하나만 (2026-12-07 Vella: 시작반·문풀반 글의 LC 숙제가 같은 내용이라 속성반에게 두 번 보여요):
+// 같은 날 글들 가운데 LC 묶음이 있는 첫 글만 LC를 남기고, 나머지 글에서는 LC 묶음(제목 줄부터 다음 과목 제목 전까지)을 빼요.
+export function dropSubject(body: string, subject: "RC" | "LC"): string {
+  const out: string[] = [];
+  let skip = false;
+  for (const raw of body.replace(/\r/g, "").split("\n")) {
+    const s = raw.trim().match(SUBJECT);
+    if (s) skip = s[1].toUpperCase() === subject;
+    if (!skip) out.push(raw);
+  }
+  return out.join("\n").trim();
+}
+export function singleLc(bodies: string[]): string[] {
+  let seen = false;
+  return bodies.map((b) => {
+    const has = homeworkSections(b).some((x) => x.subject === "LC");
+    if (!has) return b;
+    if (!seen) { seen = true; return b; }
+    return dropSubject(b, "LC");
+  });
+}
+
 // RC 단과는 RC 숙제만, LC 단과는 LC 숙제만 (과목 제목이 없는 글은 모두에게)
 export function sectionsForTrack(sections: HwSection[], track: string): HwSection[] {
   if (track !== "rc" && track !== "lc") return sections;

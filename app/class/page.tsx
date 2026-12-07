@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { studentNudges } from "@/lib/studentNudges";
-import { homeworkSourceDay, requestItems, vocaTestNo } from "@/lib/homeworkFormat";
+import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
 import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL, DESK } from "@/lib/config";
@@ -136,7 +136,13 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     for (const d of classDays.get(a.id) ?? []) {
       const src = homeworkSourceDay(d, allDays, isAlt(a.track));
       if (!src) continue;
-      const list = mine.filter((post) => post.day === src && (post.body.trim() || post.photos?.length));
+      let list = mine.filter((post) => post.day === src && (post.body.trim() || post.photos?.length));
+      // 속성반: 두 반 글의 LC 숙제가 같은 내용이라 LC는 한 번만 보여줘요 (시작반 글 먼저)
+      if (a.course === "intensive" && list.length > 1) {
+        list = [...list].sort((x, y) => (x.course === "start" ? 0 : 1) - (y.course === "start" ? 0 : 1));
+        const bodies = singleLc(list.map((post) => post.body));
+        list = list.map((post, i) => ({ ...post, body: bodies[i] }));
+      }
       if (list.length) out[d] = list.map((post) => { const no = post.course === "start" ? vocaTestNo(post.body) : null; const items = no != null ? vocaKeys.get(no) : undefined; return { label: HW_LABEL[post.course], body: post.body, images: (post.photos ?? []).flatMap((k) => hwUrls.get(k) ?? []), voca: no != null && items?.length ? { no, items } : undefined, ask: { course: post.course, day: post.day, items: requestItems(post.body, a.track), sent: myRequests.find((r) => r.app_id === a.id && r.course === post.course && r.day === post.day)?.picks ?? {} } }; });
       else if (src !== d) notes[d] = `DAY ${nos[src] ?? ""} 수업 후 공개됩니다`.replace("DAY  ", "다음 ");
     }
