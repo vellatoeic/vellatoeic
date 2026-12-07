@@ -204,8 +204,9 @@
   .tone-blue .tour-stage { background: linear-gradient(180deg, #4d9fd6 0%, #3c8cc4 58%, #3a86bd 58%, #3482ba 100%); box-shadow: 0 10px 30px rgba(18, 64, 92, .18); }
   .tone-blue .tour-stage-name { background: #fff; color: #17466b; box-shadow: 0 3px 0 rgba(10, 40, 70, .25); }
   .tone-blue .tour-thing.main, .tone-blue .tour-btn.main { background: linear-gradient(135deg, #4d9fd6, #3482ba); box-shadow: 0 4px 0 #2a6c9c; }
-  .tone-blue .tour-hot a i { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .5), 0 2px 0 #9fc6e2; animation: none; }
+  .tone-blue .tour-hot a i { background: #2b78ad; box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgba(43, 120, 173, .28); animation: none; }
 }
 .tour picture { display: contents; }
 @media (max-width: 899px) { .tone-blue .pc-only { display: none; } }
 @media (min-width: 900px) { .tone-blue .ph-only { display: none; } }
+.tour-room-body > .tour-hot { margin-top: 12px; }

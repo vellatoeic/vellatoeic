@@ -18,7 +18,7 @@ export default function Room({ place, tone }: { place: TourPlace; tone: boolean 
           return l ? <a key={h.label} href={l.href} style={{ left: `${h.x}%`, top: `${h.y}%` }} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>{h.label}</b></a> : null;
         })}
       </div>
-      <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">흰</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
+      <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">파란</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
     </>
   );
 }

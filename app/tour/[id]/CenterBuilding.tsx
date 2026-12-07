@@ -37,7 +37,7 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
             <a href="/guide/onsite" style={{ left: "50%", top: "80%" }}><i /><b>교재 신청</b></a>
             {main && <a href={main.href} style={{ left: "87%", top: "50%" }} {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>수강 신청</b></a>}
           </div>
-          <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">흰</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
+          <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">파란</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
           <h2>{place.title}</h2>
           <ul className="tour-lines">{place.lines.map((l) => <li key={l}>{l}</li>)}</ul>
           <div className="tour-things">
