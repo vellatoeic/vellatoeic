@@ -12,6 +12,7 @@ import { readVisited } from "./visited";
 // 벨라토익 둘러보기 (2026-12-02 Vella, 학생에게 보이는 글에는 '마을'이라는 말을 쓰지 않아요: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
 const SEEN = "vella-tour-welcome"; // 환영 인사: '일주일간 보지 않기'
+const SEEN_NOW = "vella-tour-welcome-now"; // 이번 방문에 이미 본 환영 인사 (2026-12-07 Vella: 처음 들어올 때만 — 건물에 들어갔다 돌아와도 다시 안 떠요 · 브라우저 탭을 닫으면 지워져요)
 
 // tone = 하늘색 · 흰색 지도(기본). 다녀온 건물은 원래 색 그림으로 바뀌어요 (2026-12-07 Vella: 누른 장소는 바뀌게)
 export default function TourMap({ places, tone = true }: { places: TourPlace[]; tone?: boolean }) {
@@ -22,7 +23,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
   useEffect(() => {
     setMounted(true);
     setVisited(readVisited());
-    try { const until = Number(localStorage.getItem(SEEN) ?? 0); if (!(until > Date.now())) setWelcome(true); } catch { setWelcome(true); }
+    try { const until = Number(localStorage.getItem(SEEN) ?? 0); if (!(until > Date.now()) && !sessionStorage.getItem(SEEN_NOW)) setWelcome(true); } catch { setWelcome(true); }
   }, []);
   useEffect(() => {
     document.body.style.overflow = welcome ? "hidden" : "";
@@ -30,6 +31,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
   }, [welcome]);
   const q = tone ? "" : "?look=1"; // 예전 수채 지도(비교용)에서 들어가면 건물 화면도 수채로 이어져요
   const closeWelcome = () => {
+    try { sessionStorage.setItem(SEEN_NOW, "1"); } catch { /* 저장이 안 돼도 닫혀요 */ }
     if (skipWeek) { try { localStorage.setItem(SEEN, String(Date.now() + 7 * 86400000)); } catch { /* 저장이 안 돼도 닫혀요 */ } }
     setWelcome(false);
   };
