@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { SLOGAN } from "@/lib/config";
 import Link from "next/link";
-import { Cloud, StarArt, Tree } from "./TourArt";
+import { Cloud, Tree } from "./TourArt";
 import PlaceArt from "./PlaceArt";
 import { type TourPlace } from "./places";
 import { readVisited } from "./visited";
@@ -97,7 +97,9 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
       {mounted && welcome && createPortal(
         <div className="tour-dim" role="dialog" aria-modal="true" aria-label="혼토익에 지친 모두 드루와!">
           <div className="tour-card tour-welcome">
-            <div className="tour-welcome-art"><StarArt /></div>
+            {/* 환영 인사 그림 (2026-12-07 Vella가 준 캐릭터 그림 · 바탕을 지운 투명 그림, 예전에는 별 그림) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="tour-welcome-art"><img src="/img/tour/welcome.webp?v=1" alt="" width={326} height={520} className="tour-img" decoding="async" draggable={false} /></div>
             <p className="tour-kicker">토익의 시작, 벨라토익</p>
             <h2 className="tour-slogan">혼토익에 지친 모두 드루와!</h2>
             <p className="tour-text">토익 공부, 시작해 볼래요?</p>
