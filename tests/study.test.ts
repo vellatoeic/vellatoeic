@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { studyEligible, stuckNumbers, stuckTally } from "@/lib/study";
+import { selfStudyDefault, studyEligible, stuckNumbers, stuckTally } from "@/lib/study";
+
+test("셀프 스터디 기본값: 불라방 · 오전 속성반은 셀프, 현장 문풀반 · 저녁 속성반은 조 스터디", () => {
+  assert.equal(selfStudyDefault({ course: "solve", kind: "online", slot: "am" }), true);
+  assert.equal(selfStudyDefault({ course: "intensive", kind: "onsite", slot: "am" }), true);
+  assert.equal(selfStudyDefault({ course: "intensive", kind: "onsite", slot: "pm" }), false);
+  assert.equal(selfStudyDefault({ course: "solve", kind: "onsite", slot: "am" }), false);
+});
 
 test("스터디 인증 대상: 문풀반 RC를 듣는 학생만 (LC 단과 · 시작반 제외)", () => {
   assert.equal(studyEligible({ course: "solve", track: "all" }), true);

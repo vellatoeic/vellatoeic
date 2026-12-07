@@ -1588,8 +1588,10 @@ export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error
   if (!(await calendarDaysOf(app)).includes(day)) return { error: "수업이 있는 날짜를 골라 주세요." };
   const files = fd.getAll("photo").filter((x): x is File => x instanceof File && x.size > 0);
   const had = (await listMyStudyProofs([app.id])).some((x) => x.day === day);
-  if (files.length > 3) return { error: "사진은 3장까지 올릴 수 있어요." };
-  if (files.length === 0 && !had) return { error: "스터디 사진을 한 장 이상 올려 주세요." };
+  if (files.length > 1) return { error: "사진은 1장만 올려 주세요." };
+  const scope = clean(fd.get("scope")).replace(/\s+/g, " ").slice(0, 60);
+  if (!scope) return { error: "스터디한 범위를 적어 주세요." };
+  if (files.length === 0 && !had) return { error: "스터디 사진을 올려 주세요." };
   if (files.some((f) => f.size > 3 * 1024 * 1024)) return { error: "사진이 너무 커요. 다시 골라 주세요." };
   let images: Buffer[] = [];
   if (files.length) {
@@ -1600,7 +1602,8 @@ export async function submitStudyProof(fd: FormData): Promise<{ ok?: true; error
       return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
     }
   }
-  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), members: clean(fd.get("members")).replace(/\s+/g, " ").slice(0, 120), share_ok: true }, images);
+  const self = fd.get("self") === "1"; // 셀프 스터디: 혼자 했으니 조원 칸은 비워요
+  await saveStudyProof({ app_id: app.id, cohort: app.cohort, day, stuck: clean(fd.get("stuck")).replace(/\r/g, "").slice(0, 120), members: self ? "" : clean(fd.get("members")).replace(/\s+/g, " ").slice(0, 120), scope, self, share_ok: true }, images);
   revalidatePath("/class/study");
   return { ok: true };
 }
