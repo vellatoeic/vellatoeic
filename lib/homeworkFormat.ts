@@ -62,7 +62,7 @@ export function tallyRequests(items: RequestItem[], all: Record<string, number[]
     const count = new Map<number, number>();
     let people = 0;
     for (const p of all) { const mine = p[it.key] ?? []; if (mine.length) people++; for (const n of mine) if (it.nos.includes(n)) count.set(n, (count.get(n) ?? 0) + 1); }
-    return { key: it.key, people, rows: [...count].map(([no, c]) => ({ no, count: c })).sort((a, b) => b.count - a.count || a.no - b.no) };
+    return { key: it.key, people, rows: [...count].map(([no, c]) => ({ no, count: c })).sort((a, b) => a.no - b.no) }; // 번호 순서대로 (2026-12-07 Vella: 수업에서 번호 순서로 풀이)
   });
 }
 

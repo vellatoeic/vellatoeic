@@ -172,10 +172,10 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             </div>
           </CloseOnSubmitForm>
         </details>
-        {/* 풀이 듣고 싶은 문제 (SQL 68): 그날 숙제 글의 번호별 요청 인원 — 반 · 오전/저녁으로 나눠, 많은 순 */}
+        {/* 풀이 듣고 싶은 문제 (SQL 68): 그날 숙제 글의 번호별 요청 인원 — 반 · 오전/저녁으로 나눠, 번호 순서 */}
         {solveAsk.length > 0 && (
           <section className="rounded-3xl bg-white p-4 shadow-sm">
-            <h2 className="font-jua text-lg text-sky-ink">풀이 요청 <span className="font-body text-sm font-normal text-slate-500">· {specialDay(d)} 숙제 · 학생이 누른 번호 (많은 순)</span></h2>
+            <h2 className="font-jua text-lg text-sky-ink">풀이 요청 <span className="font-body text-sm font-normal text-slate-500">· {specialDay(d)} 숙제 · 학생이 누른 번호 (번호 순서 · 3명 이상은 진하게)</span></h2>
             <div className="mt-2 grid gap-3 lg:grid-cols-2">
               {solveAsk.map((g) => (
                 <div key={g.label} className="rounded-2xl bg-sky-soft/60 p-3">

@@ -155,6 +155,6 @@ test("풀이 듣고 싶은 문제: 숙제 글의 '○번만 풀기'에서 번호
   assert.equal(requestItems(body, "lc").length, 0); // LC 단과에게는 RC 번호가 안 보여요
   assert.deepEqual(cleanPicks(items, { "문제집 11p": [3, 99, 7], "없는 항목": [1], "문제집 38p": "x" }), { "문제집 11p": [3, 7] });
   const t = tallyRequests(items, [{ "문제집 11p": [3, 7] }, { "문제집 11p": [7] }, { "문제집 38p": [10] }]);
-  assert.deepEqual(t[0].rows, [{ no: 7, count: 2 }, { no: 3, count: 1 }]);
+  assert.deepEqual(t[0].rows, [{ no: 3, count: 1 }, { no: 7, count: 2 }]);
   assert.equal(t[0].people, 2);
 });
