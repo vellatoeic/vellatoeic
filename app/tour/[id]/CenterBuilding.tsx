@@ -10,7 +10,9 @@ const ROOM = { class: { w: 1100, h: 441, alt: "강의실" }, study: { w: 826, h:
 function RoomPic({ name, thumb = false, tone = false }: { name: keyof typeof ROOM; thumb?: boolean; tone?: boolean }) {
   const r = ROOM[name];
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/img/tour/${tone ? "blue/" : ""}room-${name}.webp?v=2`} alt={thumb ? "" : `${r.alt} 그림`} width={r.w} height={r.h} className={thumb ? "tour-floor-thumb" : "tour-room-pic"} loading={thumb ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  const el = <img src={`/img/tour/room-${name}.webp?v=2`} alt={thumb ? "" : `${r.alt} 그림`} width={r.w} height={r.h} className={thumb ? "tour-floor-thumb" : "tour-room-pic"} loading={thumb ? "eager" : "lazy"} decoding="async" draggable={false} />;
+  // 휴대폰에서는 하늘색 · 흰색 그림, 컴퓨터에서는 수채 그림
+  return tone ? <picture><source media="(max-width: 899px)" srcSet={`/img/tour/blue/room-${name}.webp?v=2`} />{el}</picture> : el;
 }
 
 export default function CenterBuilding({ place, photos, tone = false }: { place: TourPlace; photos: string[]; tone?: boolean }) {
@@ -35,7 +37,7 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
             <a href="/guide/onsite" style={{ left: "50%", top: "80%" }}><i /><b>교재 신청</b></a>
             {main && <a href={main.href} style={{ left: "87%", top: "50%" }} {...(main.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>수강 신청</b></a>}
           </div>
-          <p className="tour-hot-hint">그림 속 {tone ? "흰" : "노란"} 점을 눌러 보세요</p>
+          <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">흰</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
           <h2>{place.title}</h2>
           <ul className="tour-lines">{place.lines.map((l) => <li key={l}>{l}</li>)}</ul>
           <div className="tour-things">

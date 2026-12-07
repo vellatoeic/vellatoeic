@@ -80,7 +80,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
           );
         })}
       </div>
-      <p className="tour-hint">건물을 눌러 들어가 보세요{tone ? " · 다녀온 건물은 색이 입혀져요" : ""} · {visited.length}/{places.length}곳 방문</p>
+      <p className="tour-hint">건물을 눌러 들어가 보세요{tone && <span className="ph-only"> · 다녀온 건물은 색이 입혀져요</span>} · {visited.length}/{places.length}곳 방문</p>
 
       {/* 목록으로도 보기: 지도가 주인공이라 접어 둬요 (화면 읽기 도구 · 작은 화면용) */}
       <details className="tour-listbox">

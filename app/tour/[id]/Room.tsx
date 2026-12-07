@@ -8,14 +8,17 @@ export default function Room({ place, tone }: { place: TourPlace; tone: boolean 
   return (
     <>
       <div className="tour-hot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/img/tour/${tone ? "blue/" : ""}room-${place.id}.webp?v=${pic.ver}`} alt={`${plan.alt} 그림`} width={pic.w} height={pic.h} className="tour-room-pic" decoding="async" draggable={false} />
+        <picture>
+          {tone && <source media="(max-width: 899px)" srcSet={`/img/tour/blue/room-${place.id}.webp?v=${pic.ver}`} />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/img/tour/room-${place.id}.webp?v=${pic.ver}`} alt={`${plan.alt} 그림`} width={pic.w} height={pic.h} className="tour-room-pic" decoding="async" draggable={false} />
+        </picture>
         {plan.hots.map((h) => {
           const l = place.links[h.link];
           return l ? <a key={h.label} href={l.href} style={{ left: `${h.x}%`, top: `${h.y}%` }} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>{h.label}</b></a> : null;
         })}
       </div>
-      <p className="tour-hot-hint">그림 속 {tone ? "흰" : "노란"} 점을 눌러 보세요</p>
+      <p className="tour-hot-hint">그림 속 {tone ? <><span className="ph-only">흰</span><span className="pc-only">노란</span></> : "노란"} 점을 눌러 보세요</p>
     </>
   );
 }
