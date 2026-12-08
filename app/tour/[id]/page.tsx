@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PLACES } from "../places";
 import Visit from "./Visit";
 import CenterBuilding from "./CenterBuilding";
+import { BOARD_MAX } from "./StudyBoard";
 import { listFeaturedStudyPhotos } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import Room from "./Room";
@@ -30,8 +31,8 @@ export default async function TourPlacePage({ params, searchParams }: { params: 
   const q = (await searchParams).look === "1" ? "?look=1" : ""; // 예전 수채 지도(비교용)에서 왔으면 그 지도로 돌아가요
   const i = PLACES.findIndex((x) => x.id === id);
   if (i < 0) notFound();
-  // YBM 서면센터: 건물 안 '스터디 현장' 층에 보여줄 스터디 인증 사진(쌤이 고른 것만)
-  const studyPhotos = id === "center" ? await safe("tour.studyPhotos", () => listFeaturedStudyPhotos(8), []) : [];
+  // YBM 서면센터: 건물 안 '스터디 현장' 층에 보여줄 스터디 인증 사진(쌤이 고른 것만) — 그림 속 화이트보드에 엽서처럼 붙여요(최근 6장까지)
+  const studyPhotos = id === "center" ? await safe("tour.studyPhotos", () => listFeaturedStudyPhotos(BOARD_MAX), []) : [];
   const hasRoom = !!ROOM_PICS[id];
   const p = PLACES[i], prev = PLACES[(i + PLACES.length - 1) % PLACES.length], next = PLACES[(i + 1) % PLACES.length];
   return (

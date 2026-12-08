@@ -1,5 +1,6 @@
 import { CLASSROOM } from "@/lib/config";
 import type { TourPlace } from "../places";
+import StudyBoard from "./StudyBoard";
 
 // YBM 서면센터 건물 안 (2026-12-04 Vella: 건물을 누르면 학원에 들어가는 느낌으로 — 층을 누르면 그 방이 열려요)
 // 위에서부터: 8층 벨라쌤 강의실(수업 소개) → 스터디 현장(쌤이 고른 스터디 인증 사진) → 자습실. 맨 아래는 1층 입구(수강 신청).
@@ -61,18 +62,15 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
           <span className="go">들어가기</span>
         </summary>
         <div className="tour-room-in">
-          <RoomPic name="study" tone={tone} />
+          {/* 스터디 인증 사진(쌤이 고른 것)은 그림 속 화이트보드에 엽서처럼 붙여요 — 누르면 크게 (2026-12-08 Vella) */}
+          <StudyBoard photos={photos}><RoomPic name="study" tone={tone} /></StudyBoard>
+          {photos.length > 0 && <p className="tour-hot-hint">칠판에 붙은 사진을 누르면 크게 볼 수 있어요</p>}
           <h2>수업 전에 조별로 모여 함께 공부해요</h2>
           <ul className="tour-lines">
             <li>문풀반은 수업 전에 조별 스터디를 해요.</li>
             <li>스터디를 마치면 조장이 홈페이지에 스터디 인증을 남겨요.</li>
           </ul>
-          {photos.length > 0 ? (
-            <div className="tour-study-grid">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {photos.map((url, n) => <img key={url} src={url} alt={`수강생 스터디 인증 사진 ${n + 1}`} loading="lazy" decoding="async" />)}
-            </div>
-          ) : <p className="tour-room-empty">스터디 인증 사진이 곧 올라와요.</p>}
+          {photos.length === 0 && <p className="tour-room-empty">스터디 인증 사진이 곧 칠판에 붙어요.</p>}
         </div>
       </details>
 
