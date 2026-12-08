@@ -53,6 +53,7 @@ export const PLACES: TourPlace[] = [
     id: "teacher", name: "vella_toeic", tag: "소개 · SNS", title: "토익의 시작, 벨라쌤을 소개해요",
     lines: ["필요한 것만 제대로 공부하는 한 달 16회 수업이에요.", "수업 소식은 인스타와 블로그에 올라와요."],
     links: [{ label: "벨라쌤 소개 보기", href: "/?home=1#teacher", main: true }, { label: "인스타그램", href: INSTAGRAM_URL, out: true }, { label: "유튜브", href: YOUTUBE, out: true }, { label: "블로그", href: BLOG_URL, out: true }],
-    radio: { title: "벨라쌤 라디오", text: "수업 시간에 흐르던 그 음악, 여기서 같이 들어요.", links: [{ label: "수업 플레이리스트 듣기", href: PLAYLIST, out: true, main: true }, { label: "vanillaweekend 채널", href: RADIO_CHANNEL, out: true }] },
+    radio: { title: "DAWNTABLE PLAYLIST", // 2026-12-08 Vella: '벨라쌤 라디오'라는 이름은 별로 → 유튜브 플레이리스트 이름 그대로
+      text: "수업 시간에 흐르던 그 음악, 여기서 같이 들어요.", links: [{ label: "수업 플레이리스트 듣기", href: PLAYLIST, out: true, main: true }, { label: "vanillaweekend 채널", href: RADIO_CHANNEL, out: true }] },
   },
 ];
