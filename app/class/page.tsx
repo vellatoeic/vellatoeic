@@ -33,6 +33,7 @@ import SocialButtons from "@/components/SocialButtons";
 import { loginSetup } from "@/lib/socialServer";
 import { defaultHolidays, holidayKey, parseHolidays, schoolDaysFor, scheduleClassFor, scheduleKey } from "@/lib/schedule";
 import { classAppsFor } from "@/lib/classCohort";
+import LiveEnter from "@/components/LiveEnter";
 import { studentDays } from "@/lib/studentDays";
 import { studyEligible } from "@/lib/study";
 import { shiftMonth } from "@/lib/signupMonths";
@@ -265,14 +266,18 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       );
     }
     const link = liveLinkFor(liveApp, lectures, state.slot, classDays);
+    const chatName = liveApp.kind === "online" ? liveApp.name : undefined; // 불라방: 유튜브 채팅창에 이름 남기기 (2026-12-08 Vella)
     return link ? (
-      <a href={`https://youtu.be/${link.youtube_id}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-[#ff7a7f] to-[#e5484d] px-5 py-4 text-white shadow-[0_6px_0_#b8383c,0_12px_30px_rgba(229,72,77,0.3)] active:translate-y-1 active:shadow-[0_3px_0_#b8383c]">
+      <div>
+      <LiveEnter href={`https://youtu.be/${link.youtube_id}`} copy={chatName} className="flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-[#ff7a7f] to-[#e5484d] px-5 py-4 text-white shadow-[0_6px_0_#b8383c,0_12px_30px_rgba(229,72,77,0.3)] active:translate-y-1 active:shadow-[0_3px_0_#b8383c]">
         <Icon name="livedot" size={34} className="vt-pulse" />
         <div className="flex-1">
         <p className="font-jua text-2xl">라이브 입장</p>
         <p className="text-sm opacity-90">{state.label} · 눌러서 입장해요</p>
         </div>
-      </a>
+      </LiveEnter>
+      {chatName && <p className="mt-2 rounded-2xl bg-[#fff8dc] px-3 py-2 text-center text-sm leading-relaxed text-[#7a5a00]">입장하면 유튜브 채팅창에 <b>이름({chatName})</b>을 남겨 주세요. 버튼을 누르면 이름이 복사돼서 붙여넣기만 하면 돼요!</p>}
+      </div>
     ) : (
       <div className="rounded-[22px] border border-red-200 bg-[#fff1f1] px-5 py-4 text-center text-red-600">
         <p className="flex items-center justify-center gap-2 font-jua text-2xl"><Icon name="livedot" size={28} className="vt-pulse" />라이브 곧 시작</p>

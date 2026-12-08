@@ -115,8 +115,10 @@ export default function StickerBoard({
                 </div>
   );
   const hwMax = photoLimit(dayPosts.map((x) => x.body), track); // 그날 '제출하기' 수만큼 (3~8장)
-  // 첫 수업은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
-  const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === homeworkAssignments[0];
+  // 개강일(그 반 첫 수업일)은 숙제가 따로 없어서 [숙제 확인]을 누르기만 해도 별을 붙여요.
+  // 2026-12-08 Vella: 개강일에만 — 중간 등록생의 첫날은 다른 학생처럼 사진을 올려요.
+  const openingDay = useMemo(() => [...earlierDays, ...scheduleDays].sort()[0] ?? "", [earlierDays, scheduleDays]);
+  const firstLessonSelected = homeworkTargetDay !== "" && homeworkTargetDay === openingDay;
   const selectedHomeworkHasSticker = selectedHomework ? isHomeworkStickerEligible(homeworkTargetDay, selectedHomework.created_at) : false;
   const homeworkDays = useMemo(() => new Set(homework.filter((item) => isHomeworkStickerEligible(item.day, item.created_at)).map((item) => item.day)), [homework]);
   // 완성 기준: 출석 전부(지각 포함) + 마지막 수업일을 뺀 숙제 전부 (lib/stickerComplete.ts)
@@ -492,7 +494,7 @@ export default function StickerBoard({
                     <input type="hidden" name="app_id" value={appId} />
                     <input type="hidden" name="day" value={homeworkTargetDay} />
                     <button className="block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400]"><Icon name="homework" size={24} className="mr-1" />숙제 확인했어요 · 별 받기</button>
-                    <p className="mt-1.5 text-center text-xs text-[#a7741a]">첫 수업은 확인만 해도 별 스티커를 받아요</p>
+                    <p className="mt-1.5 text-center text-xs text-[#a7741a]">개강일은 확인만 해도 별 스티커를 받아요</p>
                   </form>
                 ) : (
                   <HomeworkUpload appId={appId} day={homeworkTargetDay} max={hwMax} />

@@ -1482,7 +1482,7 @@ export async function markHomeworkDone(fd: FormData) {
   const [app] = await getApplications([id]);
   if (!app || !canWatch(app)) return;
   const savedDays = await calendarDaysOf(app); // 공휴일 제외 (lib/classCalendar 한곳)
-  if (!homeworkAssignmentDays(savedDays).includes(day)) return;
+  if (homeworkAssignmentDays(savedDays)[0] !== day) return; // 사진 없이 별 받기는 개강일(그 반 첫 수업일)만 (2026-12-08 Vella)
   // 그 주 마지막 수업 숙제는 다음 수업일까지 별로 인정해요 (lib/schedule.ts homeworkDeadlineDay)
   await addHomeworkSticker(app.id, day, homeworkStampTime(day, savedDays) ?? undefined);
   revalidatePath("/class");

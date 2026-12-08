@@ -1,3 +1,4 @@
+import LiveEnter from "@/components/LiveEnter";
 import Link from "next/link";
 import { todayKST } from "@/lib/config";
 import RemindPopup from "@/components/RemindPopup";
@@ -107,11 +108,14 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       {/* 라이브: 수업 10분 전~종료까지 빨갛게 (강의실과 같은 규칙) */}
       {d.live.open ? (
         d.live.link ? (
-          <a href={d.live.link} target="_blank" rel="noreferrer" className="sd-live on">
+          <>
+          <LiveEnter href={d.live.link} copy={a.kind === "online" ? d.name : undefined} className="sd-live on">
             <Icon name="livedot" size={30} className="vt-pulse" />
             <span className="sd-row-txt"><b>라이브 입장</b><small>{d.live.label} · 눌러서 입장해요</small></span>
             <Icon name="chevronRight" size={18} className="sd-chev" />
-          </a>
+          </LiveEnter>
+          {a.kind === "online" && <p className="rounded-2xl bg-[#fff8dc] px-3 py-2 text-center text-sm leading-relaxed text-[#7a5a00]">입장하면 유튜브 채팅창에 <b>이름({d.name})</b>을 남겨 주세요. 버튼을 누르면 이름이 복사돼서 붙여넣기만 하면 돼요!</p>}
+          </>
         ) : (
           <Link href="/class" className="sd-live soon">
             <Icon name="livedot" size={30} className="vt-pulse" />
