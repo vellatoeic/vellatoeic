@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Cloud, Tree } from "./TourArt";
 import PlaceArt from "./PlaceArt";
 import { type TourPlace } from "./places";
-import { readVisited } from "./visited";
+import { enterTour, readVisited } from "./visited";
 
 // 벨라토익 둘러보기 (2026-12-02 Vella, 학생에게 보이는 글에는 '마을'이라는 말을 쓰지 않아요: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
 // 구조만 참고(환영 인사 → 지도 → 장소 누르기)하고 그림·문구는 모두 벨라토익 것. 건물을 누르면 그 건물 화면(/tour/[id])으로 들어가요.
@@ -22,6 +22,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
+    enterTour(); // 새로 들어온 것이면 다녀온 기록을 지우고 색 없는 지도부터
     setVisited(readVisited());
     try { const until = Number(localStorage.getItem(SEEN) ?? 0); if (!(until > Date.now()) && !sessionStorage.getItem(SEEN_NOW)) setWelcome(true); } catch { setWelcome(true); }
   }, []);
