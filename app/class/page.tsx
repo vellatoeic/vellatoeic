@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { studentNudges } from "@/lib/studentNudges";
+import { studentNudges, studentPopups } from "@/lib/studentNudges";
+import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
@@ -378,9 +379,22 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
           today,
         );
-        if (nudges.length === 0) return null;
+        // 팝업: 중간 등록생 환영 · 1주일 넘게 결석 · 숙제 3번 연속 미제출 (2026-12-08 Vella)
+        const popups = studentPopups({
+          name: a.name.length > 1 ? a.name.slice(1) : a.name,
+          cohort: a.cohort, appId: a.id,
+          days: studentDays(schedule.days, a.created_at).filter((d) => !schedule.holidays[d]),
+          opening: schedule.days.filter((d) => !schedule.holidays[d]).sort()[0] ?? "",
+          attended: new Set(stamps.attendance.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          homework: new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          missionDone: latestMission >= MISSION_TOTAL,
+          chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
+          today,
+        });
+        if (nudges.length === 0) return <StudentPopups items={popups} />;
         return (
           <div className="space-y-2">
+            <StudentPopups items={popups} />
             {nudges.map((n) => (
               <a key={n.kind} href="#sticker" className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${n.kind === "homework" ? "bg-[#fff7d6] text-[#7d6728]" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
                 <Icon name={n.kind === "homework" ? "homework" : "replay"} size={26} />
