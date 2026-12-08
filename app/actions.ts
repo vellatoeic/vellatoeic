@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
-  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL } from "@/lib/config";
+  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
@@ -1039,7 +1039,7 @@ export async function promoteQuestion(fd: FormData) {
 }
 
 // ── 첫 수업 미션 ───────────────────────────────
-const EMPTY_MISSION = { prev_score: null, target_score: null, exam_month: null, affiliation: null, instagram: null, message: null, intro_at: null, cafe_at: null, blog_at: null, insta_at: null };
+const EMPTY_MISSION = { prev_score: null, target_score: null, exam_month: null, affiliation: null, instagram: null, message: null, intro_at: null, cafe_at: null, blog_at: null, insta_at: null, chat_cohort: null as string | null };
 // 기존 기록(지난달 기록 포함)을 이어받아 이번 신청에 저장할 바탕을 만들어요.
 function missionBase(mission: Mission | null) {
   if (!mission) return { ...EMPTY_MISSION };
@@ -1080,7 +1080,16 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
 
 export async function markMission(fd: FormData) {
   if (await isViewOnly()) return;
-  const step = clean(fd.get("step")) as MissionStep;
+  const step = clean(fd.get("step")) as MissionStep | "chat";
+  if (step === "chat") {
+    // 단톡방 들어가기 (1월 수업부터): 그 달 방에 들어갔다고 적어요
+    const cur = await studentMission();
+    if (!cur || !missionHasChat(cur.app.cohort)) return;
+    await saveMission({ ...missionBase(cur.mission), app_id: cur.app.id, chat_cohort: cur.app.cohort });
+    revalidatePath("/mission");
+    revalidatePath("/class");
+    return;
+  }
   if (!MISSION_STEPS.includes(step) || step === "intro_at") return;
   const current = await studentMission();
   if (!current) return;

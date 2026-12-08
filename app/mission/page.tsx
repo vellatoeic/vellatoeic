@@ -1,5 +1,6 @@
 import Icon from "@/components/Icon";
-import { BLOG_URL, INSTAGRAM_URL } from "@/lib/config";
+import { BLOG_URL, INSTAGRAM_URL, missionHasChat, missionTotal } from "@/lib/config";
+import { chatRoomFor, type ChatRoom } from "@/lib/preCourse";
 import { getSetting, type Mission } from "@/lib/db";
 import { markMission } from "@/app/actions";
 import { MISSION_STEPS, missionCount, studentMission, type MissionStep } from "@/lib/mission";
@@ -42,7 +43,13 @@ export default async function MissionPage() {
   const myPhone = rawPhone ? phoneLabel(rawPhone) : "";
   const { app, mission } = current;
   const blogUrl = await getSetting("blog_url");
-  const count = missionCount(mission);
+  const count = missionCount(mission, app.cohort);
+  const total = missionTotal(app.cohort);
+  // 1월 수업부터 네 번째 미션: 그 달 단톡방 들어가기 (2026-12-08 Vella)
+  const withChat = missionHasChat(app.cohort);
+  const chat = withChat ? await safe("mission.chat", async () => chatRoomFor((await activeStudentApps()).apps), null as ChatRoom) : null;
+  const chatDone = withChat && mission?.chat_cohort === app.cohort;
+  const chatMonth = Number(app.cohort.slice(5, 7));
   // 첫 수업 미션: 학생 첫 수업일 기준 (중간 등록생은 신청 후 첫 수업일)
   const start = studentStartDay(await classDaysOf(app), app.created_at);
   const firstName = app.name.length > 1 ? app.name.slice(1) : app.name;
@@ -56,16 +63,16 @@ export default async function MissionPage() {
   return (
     <div className="mx-auto max-w-md space-y-2.5 pt-8">
       <h1 className="flex items-center justify-center gap-2 font-jua text-[26px] text-sky-ink"><Icon name="clipboard" size={36} />첫 수업 미션</h1>
-      <p className="text-center text-sm text-[#6b93ad]">{firstName}님, 3개만 하면 웰컴 배지를 받아요!<br />{start ? `첫 수업(${specialDay(start)}) 시간에 다 같이 해요 :)` : "첫 수업 시간에 다 같이 해요 :)"}</p>
+      <p className="text-center text-sm text-[#6b93ad]">{firstName}님, {total}개만 하면 웰컴 배지를 받아요!<br />{start ? `첫 수업(${specialDay(start)}) 시간에 다 같이 해요 :)` : "첫 수업 시간에 다 같이 해요 :)"}</p>
 
       <section className="mt-3 rounded-[20px] bg-white px-4 py-3.5 shadow-[0_2px_0_#d5ecf9]">
-        <div className="flex items-center justify-between font-jua text-base text-sky-ink"><span>미션 진행</span><span>{count} / {MISSION_STEPS.length}</span></div>
+        <div className="flex items-center justify-between font-jua text-base text-sky-ink"><span>미션 진행</span><span>{count} / {total}</span></div>
         <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#e6f4fc]">
-          <i className="block h-full rounded-full bg-gradient-to-r from-[#79c6ef] to-[#b9a7ff]" style={{ width: `${Math.round((count / MISSION_STEPS.length) * 100)}%` }} />
+          <i className="block h-full rounded-full bg-gradient-to-r from-[#79c6ef] to-[#b9a7ff]" style={{ width: `${Math.round((count / total) * 100)}%` }} />
         </div>
         <div className="mt-2.5 flex items-center gap-2.5 rounded-xl bg-[#f3efff] px-2.5 py-2 text-[12.5px] text-[#7a6aa8]">
-          <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border-[3px] border-white bg-[#e8f8ef] text-lg shadow-[0_2px_6px_rgba(31,90,128,.2)] ${count === MISSION_STEPS.length ? "" : "opacity-70 grayscale-[.6]"}`}><Icon name="wave" size={24} /></span>
-          <span>{count === MISSION_STEPS.length ? <>미션 완료! 스티커판에 <b>웰컴 배지</b>가 붙었어요</> : <>3개 모두 완료하면 스티커판에 <b>웰컴 배지</b>가 붙어요</>}</span>
+          <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full border-[3px] border-white bg-[#e8f8ef] text-lg shadow-[0_2px_6px_rgba(31,90,128,.2)] ${count === total ? "" : "opacity-70 grayscale-[.6]"}`}><Icon name="wave" size={24} /></span>
+          <span>{count === total ? <>미션 완료! 스티커판에 <b>웰컴 배지</b>가 붙었어요</> : <>{total}개 모두 완료하면 스티커판에 <b>웰컴 배지</b>가 붙어요</>}</span>
         </div>
       </section>
 
@@ -106,6 +113,30 @@ export default async function MissionPage() {
           </section>
         );
       })}
+
+      {withChat && (
+        <section className={`rounded-[20px] bg-white px-4 py-3.5 shadow-[0_2px_0_#d5ecf9] ${chatDone ? "opacity-75" : ""}`}>
+          <div className="flex items-center gap-2.5">
+            <Num done={chatDone} n={4} />
+            <Title title={`${chatMonth}월 단톡방 들어가기`} sub="공지와 자료가 단톡방에 올라와요. 단톡방은 매달 새로 열려요" />
+            {chatDone && <span className="ml-auto font-jua text-xs text-[#4cc38a]">완료!</span>}
+          </div>
+          {!chatDone && (chat?.state === "open" && chat.cohort === app.cohort ? (
+            <>
+              {chat.code && <p className="mt-2 text-center text-sm text-[#a7741a]">참여코드 <b className="font-jua text-lg tracking-widest">{chat.code}</b></p>}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a href={chat.url} target="_blank" rel="noreferrer" className="grid place-items-center rounded-[14px] bg-[#eaf6fd] p-2.5 font-jua text-[14.5px] text-sky-ink">단톡방 가기 ↗</a>
+                <form action={markMission}>
+                  <input type="hidden" name="step" value="chat" />
+                  <button className="w-full rounded-[14px] border-2 border-dashed border-sky-main bg-white p-2.5 font-jua text-[14.5px] text-sky-deep">들어갔어요 ✓</button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <p className="mt-3 rounded-[14px] bg-slate-50 p-2.5 text-center text-xs text-slate-500">{chat?.state === "soon" ? `${specialDay(chat.opensOn)}부터 여기서 들어갈 수 있어요` : "단톡방 링크가 곧 여기에 올라와요"}</p>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

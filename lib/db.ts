@@ -167,6 +167,7 @@ export type Mission = {
   cafe_at: string | null;
   blog_at: string | null;
   insta_at: string | null;
+  chat_cohort?: string | null; // 단톡방에 들어간 달(기수) — 1월 수업부터 미션 (SQL 86)
   updated_at: string;
 };
 

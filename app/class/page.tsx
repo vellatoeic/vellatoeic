@@ -4,7 +4,7 @@ import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL, DESK } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -172,7 +172,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 지금 다운로드 기간인 음원 (배너·팝업은 첫 번째 것 기준)
   const audioNow = paid.map((a) => ({ a, box: audioBoxes.get(a.id) }))
     .find((x) => x.box?.period && today >= x.box.period.start && today <= x.box.period.end && opened(x.a.cohort) && x.box.list.length > 0);
-  const latestMission = missionCount(missionFor([...apps].sort((a, b) => b.cohort.localeCompare(a.cohort))[0].id, missions));
+  // 미션은 수업 기수 신청 기준 (미션 화면과 같아요 · 1월 수업부터 4개)
+  const missionApp = apps.find((a) => a.cohort === cohort) ?? [...apps].sort((a, b) => b.cohort.localeCompare(a.cohort))[0];
+  const latestMission = missionCount(missionFor(missionApp.id, missions), missionApp.cohort);
+  const MISSION_TOTAL = missionTotal(missionApp.cohort);
   const boardKeys = [...new Map(paid.map((a) => {
     const klass = scheduleClassFor(a.course, a.track);
     return [`${a.cohort}:${klass}`, { cohort: a.cohort, klass }];
@@ -578,7 +581,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
                 cafeUrl={cafeUrl}
                 today={today}
-                welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
+                welcome={missionCount(missionFor(a.id, missions), a.cohort) === missionTotal(a.cohort)}
                 dayNos={dayNoByApp.get(a.id) ?? {}}
                 posts={postsFor(a).posts}
                 hwNotes={postsFor(a).notes}

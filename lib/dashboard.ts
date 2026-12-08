@@ -12,7 +12,7 @@ import { liveState } from "./live";
 import { studentTests, takesTests } from "./dailyTests";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "./audio";
 import { missionCount, missionFor } from "./mission";
-import { MISSION_TOTAL } from "./config";
+import { missionTotal } from "./config";
 import { studentPopups, type StudentPopup } from "./studentNudges";
 import { publicSpecials } from "./specialPlan";
 import { deadlineBadge, specialConfirmed, specialDay, specialRegistrationOpen } from "./special";
@@ -140,7 +140,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
         }
       : null,
     audio,
-    mission: missionCount(missionFor(app.id, missions)),
+    mission: missionCount(missionFor(app.id, missions), cohort),
     specials,
     chat,
     popups: studentPopups({
@@ -148,7 +148,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
       cohort, appId: app.id, days, opening: [...classDays].sort()[0] ?? "",
       attended: new Set(stamps.attendance.filter((x) => x.app_id === app.id).map((x) => x.day)),
       homework: new Set(stamps.homework.filter((x) => x.app_id === app.id).map((x) => x.day)),
-      missionDone: missionCount(missionFor(app.id, missions)) >= MISSION_TOTAL,
+      missionDone: missionCount(missionFor(app.id, missions), cohort) >= missionTotal(cohort),
       chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
       today,
     }),
