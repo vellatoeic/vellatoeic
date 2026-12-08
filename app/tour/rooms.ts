@@ -4,6 +4,8 @@
 // 그림이 등록되지 않은 건물은 지금처럼 소개 + 버튼만 보여요.
 // x · y = 점 자리(물건 위), lx · ly = 이름표 자리(그림 안 %, 가운데 기준). 이름표는 물건을 가리지 않게 옆 빈 벽 · 바닥에 둬요 (2026-12-07 Vella)
 export type RoomHot = { label: string; link: number; x: number; y: number; lx: number; ly: number; radio?: boolean }; // link = places.ts 그 건물 links의 순서(0부터), radio = 라디오 카드 links의 순서
+// 스터디 방 화이트보드에 붙이는 엽서 수 (서버 화면과 브라우저 쪽 StudyBoard가 함께 써요 — 'use client' 파일에서 숫자를 내보내면 서버에서는 숫자로 읽히지 않아요)
+export const BOARD_MAX = 6;
 export type RoomPlan = { alt: string; things: string; hots: RoomHot[] }; // things = 그림에 꼭 들어가야 하는 물건 (그림 부탁할 때 쓰는 메모)
 
 export const ROOM_PLANS: Record<string, RoomPlan> = {

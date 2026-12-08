@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { BOARD_MAX } from "../rooms";
 
 // 스터디 방 그림 속 화이트보드에 스터디 인증 사진을 엽서처럼 붙여요 (2026-12-08 Vella). 엽서를 누르면 크게 보여요.
 // 자리 = 그림 안 %(엽서 가운데) + 기울기. 화이트보드 안쪽은 가로 31~73% · 세로 6~44%.
 const ONE = [{ x: 52, y: 25, r: -4 }];
 const SLOTS = [{ x: 39, y: 16, r: -6 }, { x: 52, y: 15, r: 4 }, { x: 65, y: 17, r: -3 }, { x: 40, y: 33, r: 5 }, { x: 53, y: 34, r: -4 }, { x: 65, y: 33, r: 6 }];
-export const BOARD_MAX = SLOTS.length;
 
 export default function StudyBoard({ photos, children }: { photos: string[]; children: React.ReactNode }) {
   const [open, setOpen] = useState<number | null>(null);
