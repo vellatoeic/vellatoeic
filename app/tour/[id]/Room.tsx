@@ -14,7 +14,7 @@ export default function Room({ place, tone }: { place: TourPlace; tone: boolean 
           <img src={`/img/tour/room-${place.id}.webp?v=${pic.ver}`} alt={`${plan.alt} 그림`} width={pic.w} height={pic.h} className="tour-room-pic" decoding="async" draggable={false} />
         </picture>
         {plan.hots.map((h) => {
-          const l = place.links[h.link];
+          const l = h.radio ? place.radio?.links[h.link] : place.links[h.link];
           return l ? <a key={h.label} href={l.href} style={{ "--x": `${h.x}%`, "--y": `${h.y}%`, "--lx": `${h.lx}%`, "--ly": `${h.ly}%` } as React.CSSProperties} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><i /><b>{h.label}</b></a> : null;
         })}
       </div>

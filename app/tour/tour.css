@@ -217,3 +217,19 @@
 /* 문장 · 낱말 덩어리가 중간에서 잘리지 않게 */
 .tour-nb { display: inline-block; white-space: nowrap; }
 @media (max-width: 899px) { .tour-head p .tour-nb, .tour-hint .l1 { display: block; } .tour-hint .sep { display: none; } }
+/* 라디오 느낌 카드 (vella_toeic 건물 · 수업 플레이리스트): 밤 라디오 부스처럼 진한 남색 판 + ON AIR + 움직이는 음량 막대 */
+.tour-radio { margin-top: 18px; border-radius: 22px; background: linear-gradient(160deg, #173f5c, #0e2c42); padding: 16px 16px 14px; color: #fff; box-shadow: 0 6px 0 #0a2234; }
+.tour-radio-top { display: flex; align-items: center; justify-content: space-between; }
+.tour-radio .on { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; border: 1.5px solid #ff8fa6; padding: 2px 10px; font-size: .7rem; font-weight: 800; letter-spacing: .12em; color: #ffb3c2; }
+.tour-radio .on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff6f8c; animation: tour-onair 1.6s ease-in-out infinite alternate; }
+@keyframes tour-onair { to { opacity: .35; } }
+.tour-radio .eq { display: flex; align-items: flex-end; gap: 3px; height: 20px; }
+.tour-radio .eq i { width: 4px; height: 100%; border-radius: 2px; background: #9fd8f5; transform-origin: bottom; animation: tour-eq 1.1s ease-in-out infinite alternate; }
+.tour-radio .eq i:nth-child(2) { animation-delay: -.3s; } .tour-radio .eq i:nth-child(3) { animation-delay: -.7s; } .tour-radio .eq i:nth-child(4) { animation-delay: -.15s; } .tour-radio .eq i:nth-child(5) { animation-delay: -.5s; }
+@keyframes tour-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+.tour-radio h2 { margin-top: 10px; font-size: 1.2rem; font-weight: 800; } .tour-radio p { margin-top: 4px; font-size: .88rem; color: #cfe6f5; line-height: 1.5; }
+.tour-radio-links { margin-top: 12px; display: grid; gap: 8px; }
+.tour-radio-links a { display: flex; align-items: center; gap: 10px; border-radius: 14px; background: rgba(255, 255, 255, .1); padding: 12px 14px; color: #fff; }
+.tour-radio-links a b { flex: 1; font-weight: 800; } .tour-radio-links a i { font-style: normal; font-weight: 800; }
+.tour-radio-links a.main { background: #fff; color: #12405c; box-shadow: 0 3px 0 #9fd8f5; } .tour-radio-links a:active { transform: translateY(2px); }
+@media (prefers-reduced-motion: reduce) { .tour-radio .eq i, .tour-radio .on::before { animation: none; } .tour-radio .eq i:nth-child(odd) { transform: scaleY(.55); } }

@@ -61,6 +61,22 @@ export default async function TourPlacePage({ params, searchParams }: { params: 
                   </a>
                 ))}
               </div>
+              {/* 라디오 느낌 카드: 수업 시간 플레이리스트 등 취향을 나누는 곳 (지금은 vella_toeic 건물만) */}
+              {p.radio && (
+                <section className="tour-radio" aria-label={p.radio.title}>
+                  <div className="tour-radio-top">
+                    <span className="on">ON AIR</span>
+                    <span className="eq" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+                  </div>
+                  <h2>{p.radio.title}</h2>
+                  <p>{p.radio.text}</p>
+                  <div className="tour-radio-links">
+                    {p.radio.links.map((l) => (
+                      <a key={l.href} href={l.href} className={l.main ? "main" : ""} {...(l.out ? { target: "_blank", rel: "noopener noreferrer" } : {})}><b>{l.label}</b><i aria-hidden="true">↗</i></a>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
         )}

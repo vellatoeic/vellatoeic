@@ -2,12 +2,15 @@ import { CLASSROOM, INSTAGRAM_URL, BLOG_URL } from "@/lib/config";
 
 // 둘러보기 장소 (지도 /tour · 건물 화면 /tour/[id] 가 함께 써요). 건물을 누르면 그 건물 전용 화면으로 들어가요 (2026-12-03 Vella).
 export type TourLink = { label: string; href: string; out?: boolean; main?: boolean };
-export type TourPlace = { id: string; name: string; tag: string; title: string; lines: string[]; links: TourLink[] };
+// radio = 라디오 느낌 카드 (2026-12-08 Vella: 수업 시간에 트는 음악을 묻는 학생이 많아 플레이리스트 공유 · 신규생 · 비수강생과 취향을 나누는 소통 창구 — 수강생 화면(강의실)에는 넣지 않아요)
+export type TourPlace = { id: string; name: string; tag: string; title: string; lines: string[]; links: TourLink[]; radio?: { title: string; text: string; links: TourLink[] } };
 
 const YBM = "https://www.ybmedu.com/seomyon/vellatoeic";
 const YBM_ONLINE = "https://www.ybmedu.com/seomyon/vellatoeic?fireYn=1";
 const YOUTUBE = "https://www.youtube.com/@vella_toeic";
 const YBM_LECTURE = "https://toeic.ybmclass.com/toeic/toeic_teacher_detail_v2.asp?tchr_no=278"; // YBM 인강 벨라쌤 강좌 (2026-12-04 Vella)
+const PLAYLIST = "https://youtube.com/playlist?list=PLwnFC5mkHgK0SKn9B9ZhIhWMaeQYExn9H"; // 수업 시간에 트는 음악 (유튜브 DAWNTABLE PLAYLIST)
+const RADIO_CHANNEL = "https://www.youtube.com/@vanilllaweekend"; // 유튜브 vanillaweekend 채널
 const TOEIC_EXAM = "https://exam.toeic.co.kr/"; // 토익 공식 사이트 (시험 일정 · 접수)
 
 export const PLACES: TourPlace[] = [
@@ -50,5 +53,6 @@ export const PLACES: TourPlace[] = [
     id: "teacher", name: "vella_toeic", tag: "소개 · SNS", title: "토익의 시작, 벨라쌤을 소개해요",
     lines: ["필요한 것만 제대로 공부하는 한 달 16회 수업이에요.", "수업 소식은 인스타와 블로그에 올라와요."],
     links: [{ label: "벨라쌤 소개 보기", href: "/?home=1#teacher", main: true }, { label: "인스타그램", href: INSTAGRAM_URL, out: true }, { label: "유튜브", href: YOUTUBE, out: true }, { label: "블로그", href: BLOG_URL, out: true }],
+    radio: { title: "벨라쌤 라디오", text: "수업 시간에 흐르던 그 음악, 여기서 같이 들어요.", links: [{ label: "수업 플레이리스트 듣기", href: PLAYLIST, out: true, main: true }, { label: "vanillaweekend 채널", href: RADIO_CHANNEL, out: true }] },
   },
 ];
