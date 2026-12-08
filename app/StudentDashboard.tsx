@@ -1,3 +1,5 @@
+import StudentPopups from "@/components/StudentPopups";
+import LiveEnter from "@/components/LiveEnter";
 import Link from "next/link";
 import { todayKST } from "@/lib/config";
 import RemindPopup from "@/components/RemindPopup";
@@ -7,7 +9,7 @@ import StudentTabBar from "@/components/StudentTabBar";
 import NoticePopupHost from "@/components/notices/NoticePopupHost";
 import AudioPopup from "@/components/audio/AudioPopup";
 import AddToHome from "@/components/AddToHome";
-import { COURSES, KINDS, TIME_SLOTS, TRACKS, MISSION_TOTAL } from "@/lib/config";
+import { COURSES, KINDS, TIME_SLOTS, TRACKS, missionTotal } from "@/lib/config";
 import { specialDay } from "@/lib/special";
 import type { Dashboard } from "@/lib/dashboard";
 import PreCourseCard from "@/components/PreCourseCard";
@@ -63,6 +65,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
   return (
     <div className="sd wide">
       <NoticePopupHost />
+      <StudentPopups items={d.popups} />
       {d.audio && d.audio.count > 0 && <AudioPopup cohort={a.cohort} end={d.audio.end} />}
 
       {a.receipt_status === "retry" && <RemindPopup storageKey={`vella-receipt-popup:${todayKST()}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
@@ -107,11 +110,14 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       {/* 라이브: 수업 10분 전~종료까지 빨갛게 (강의실과 같은 규칙) */}
       {d.live.open ? (
         d.live.link ? (
-          <a href={d.live.link} target="_blank" rel="noreferrer" className="sd-live on">
+          <>
+          <LiveEnter href={d.live.link} copy={a.kind === "online" ? d.name : undefined} className="sd-live on">
             <Icon name="livedot" size={30} className="vt-pulse" />
             <span className="sd-row-txt"><b>라이브 입장</b><small>{d.live.label} · 눌러서 입장해요</small></span>
             <Icon name="chevronRight" size={18} className="sd-chev" />
-          </a>
+          </LiveEnter>
+          {a.kind === "online" && <p className="rounded-2xl bg-[#fff8dc] px-3 py-2 text-center text-sm leading-relaxed text-[#7a5a00]">입장하면 유튜브 채팅창에 <b>이름({d.name})</b>을 남겨 주세요. 버튼을 누르면 이름이 복사돼서 붙여넣기만 하면 돼요!</p>}
+          </>
         ) : (
           <Link href="/class" className="sd-live soon">
             <Icon name="livedot" size={30} className="vt-pulse" />
@@ -204,10 +210,10 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
           <b>모의고사 성적</b>
           <small>회차별 점수 보기</small>
         </Link>
-        {d.mission < MISSION_TOTAL && (
+        {d.mission < missionTotal(a.cohort) && (
           <Link href="/mission" className="sd-card sd-mini">
             <Icon name="clipboard" size={40} />
-            <b>첫 수업 미션 {d.mission}/{MISSION_TOTAL}</b>
+            <b>첫 수업 미션 {d.mission}/{missionTotal(a.cohort)}</b>
             <small>다 하면 웰컴 배지</small>
           </Link>
         )}

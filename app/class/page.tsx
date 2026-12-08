@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { studentNudges } from "@/lib/studentNudges";
+import { studentNudges, studentPopups } from "@/lib/studentNudges";
+import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, MISSION_TOTAL, DESK } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -33,6 +34,7 @@ import SocialButtons from "@/components/SocialButtons";
 import { loginSetup } from "@/lib/socialServer";
 import { defaultHolidays, holidayKey, parseHolidays, schoolDaysFor, scheduleClassFor, scheduleKey } from "@/lib/schedule";
 import { classAppsFor } from "@/lib/classCohort";
+import LiveEnter from "@/components/LiveEnter";
 import { studentDays } from "@/lib/studentDays";
 import { studyEligible } from "@/lib/study";
 import { shiftMonth } from "@/lib/signupMonths";
@@ -170,7 +172,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 지금 다운로드 기간인 음원 (배너·팝업은 첫 번째 것 기준)
   const audioNow = paid.map((a) => ({ a, box: audioBoxes.get(a.id) }))
     .find((x) => x.box?.period && today >= x.box.period.start && today <= x.box.period.end && opened(x.a.cohort) && x.box.list.length > 0);
-  const latestMission = missionCount(missionFor([...apps].sort((a, b) => b.cohort.localeCompare(a.cohort))[0].id, missions));
+  // 미션은 수업 기수 신청 기준 (미션 화면과 같아요 · 1월 수업부터 4개)
+  const missionApp = apps.find((a) => a.cohort === cohort) ?? [...apps].sort((a, b) => b.cohort.localeCompare(a.cohort))[0];
+  const latestMission = missionCount(missionFor(missionApp.id, missions), missionApp.cohort);
+  const MISSION_TOTAL = missionTotal(missionApp.cohort);
   const boardKeys = [...new Map(paid.map((a) => {
     const klass = scheduleClassFor(a.course, a.track);
     return [`${a.cohort}:${klass}`, { cohort: a.cohort, klass }];
@@ -265,14 +270,18 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       );
     }
     const link = liveLinkFor(liveApp, lectures, state.slot, classDays);
+    const chatName = liveApp.kind === "online" ? liveApp.name : undefined; // 불라방: 유튜브 채팅창에 이름 남기기 (2026-12-08 Vella)
     return link ? (
-      <a href={`https://youtu.be/${link.youtube_id}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-[#ff7a7f] to-[#e5484d] px-5 py-4 text-white shadow-[0_6px_0_#b8383c,0_12px_30px_rgba(229,72,77,0.3)] active:translate-y-1 active:shadow-[0_3px_0_#b8383c]">
+      <div>
+      <LiveEnter href={`https://youtu.be/${link.youtube_id}`} copy={chatName} className="flex items-center gap-3 rounded-[22px] bg-gradient-to-br from-[#ff7a7f] to-[#e5484d] px-5 py-4 text-white shadow-[0_6px_0_#b8383c,0_12px_30px_rgba(229,72,77,0.3)] active:translate-y-1 active:shadow-[0_3px_0_#b8383c]">
         <Icon name="livedot" size={34} className="vt-pulse" />
         <div className="flex-1">
         <p className="font-jua text-2xl">라이브 입장</p>
         <p className="text-sm opacity-90">{state.label} · 눌러서 입장해요</p>
         </div>
-      </a>
+      </LiveEnter>
+      {chatName && <p className="mt-2 rounded-2xl bg-[#fff8dc] px-3 py-2 text-center text-sm leading-relaxed text-[#7a5a00]">입장하면 유튜브 채팅창에 <b>이름({chatName})</b>을 남겨 주세요. 버튼을 누르면 이름이 복사돼서 붙여넣기만 하면 돼요!</p>}
+      </div>
     ) : (
       <div className="rounded-[22px] border border-red-200 bg-[#fff1f1] px-5 py-4 text-center text-red-600">
         <p className="flex items-center justify-center gap-2 font-jua text-2xl"><Icon name="livedot" size={28} className="vt-pulse" />라이브 곧 시작</p>
@@ -373,9 +382,22 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
           today,
         );
-        if (nudges.length === 0) return null;
+        // 팝업: 중간 등록생 환영 · 1주일 넘게 결석 · 숙제 3번 연속 미제출 (2026-12-08 Vella)
+        const popups = studentPopups({
+          name: a.name.length > 1 ? a.name.slice(1) : a.name,
+          cohort: a.cohort, appId: a.id,
+          days: studentDays(schedule.days, a.created_at).filter((d) => !schedule.holidays[d]),
+          opening: schedule.days.filter((d) => !schedule.holidays[d]).sort()[0] ?? "",
+          attended: new Set(stamps.attendance.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          homework: new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          missionDone: latestMission >= MISSION_TOTAL,
+          chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
+          today,
+        });
+        if (nudges.length === 0) return <StudentPopups items={popups} />;
         return (
           <div className="space-y-2">
+            <StudentPopups items={popups} />
             {nudges.map((n) => (
               <a key={n.kind} href="#sticker" className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${n.kind === "homework" ? "bg-[#fff7d6] text-[#7d6728]" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
                 <Icon name={n.kind === "homework" ? "homework" : "replay"} size={26} />
@@ -559,7 +581,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
                 cafeUrl={cafeUrl}
                 today={today}
-                welcome={missionCount(missionFor(a.id, missions)) === MISSION_TOTAL}
+                welcome={missionCount(missionFor(a.id, missions), a.cohort) === missionTotal(a.cohort)}
                 dayNos={dayNoByApp.get(a.id) ?? {}}
                 posts={postsFor(a).posts}
                 hwNotes={postsFor(a).notes}

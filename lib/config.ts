@@ -264,6 +264,10 @@ export function slotLabel(a: { course: CourseId; track: Track }, slot: TimeSlot)
 
 // 첫 수업 미션 개수 (lib/mission.ts MISSION_STEPS와 같아요): 소개 · 블로그 서로이웃 · 인스타 팔로우
 export const MISSION_TOTAL = 3;
+// 2027-01 수업부터 네 번째 미션 '단톡방 들어가기' (2026-12-08 Vella: 단톡방에 안 들어온 학생이 많아서). 단톡방은 달마다 새 방이라 그 달 방에 들어가야 완료예요.
+export const MISSION_CHAT_FROM = "2027-01";
+export const missionHasChat = (cohort: string) => cohort >= MISSION_CHAT_FROM;
+export const missionTotal = (cohort: string) => MISSION_TOTAL + (missionHasChat(cohort) ? 1 : 0);
 
 // 처음 연결 화면의 '전에 이름+비밀번호로 신청했어요' 칸을 열어 두는 마지막 날 (2026-11-30 Vella: 이번 주까지). 날짜를 늦추면 다시 열려요.
 export const PIN_LINK_UNTIL = "2026-12-06";

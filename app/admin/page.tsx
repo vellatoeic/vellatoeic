@@ -3,7 +3,7 @@ import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
-import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, MISSION_TOTAL } from "@/lib/config";
+import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal } from "@/lib/config";
 import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
@@ -81,7 +81,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
             {a.receipt_status === "retry" ? <Badge tone="amber">수강증 다시 요청함</Badge> : a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
-            <Badge tone={missionCount(mission) === MISSION_TOTAL ? "green" : "slate"}>미션 {missionCount(mission)}/{MISSION_TOTAL}</Badge>
+            <Badge tone={missionCount(mission, a.cohort) === missionTotal(a.cohort) ? "green" : "slate"}>미션 {missionCount(mission, a.cohort)}/{missionTotal(a.cohort)}</Badge>
           </div>
           {sum && sum.past > 0 && (
             <p className="mt-1 text-xs">

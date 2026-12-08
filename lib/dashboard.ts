@@ -12,6 +12,8 @@ import { liveState } from "./live";
 import { studentTests, takesTests } from "./dailyTests";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "./audio";
 import { missionCount, missionFor } from "./mission";
+import { missionTotal } from "./config";
+import { studentPopups, type StudentPopup } from "./studentNudges";
 import { publicSpecials } from "./specialPlan";
 import { deadlineBadge, specialConfirmed, specialDay, specialRegistrationOpen } from "./special";
 import { isHomeworkStickerEligible } from "./schedule";
@@ -55,6 +57,7 @@ export type Dashboard = {
   audio: { count: number; end: string; left: number; start: string } | null;
   mission: number; // 0~4
   specials: { date: string; label: string; state: "confirmed" | "pending" | "open"; badge: string | null }[];
+  popups: StudentPopup[]; // 중간 등록생 환영 · 오래 결석 · 숙제 3번 연속 미제출 (lib/studentNudges.ts)
   chat: ChatRoom; // 그 달 단톡방: 학생 반 개강 전날 ~ 열람 마감일 (lib/preCourse.ts)
 };
 
@@ -65,7 +68,8 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
   if (!app) return null;
   const cohort = app.cohort;
 
-  const days = studentDays(await safe("dash.days", () => classDaysOf(app), []), app.created_at);
+  const classDays = await safe("dash.days", () => classDaysOf(app), []);
+  const days = studentDays(classDays, app.created_at);
   const first = days[0] ?? null;
   const last = days.at(-1) ?? null;
   const done = days.filter((d) => d <= today).length;
@@ -136,8 +140,17 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
         }
       : null,
     audio,
-    mission: missionCount(missionFor(app.id, missions)),
+    mission: missionCount(missionFor(app.id, missions), cohort),
     specials,
     chat,
+    popups: studentPopups({
+      name: app.name.length > 1 ? app.name.slice(1) : app.name,
+      cohort, appId: app.id, days, opening: [...classDays].sort()[0] ?? "",
+      attended: new Set(stamps.attendance.filter((x) => x.app_id === app.id).map((x) => x.day)),
+      homework: new Set(stamps.homework.filter((x) => x.app_id === app.id).map((x) => x.day)),
+      missionDone: missionCount(missionFor(app.id, missions), cohort) >= missionTotal(cohort),
+      chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
+      today,
+    }),
   };
 }

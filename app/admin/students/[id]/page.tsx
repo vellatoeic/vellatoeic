@@ -1,4 +1,4 @@
-import { DESK, MISSION_TOTAL } from "@/lib/config";
+import { DESK, missionTotal } from "@/lib/config";
 import NoteBox from "../NoteBox";
 import Icon from "@/components/Icon";
 import Link from "next/link";
@@ -162,7 +162,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           <span className={`${chip} ${a.status === "pending" ? "bg-amber-100 text-amber-700" : a.status === "refunded" ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}>{STATUS[a.status]}</span>
           {a.kind === "online" && <span className={`${chip} bg-sky-soft text-sky-ink`}>교재 {a.pickup === "delivery" ? "택배" : `현장 수령(${DESK})`} · {bookStatusLabel(a)}</span>}
           {a.continuing && <span className={`${chip} bg-slate-100 text-slate-600`}>이어듣기</span>}
-          <span className={`${chip} ${missionCount(mission) === MISSION_TOTAL ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>미션 {missionCount(mission)}/{MISSION_TOTAL}</span>
+          <span className={`${chip} ${missionCount(mission, a.cohort) === missionTotal(a.cohort) ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>미션 {missionCount(mission, a.cohort)}/{missionTotal(a.cohort)}</span>
         </div>
         <dl className="grid grid-cols-[5rem_1fr] gap-y-1 text-sm">
           <dt className="text-slate-500">교재비</dt><dd>{won(a.amount)} · {a.books.map((b) => BOOKS[b]).join(", ")}{a.depositor !== a.name ? ` · 입금자 ${a.depositor}` : ""}</dd>
@@ -294,7 +294,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           homework={homework.map(({ day, created_at }) => ({ day, created_at }))}
           cafeUrl={cafeUrl}
           today={today}
-          welcome={missionCount(mission) === MISSION_TOTAL}
+          welcome={missionCount(mission, a.cohort) === missionTotal(a.cohort)}
           readOnly
         />
       </div>
