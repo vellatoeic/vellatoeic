@@ -83,7 +83,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
         })}
       </div>
       {/* 문장 중간에서 잘리지 않게 (2026-12-07 Vella): 휴대폰은 두 줄(안내 / 색 안내 · 방문 수), 컴퓨터는 한 줄 */}
-      <p className="tour-hint"><span className="tour-nb l1">건물을 눌러 들어가 보세요</span><span className="sep"> · </span><span className="tour-nb">{tone && <span className="ph-only">다녀온 건물은 색이 입혀져요 · </span>}{visited.length}/{places.length}곳 방문</span></p>
+      <p className="tour-hint"><span className="tour-nb l1">건물을 눌러 들어가 보세요</span><span className="sep"> · </span><span className="tour-nb">{tone && <>다녀온 건물은 색이 입혀져요 · </>}{visited.length}/{places.length}곳 방문</span></p>
 
       {/* 목록으로도 보기: 지도가 주인공이라 접어 둬요 (화면 읽기 도구 · 작은 화면용) */}
       <details className="tour-listbox">
