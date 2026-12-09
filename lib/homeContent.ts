@@ -118,6 +118,12 @@ export type Proof = { before?: number; beforeLabel?: string; after: number; lc?:
 
 // 성적 인증 (소개 이미지 속 캡처에서 읽을 수 있는 것만)
 export const PROOFS: Proof[] = [
+  // 2026-12-09 Vella: 새 상세페이지(벨라토익_상세페이지) SCORE PROOF의 성적표 5건 — 점수·문구 그대로
+  { after: 915, lc: 485, rc: 430, caption: "제대로 된 시작이 만드는 차이, 900점대 돌파" },
+  { before: 765, after: 890, lc: 440, rc: 450, caption: "정체기 탈출, 2달 만에 890 달성 (125점 상승)" },
+  { after: 875, lc: 450, rc: 425, caption: "시작반에서 시작해 목표 점수 달성" },
+  { after: 840, lc: 475, rc: 365, caption: "4주 수강 후, 한 방에 목표 달성" },
+  { before: 535, after: 710, lc: 390, rc: 320, caption: "3년간 500점대 정체기 → 16일 수강 후 710" },
   { before: 385, after: 715, lc: 380, rc: 335, caption: "vella toeic 수강 후 앞자리 4단계 상승" },
   { after: 840, lc: 445, caption: "16일 완성 시작반 수강 후, 인생 첫 토익 840" },
   { before: 495, beforeLabel: "첫 모의고사", after: 745, lc: 445, rc: 300, caption: "첫 모의고사 495점 → 수강 후 745점 달성" },
