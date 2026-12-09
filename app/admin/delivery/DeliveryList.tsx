@@ -8,8 +8,8 @@ import Icon from "@/components/Icon";
 export type Row = { id: string; name: string; klass: string; phone: string; address: string; addr: AddressParts; books: string; status: "pending" | "paid" | "shipped"; proof?: string; ybm?: boolean; at: string };
 
 const STATUS = { pending: "미납", paid: "발송 대기", shipped: "발송 완료" };
-// 엑셀·택배 사이트용 한 줄: 이름 · 우편번호 · 기본주소 · 상세주소 · 연락처 · 수강반 (칸 사이는 탭 · 2026-12-09 Vella: 이름 → 주소 → 상세주소 → 연락처 순서)
-const line = (r: Row) => [r.name, r.addr.zip, r.addr.base, r.addr.detail, r.phone, r.klass].join("\t");
+// 엑셀·택배 사이트용 한 줄: 이름 · 기본주소 · 상세주소 · 우편번호 · 연락처 · 수강반 (칸 사이는 탭 · 2026-12-09 Vella: 이름 → 주소 → 상세주소 → 우편번호 → 연락처 순서)
+const line = (r: Row) => [r.name, r.addr.base, r.addr.detail, r.addr.zip, r.phone, r.klass].join("\t");
 
 export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }) {
   const [copied, setCopied] = useState("");
@@ -75,7 +75,7 @@ export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }
         {ybmPending > 0 && <button formAction={adminCancelYbm} className="rounded-2xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-600">체크한 인강 주문 취소 처리 (미입금)</button>}
       </div>
       {copied && <p className="mt-2 text-sm font-bold text-sky-deep">{copied}</p>}
-      <p className="mt-1 text-xs text-slate-500 print:hidden">칸(이름·우편번호·기본주소·상세주소·연락처)을 누르면 그 칸만 복사돼요. 택배 사이트에 하나씩 붙여 넣으세요. [전체 복사]는 엑셀용으로 칸이 나뉘어요. 미납 학생은 체크·복사에서 빠져요.{ybmPending > 0 && " 입금 문자가 자동 확인되지 않은 YBM 인강 주문은 직접 체크해서 [입금 확인]을 눌러 주세요."}</p>
+      <p className="mt-1 text-xs text-slate-500 print:hidden">칸(이름·기본주소·상세주소·우편번호·연락처)을 누르면 그 칸만 복사돼요. 택배 사이트에 하나씩 붙여 넣으세요. [전체 복사]는 엑셀용으로 칸이 나뉘어요. 미납 학생은 체크·복사에서 빠져요.{ybmPending > 0 && " 입금 문자가 자동 확인되지 않은 YBM 인강 주문은 직접 체크해서 [입금 확인]을 눌러 주세요."}</p>
 
       <ul className="divide-y divide-sky-soft">
         {rows.map((r) => (
@@ -106,12 +106,12 @@ export default function DeliveryList({ rows, csv }: { rows: Row[]; csv: string }
                 </span>
               </div>
               {/* 아랫줄: 누르면 복사되는 칸 (모두 같은 높이) */}
-              <div className="grid grid-cols-2 items-stretch gap-1.5 lg:grid-cols-[7.5rem_6.5rem_minmax(0,1.6fr)_minmax(0,1fr)_10.5rem]">
-                <Cell r={r} k="name" text={r.name} label="이름" wide nowrap />
-                <Cell r={r} k="zip" text={r.addr.zip} label="우편번호" wide nowrap />
+              <div className="grid grid-cols-2 items-stretch gap-1.5 lg:grid-cols-[7.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_10.5rem]">
+                <Cell r={r} k="name" text={r.name} label="이름" wide nowrap span />
                 <Cell r={r} k="base" text={r.addr.base} label="기본주소" wide span />
                 <Cell r={r} k="detail" text={r.addr.detail} label="상세주소" wide span />
-                <Cell r={r} k="phone" text={r.phone} label="연락처" wide nowrap span />
+                <Cell r={r} k="zip" text={r.addr.zip} label="우편번호" wide nowrap />
+                <Cell r={r} k="phone" text={r.phone} label="연락처" wide nowrap />
               </div>
             </div>
           </li>

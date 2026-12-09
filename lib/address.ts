@@ -25,7 +25,8 @@ export function splitAddress(address: string | null | undefined, detail?: string
 }
 
 // 엑셀·택배 사이트에 붙여 넣는 한 줄 (칸 사이는 탭)
-export const addressCells = (a: AddressParts) => [a.zip, a.base, a.detail];
+// CSV 주소 칸: 기본주소 · 상세주소 · 우편번호 (2026-12-09 Vella: 우편번호는 상세주소 뒤)
+export const addressCells = (a: AddressParts) => [a.base, a.detail, a.zip];
 
 // ── 학원 전달용 지역 (시·도 + 시·군·구까지, 도로명·번지·상세주소는 빼요) ──
 // 예: "[49300] 부산광역시 사하구 낙동대로 1, 301호" → "부산 사하구", "경남 창원시 성산구 …" → "경남 창원시 성산구"
