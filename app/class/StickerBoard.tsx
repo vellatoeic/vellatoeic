@@ -3,7 +3,7 @@
 import HomeworkUpload from "./HomeworkUpload";
 import SolveRequest from "./SolveRequest";
 import NaverAppLink from "@/components/NaverAppLink";
-import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit } from "@/lib/homeworkFormat";
+import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit, LC_NOTE } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -415,6 +415,8 @@ export default function StickerBoard({
                       {sectionsForTrack(homeworkSections(post.body), track).map((sec, si) => (
                         <div key={si} className={si > 0 ? "mt-3 border-t border-dashed border-[#f0dc8a] pt-3" : ""}>
                           {sec.subject && <span className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 font-jua text-xs ${sec.subject === "RC" ? "bg-[#2b8fc7] text-white" : "bg-[#ffd23f] text-[#5a3b00]"}`}>{sec.subject}</span>}
+                          {/* 카페 글의 LC 제목 아래 빨간 글씨 — 쌤이 글에 안 써도 매일 붙어요 (2026-12-09 Vella) */}
+                          {sec.subject === "LC" && <span className="mb-1.5 ml-1.5 inline-block align-middle text-xs font-bold text-red-500">{LC_NOTE}</span>}
                           <ul className="space-y-2">
                             {sec.items.map((it, ii) => (
                               <li key={ii} className="flex gap-2">

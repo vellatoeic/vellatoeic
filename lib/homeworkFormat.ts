@@ -15,6 +15,8 @@ const NUMBERED = /^\s*(\d{1,2})\s*[.)]\s*(.+)$/;
 // 숙제 사진 장수 (2026-12-04 Vella: 날마다 최대 5장으로 통일 — 전에는 '제출하기' 줄 수만큼 3~8장이었어요)
 // 용량 조사(2026-12-04): 사진 1장 평균 157KB · 지금 인원(약 60명)은 5장이어도 한 달 약 0.4GB라 무료 1GB 안. 300명이 되기 전에 보관 기간 · 사진 크기 · 미리보기를 줄여야 해요(CLAUDE.md '숙제 사진 장수').
 export const HW_PHOTO_MAX = 5;
+// 숙제 칸의 LC 칩 옆에 매일 붙는 빨간 안내 (2026-12-09 Vella: 카페 글의 LC 제목 아래 문구)
+export const LC_NOTE = "공부비율 70% 이상";
 export function photoLimit(_bodies: string[] = [], _track = "all"): number {
   return HW_PHOTO_MAX;
 }
