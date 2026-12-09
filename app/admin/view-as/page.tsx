@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { COURSES, KINDS, cohortLabel, classSlotLabel, type CourseId } from "@/lib/config";
 import { currentCohort, isPreview, listApplications } from "@/lib/db";
@@ -8,6 +7,7 @@ import { classCohortNow } from "@/lib/classCohort";
 import { viewAsStudent } from "@/app/actions";
 import Icon from "@/components/Icon";
 import LoginForm from "../LoginForm";
+import StudentPicker from "./StudentPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "학생 화면으로 보기 · vella_toeic", robots: { index: false } };
@@ -27,8 +27,6 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
     .filter((a) => cohorts.includes(a.cohort) && isActive(a) && canWatch(a))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const quick = (Object.keys(COURSES) as CourseId[]).map((course) => ({ course, app: apps.find((a) => a.cohort === classCohort && a.course === course) ?? apps.find((a) => a.course === course) ?? null }));
-  const term = q.trim();
-  const found = term ? apps.filter((a) => `${a.name} ${a.depositor}`.includes(term)) : apps.slice(0, 30);
 
   const ViewButton = ({ id, children, className }: { id: string; children: React.ReactNode; className: string }) => (
     <form action={viewAsStudent}>
@@ -60,32 +58,10 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
         </div>
       </section>
 
-      <section className="card space-y-3">
-        <form className="flex gap-2">
-          {/* pick=1이 없으면 이미 보고 있는 학생 화면으로 되돌아가서(위 redirect) 검색이 안 되는 것처럼 보여요 */}
-          <input type="hidden" name="pick" value="1" />
-          <input name="q" defaultValue={term} placeholder="학생 이름·입금자로 찾기" className="input flex-1 !py-2" />
-          <button className="btn-ghost !py-2">찾기</button>
-          {term && <Link href="/admin/view-as?pick=1" className="self-center text-sm text-slate-400 underline">지우기</Link>}
-        </form>
-        <p className="text-xs text-slate-500">{term ? `'${term}' ${found.length}명` : `최근 신청 ${found.length}명`} · {cohorts.map(cohortLabel).join(" · ")} 납부 완료</p>
-        {found.length === 0 ? (
-          <p className="rounded-2xl bg-slate-50 p-4 text-center text-sm text-slate-500">보여줄 학생이 없어요. (납부 완료된 학생만 강의실이 열려요)</p>
-        ) : (
-          <ul className="divide-y divide-sky-soft">
-            {found.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <b className="text-sky-ink">{a.name}</b>
-                  <span className="ml-1.5 text-xs text-slate-400">{cohortLabel(a.cohort)} · {KINDS[a.kind].short}</span>
-                  <span className="block truncate text-sm text-slate-600">{classSlotLabel(a)}</span>
-                </span>
-                <ViewButton id={a.id} className="btn-ghost shrink-0 !px-4 !py-2 text-sm">이 학생으로 보기</ViewButton>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <StudentPicker
+        rows={apps.map((a) => ({ id: a.id, name: a.name, depositor: a.depositor ?? "", meta: `${cohortLabel(a.cohort)} · ${KINDS[a.kind].short}`, klass: classSlotLabel(a) }))}
+        initial={q.trim()} scope={cohorts.map(cohortLabel).join(" · ")} view={viewAsStudent}
+      />
     </div>
   );
 }
