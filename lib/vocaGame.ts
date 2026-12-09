@@ -63,7 +63,7 @@ export const starsFor = (mistakes: number) => (mistakes === 0 ? 3 : mistakes <= 
 // 열린 DAY: 오늘까지 한 수업 횟수만큼 (단어일기 DAY n = n번째 수업 날 숙제), 최대 18
 export const openDays = (classDaysDone: number) => Math.max(0, Math.min(VOCA_DAYS, classDaysDone));
 
-// 단어 게임 대상: 시작반 단어일기를 쓰는 학생 (시작반 · 속성반). 문풀반은 단어 자료가 달라 아직 없어요.
-export const vocaEligible = (a: { course: string }) => a.course === "start" || a.course === "intensive";
+// 단어 게임 대상: 시작반 · 문풀반 · 속성반 모두 (2026-12-09 Vella: 문풀반도 보이게). 단어는 모두 같은 단어일기 자료(Test 1~18)예요.
+export const vocaEligible = (a: { course: string }) => a.course === "start" || a.course === "solve" || a.course === "intensive";
 
 export const vocaStoreKey =(cohort: string, day: number, stage: number) => `vella-voca:${cohort}:${day}:${stage}`;
