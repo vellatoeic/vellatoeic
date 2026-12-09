@@ -486,7 +486,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </Link>
       )}
 
-      {/* 단어 게임 (2026-12-09 Vella): 시작반 · 속성반 · 개강 뒤에만 */}
+      {/* 단어 게임 (2026-12-09 Vella): 모든 반 · 개강 뒤에만 */}
       {paid.some((a) => a.cohort === cohort && opened(a.cohort) && vocaEligible(a)) && (
         <Link href="/class/voca" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
           <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="reading" size={24} />단어 게임 <span className="text-sm font-normal text-slate-500">· 단어일기 외우기</span></span>

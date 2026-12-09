@@ -237,7 +237,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
 
       <section className="sd-card sd-menu">
         <Row href="/class" icon="star" title="강의실 들어가기" sub="스티커판 · 강의 다시 보기 · 숙제 · LC 음원" />
-        {/* 단어 게임 (2026-12-09 Vella): 시작반 · 속성반 */}
+        {/* 단어 게임 (2026-12-09 Vella): 모든 반 */}
         {vocaEligible(d.app) && <Row href="/class/voca" icon="reading" title="단어 게임" sub="단어일기를 게임하듯 외워요" />}
         {/* 스터디 인증 바로가기 (2026-12-07 Vella): 문풀반 RC를 듣는 학생만 */}
         {studyEligible(d.app) && <Row href="/class/study" icon="people" title="스터디 인증" sub="조 스터디 · 셀프 스터디 올리기" />}

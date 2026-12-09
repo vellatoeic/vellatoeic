@@ -36,7 +36,7 @@ test("별: 0번 틀리면 3개 · 2번까지 2개 · 그 밖은 1개", () => {
   assert.deepEqual([0, 1, 2, 3, 9].map(starsFor), [3, 2, 2, 1, 1]);
 });
 
-test("열린 DAY = 지난 수업 횟수(최대 18) · 대상은 시작반과 속성반", () => {
+test("열린 DAY = 지난 수업 횟수(최대 18) · 대상은 시작반 · 문풀반 · 속성반", () => {
   assert.deepEqual([0, 1, 7, 16, 20].map(openDays), [0, 1, 7, 16, 18]);
-  assert.deepEqual(["start", "intensive", "solve"].map((course) => vocaEligible({ course })), [true, true, false]);
+  assert.deepEqual(["start", "intensive", "solve", "other"].map((course) => vocaEligible({ course })), [true, true, true, false]);
 });
