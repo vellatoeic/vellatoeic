@@ -62,6 +62,8 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
 
       <section className="card space-y-3">
         <form className="flex gap-2">
+          {/* pick=1이 없으면 이미 보고 있는 학생 화면으로 되돌아가서(위 redirect) 검색이 안 되는 것처럼 보여요 */}
+          <input type="hidden" name="pick" value="1" />
           <input name="q" defaultValue={term} placeholder="학생 이름·입금자로 찾기" className="input flex-1 !py-2" />
           <button className="btn-ghost !py-2">찾기</button>
           {term && <Link href="/admin/view-as?pick=1" className="self-center text-sm text-slate-400 underline">지우기</Link>}
