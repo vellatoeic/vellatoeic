@@ -13,6 +13,7 @@ import LoginForm from "../LoginForm";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import AutoRefresh from "./AutoRefresh";
 import Bars from "./Bars";
+import StudyDays from "../study/StudyDays";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "오늘의 테스트 · vella_toeic", robots: { index: false } };
@@ -156,6 +157,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
           <Link href={link({ tv: "am" })} className="btn gap-1 !py-2 !text-sm"><Icon name="sun" size={18} />오전반 수업용</Link>
           <Link href={link({ tv: "pm" })} className="btn gap-1 !py-2 !text-sm"><Icon name="moon" size={18} />저녁반 수업용</Link>
           <Link href={link({ view: "students" })} className="btn-ghost !py-2 text-sm">학생별 기록</Link>
+          <a href="#study" className="btn-ghost !py-2 text-sm">스터디 인증 ↓</a>
         </div>
       </div>
       <AutoRefresh />
@@ -212,6 +214,15 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
           </div>
         </section>
       ))}
+
+      {/* 스터디 인증: 그날 올라온 것만 테스트 아래에 함께 (2026-12-09 Vella) */}
+      <div id="study" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-1 font-jua text-2xl text-sky-ink"><Icon name="people" size={30} />{specialDay(d)} 스터디 인증</h2>
+          <Link href="/admin/study" className="text-sm text-sky-deep underline">모든 날짜 보기</Link>
+        </div>
+        <StudyDays cohort={cohort} day={d} />
+      </div>
 
       <section className="card space-y-2 text-sm">
         <p className="flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="plus" size={22} />{specialDay(d)} 테스트 두 개 보는 날</p>

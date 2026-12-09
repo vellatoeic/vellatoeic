@@ -1621,6 +1621,7 @@ export async function toggleStudyFeature(fd: FormData) {
   if (!(await isAdmin())) return;
   await setStudyFeatured(clean(fd.get("id")), clean(fd.get("path")), fd.get("on") === "1");
   revalidatePath("/admin/study");
+  revalidatePath("/admin/tests");
   revalidatePath("/tour/center");
 }
 export async function removeStudyProof(fd: FormData) {
