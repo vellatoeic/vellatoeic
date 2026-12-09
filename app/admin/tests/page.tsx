@@ -173,16 +173,20 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
       {specs.map((spec) => (
         <section key={`${spec.kind}${spec.no}`} className="card space-y-4">
           <p className="font-jua text-2xl text-sky-ink">{TEST_LABEL[spec.kind]} {spec.no} <span className="text-base text-slate-400">· {spec.questions}문항</span></p>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             {slotsShown.map((sl) => {
               const { expected, results, missing, avg } = view(spec, sl);
               const rank = wrongRank(results.map((x) => x.r));
               return (
-                <div key={String(sl)} className="space-y-4 rounded-2xl bg-sky-soft/60 p-4">
-                  <div className="flex items-baseline justify-between">
-                    <p className="flex items-center gap-1 font-jua text-xl text-sky-ink"><Icon name={sl === "am" ? "sun" : sl === "pm" ? "moon" : "clock"} size={22} />{slotName(sl)}</p>
-                    <p className="text-sm text-slate-500">제출 <b className="text-sky-ink">{results.length}</b>/{expected.length}명 · 평균 <b className="text-sky-ink">{results.length ? avg.toFixed(1) : "-"}</b>점</p>
-                  </div>
+                <details key={String(sl)} open className="group/slot space-y-4 rounded-2xl bg-sky-soft/60 p-4">
+                  {/* 오전반·저녁반 칸은 제목 줄을 눌러 접고 펴요 (2026-12-09 Vella). 접어도 제출·평균은 제목 줄에 남아요 */}
+                  <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-2 [&::-webkit-details-marker]:hidden">
+                    <span className="flex items-center gap-1 font-jua text-xl text-sky-ink"><Icon name={sl === "am" ? "sun" : sl === "pm" ? "moon" : "clock"} size={22} />{slotName(sl)}</span>
+                    <span className="flex items-center gap-2 text-sm text-slate-500">
+                      <span>제출 <b className="text-sky-ink">{results.length}</b>/{expected.length}명 · 평균 <b className="text-sky-ink">{results.length ? avg.toFixed(1) : "-"}</b>점</span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep"><span className="group-open/slot:hidden">펼치기</span><span className="hidden group-open/slot:inline">접기</span></span>
+                    </span>
+                  </summary>
                   <div>
                     <p className="mb-1.5 text-sm font-bold text-slate-500">점수 분포</p>
                     <Bars rows={distribution(results.map((x) => x.r), spec.questions)} />
@@ -208,7 +212,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
                     {results.length === 0 && <p className="text-sm text-slate-400">아직 제출한 학생이 없어요.</p>}
                     {missing.length > 0 && <p className="mt-2 rounded-xl bg-amber-50 p-2 text-sm text-amber-700">미제출 {missing.length}명: {missing.map((s) => s.app.name).join(", ")}</p>}
                   </div>
-                </div>
+                </details>
               );
             })}
           </div>
