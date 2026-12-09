@@ -37,6 +37,7 @@ import { classAppsFor } from "@/lib/classCohort";
 import LiveEnter from "@/components/LiveEnter";
 import { studentDays } from "@/lib/studentDays";
 import { studyEligible } from "@/lib/study";
+import { vocaEligible } from "@/lib/vocaGame";
 import { shiftMonth } from "@/lib/signupMonths";
 import { publicSpecials } from "@/lib/specialPlan";
 import { boardsFor, studentKeyOf } from "@/lib/gifts";
@@ -481,6 +482,14 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {!myNo && (
         <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
           <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
+          <span className="text-sky-main">›</span>
+        </Link>
+      )}
+
+      {/* 단어 게임 (2026-12-09 Vella): 시작반 · 속성반 · 개강 뒤에만 */}
+      {paid.some((a) => a.cohort === cohort && opened(a.cohort) && vocaEligible(a)) && (
+        <Link href="/class/voca" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
+          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="reading" size={24} />단어 게임 <span className="text-sm font-normal text-slate-500">· 단어일기 외우기</span></span>
           <span className="text-sky-main">›</span>
         </Link>
       )}
