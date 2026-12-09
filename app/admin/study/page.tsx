@@ -37,7 +37,7 @@ export default async function StudyAdmin() {
           <section key={d} className="rounded-3xl bg-white p-4 shadow-sm">
             <h2 className="font-jua text-xl text-sky-ink">{specialDay(d)} <span className="text-sm font-normal text-slate-500">· 조 스터디 {list.filter((p) => !p.self).length}조 · 셀프 스터디 {list.filter((p) => p.self).length}명</span></h2>
             {tally.length > 0 && (
-              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm"><b className="text-slate-600">막힌 문제</b>
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm"><b className="text-slate-600">막힌 문제 <span className="text-xs font-normal text-slate-400">(번호 순서 · 2명 이상은 진하게)</span></b>
                 {tally.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 ${r.count >= 2 ? "bg-sky-deep font-bold text-white" : "bg-sky-soft text-sky-ink"}`}>{r.no}번 <b>{r.count}</b></span>)}
               </p>
             )}

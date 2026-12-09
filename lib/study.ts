@@ -21,5 +21,5 @@ export function stuckNumbers(text: string): number[] {
 export function stuckTally(texts: string[]): { no: number; count: number }[] {
   const count = new Map<number, number>();
   for (const t of texts) for (const n of stuckNumbers(t)) count.set(n, (count.get(n) ?? 0) + 1);
-  return [...count].map(([no, c]) => ({ no, count: c })).sort((a, b) => b.count - a.count || a.no - b.no);
+  return [...count].map(([no, c]) => ({ no, count: c })).sort((a, b) => a.no - b.no); // 번호 순서 (2026-12-09 Vella) · 여러 조가 막힌 번호는 화면에서 진하게
 }
