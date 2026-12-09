@@ -1,6 +1,7 @@
 import { CLASSROOM } from "@/lib/config";
 import type { TourPlace } from "../places";
 import StudyBoard from "./StudyBoard";
+import Photos from "./Photos";
 
 // YBM 서면센터 건물 안 (2026-12-04 Vella: 건물을 누르면 학원에 들어가는 느낌으로 — 층을 누르면 그 방이 열려요)
 // 위에서부터: 8층 벨라쌤 강의실(수업 소개) → 스터디 현장(쌤이 고른 스터디 인증 사진) → 자습실. 맨 아래는 1층 입구(수강 신청).
@@ -15,6 +16,11 @@ function RoomPic({ name, thumb = false, tone = false }: { name: keyof typeof ROO
   // 휴대폰에서는 하늘색 · 흰색 그림, 컴퓨터에서는 수채 그림
   return tone ? <picture><source media="(max-width: 899px)" srcSet={`/img/tour/blue/room-${name}.webp?v=2`} />{el}</picture> : el;
 }
+
+const STUDY_SPACE = [
+  { src: "/img/tour/study-space-2.webp?v=1", alt: "긴 책상이 놓인 스터디 공간 사진", w: 1050, h: 1400 },
+  { src: "/img/tour/study-space-1.webp?v=1", alt: "칸막이 책상이 놓인 스터디 공간 사진", w: 1050, h: 1400 },
+];
 
 // 점 자리(x · y) + 이름표 자리(lx · ly): 이름표는 물건을 가리지 않게 옆 빈 곳에 (2026-12-07 Vella)
 const hot = (x: number, y: number, lx: number, ly: number) => ({ "--x": `${x}%`, "--y": `${y}%`, "--lx": `${lx}%`, "--ly": `${ly}%` }) as React.CSSProperties;
@@ -71,6 +77,9 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
             <li>스터디를 마치면 조장이 홈페이지에 스터디 인증을 남겨요.</li>
           </ul>
           {photos.length === 0 && <p className="tour-room-empty">스터디 인증 사진이 곧 칠판에 붙어요.</p>}
+          {/* 실제 스터디 공간 사진 (2026-12-09 Vella가 찍은 사진 2장 · 가로 1050px로 줄임 · 긴 책상 사진의 와이파이 안내문은 흐리게 처리) */}
+          <p className="tour-things-title">실제 스터디 공간이에요</p>
+          <Photos items={STUDY_SPACE} />
         </div>
       </details>
 

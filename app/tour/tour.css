@@ -244,3 +244,7 @@
 .tour-photo-dim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; align-content: center; gap: 12px; background: rgba(10, 34, 52, .82); padding: 16px; cursor: zoom-out; }
 .tour-photo-dim img { max-width: min(100%, 40rem); max-height: 78vh; border-radius: 6px; border: 6px solid #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
 .tour-photo-close { border-radius: 99px; background: #fff; padding: 8px 22px; font-weight: 800; color: #12405c; }
+/* 실제 공간 사진 줄 (누르면 크게) */
+.tour-photos { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tour-photos button { padding: 0; border-radius: 16px; overflow: hidden; cursor: zoom-in; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(18, 64, 92, .15); }
+.tour-photos img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
