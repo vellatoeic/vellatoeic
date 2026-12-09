@@ -203,7 +203,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       {/* ── 성적 인증 · 후기 ── */}
       <section className="sec" id="proof">
         <div className="wrap">
-          <SecHead eyebrow="REAL SCORES" title={<>수많은 수강생이 증명한<br /><em>한 달 최단 프로젝트</em></>} sub="벨라토익 소개 자료에 실린 수강생 성적 인증이에요 (토익 990점 만점)." />
+          <SecHead eyebrow="REAL SCORES" title={<>수많은 수강생이 증명한<br /><em>한 달 최단 프로젝트</em></>} />
           <div className="proofs">
             {PROOFS.map((p) => (
               <article key={p.caption} className="h-card proof rv tilt">
