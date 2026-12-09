@@ -6,6 +6,7 @@ import FaqList from "@/components/FaqList";
 import Reveal from "@/components/home/Reveal";
 import ClassFinder from "@/components/home/ClassFinder";
 import Reviews from "@/components/home/Reviews";
+import { ybmReviews } from "@/lib/ybmReviews";
 import Courses from "@/components/home/Courses";
 import { faqForViewer, getSetting, listFaq, listSpecialLectures } from "@/lib/db";
 import { safe } from "@/lib/safe";
@@ -20,7 +21,7 @@ import StudentDashboard from "./StudentDashboard";
 import { myProfileState } from "@/lib/profileServer";
 import {
   BIG_QUOTE, BRAND, CAREER, CLASSES_INTRO, COURSE_EVENTS, COURSE_NOTE,
-  PERKS, POINTS, PROOFS, REVIEWS, TRACKS_INTRO, type ClassIntro,
+  PERKS, POINTS, PROOFS, TRACKS_INTRO, type ClassIntro,
 } from "@/lib/homeContent";
 
 // 특강 모집 여부·강좌 개강일을 매번 확인해요.
@@ -83,11 +84,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
   }
   // 이번 달 특강이 하나라도 있으면(마감·지난 특강 포함) 메뉴를 보여줘요. 신청 가능하면 '특강 신청', 아니면 '특강'(신청 확인 · 다시 보기 없음).
   const month = todayKST().slice(0, 7);
-  const [specials, courseMonth, faq, kakaoSetting] = await Promise.all([
+  const [specials, courseMonth, faq, kakaoSetting, ybm] = await Promise.all([
     safe("home.specials", () => listSpecialLectures(), []),
     safe("home.courseMonth", () => homeCourseMonth(), null),
     safe("home.faq", async () => faqForViewer(await listFaq(), false), []), // 첫 화면은 소개 화면이라 수강생 전용 답은 항상 잠가요
     safe("home.kakao", () => getSetting("kakao_channel_url"), ""),
+    ybmReviews(),
   ]);
   const thisMonth = publicSpecials(specials).filter((event) => event.event_date.startsWith(month)); // 공개 전 초안 제외
   const open = thisMonth.filter((event) => specialRegistrationOpen(event));
@@ -228,7 +230,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
             <footer>{BIG_QUOTE.tag}</footer>
           </blockquote>
           <SecHead eyebrow="REVIEWS" title="토익의 시작 ‘Vella Toeic’을 만나고" small />
-          <Reviews reviews={REVIEWS} />
+          {ybm.live && <p className="fine center rv" style={{ marginBottom: 14 }}>YBM어학원 수강후기{ybm.total ? ` ${ybm.total.toLocaleString("ko-KR")}건 중` : ""} 최근 {ybm.reviews.length}건을 그대로 보여드려요.</p>}
+          <Reviews reviews={ybm.reviews} note={ybm.live ? "YBM어학원 벨라토익 강좌 페이지에 올라온 수강후기 원문이에요." : "벨라토익 소개 자료에 실린 후기 원문이에요."} />
           <p className="center rv" style={{ marginTop: 24 }}>
             <a className="h-btn line" href={BRAND.courseUrl} {...out}>YBM 실시간 수강후기 보러 가기 ↗</a>
           </p>
