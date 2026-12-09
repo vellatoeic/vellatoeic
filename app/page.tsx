@@ -230,7 +230,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
             <footer>{BIG_QUOTE.tag}</footer>
           </blockquote>
           <SecHead eyebrow="REVIEWS" title="토익의 시작 ‘Vella Toeic’을 만나고" small />
-          {ybm.live && <p className="fine center rv" style={{ marginBottom: 14 }}>YBM어학원 수강후기{ybm.total ? ` ${ybm.total.toLocaleString("ko-KR")}건 중` : ""} 최근 {ybm.reviews.length}건을 그대로 보여드려요.</p>}
+          {ybm.live && <p className="fine center rv" style={{ marginBottom: 14 }}>YBM어학원 수강후기{ybm.total ? ` ${ybm.total.toLocaleString("ko-KR")}건 중` : ""} 최근 후기 {ybm.reviews.length}건을 골라 보여드려요.</p>}
           <Reviews reviews={ybm.reviews} note={ybm.live ? "YBM어학원 벨라토익 강좌 페이지에 올라온 수강후기 원문이에요." : "벨라토익 소개 자료에 실린 후기 원문이에요."} />
           <p className="center rv" style={{ marginTop: 24 }}>
             <a className="h-btn line" href={BRAND.courseUrl} {...out}>YBM 실시간 수강후기 보러 가기 ↗</a>
