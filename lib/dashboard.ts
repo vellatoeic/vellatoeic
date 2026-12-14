@@ -87,7 +87,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
       const count = (await listAudios(cohort)).filter((x) => books.includes(x.book)).length;
       return { count, end: w.end, start: w.start, left: dayDiff(today, w.end) };
     }, null),
-    safe("dash.missions", () => listMissions([app.id]), []),
+    safe("dash.missions", () => listMissions(apps.map((x) => x.id)), []),
     safe("dash.specials", async () => {
       const [regs, events] = await Promise.all([getSpecialRegistrationsFor(apps.map((x) => x.id)), listSpecialLectures().then(publicSpecials)]);
       const mine = regs.filter((r) => r.deposit !== "cancelled");

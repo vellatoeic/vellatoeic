@@ -168,6 +168,8 @@ export type Mission = {
   blog_at: string | null;
   insta_at: string | null;
   chat_cohort?: string | null; // 단톡방에 들어간 달(기수) — 1월 수업부터 미션 (SQL 86)
+  intro_cohort?: string | null; // 소개를 저장한 달(기수) — 1월 수업부터 매달 다시 (SQL 100)
+  heard_from?: string | null; // 벨라토익을 어떻게 알고 왔는지 (', '로 이은 글, SQL 100)
   updated_at: string;
 };
 

@@ -339,6 +339,11 @@ export const MISSION_TOTAL = 3;
 export const MISSION_CHAT_FROM = "2027-01";
 export const missionHasChat = (cohort: string) => cohort >= MISSION_CHAT_FROM;
 export const missionTotal = (cohort: string) => MISSION_TOTAL + (missionHasChat(cohort) ? 1 : 0);
+// 2027-01 수업부터 첫 수업 미션은 매달 새로 열려요 (2026-12-14 Vella): 그 달 개강일에 모든 반이 한꺼번에, 소개는 매달 다시 저장(지난 내용은 채워 둠), 블로그·인스타는 이어받고, 단톡방은 그 달 방.
+export const missionMonthly = (cohort: string) => cohort >= MISSION_CHAT_FROM;
+// 소개 칸 '벨라토익을 어떻게 알고 왔나요?' 선택지 (필수 · 여러 개 · 기타는 한 줄 쓰기)
+export const HEARD_FROM = ["인스타그램", "네이버 블로그", "유튜브", "네이버·구글 검색", "YBM 학원 홈페이지·상담", "친구·지인 추천", "전에 벨라토익을 들었어요 (재수강)", "YBM 인강", "벨라토익 특강"] as const;
+export const HEARD_ETC = "기타";
 
 // 처음 연결 화면의 '전에 이름+비밀번호로 신청했어요' 칸을 열어 두는 마지막 날 (2026-11-30 Vella: 이번 주까지). 날짜를 늦추면 다시 열려요.
 export const PIN_LINK_UNTIL = "2026-12-06";

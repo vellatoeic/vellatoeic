@@ -3,7 +3,7 @@ import { BLOG_URL, INSTAGRAM_URL, missionHasChat, missionTotal } from "@/lib/con
 import { chatRoomFor, type ChatRoom } from "@/lib/preCourse";
 import { getSetting, type Mission } from "@/lib/db";
 import { markMission } from "@/app/actions";
-import { MISSION_STEPS, missionCount, studentMission, type MissionStep } from "@/lib/mission";
+import { introDone as introDoneOf, missionCount, studentMission, type MissionStep } from "@/lib/mission";
 import StudentLogin from "@/app/class/StudentLogin";
 import { activeStudentApps } from "@/lib/student";
 import IntroForm from "./IntroForm";
@@ -37,14 +37,14 @@ export default async function MissionPage() {
     }
     return <StudentLogin next="/mission" note="강의실과 같은 이름·비밀번호로 들어와요." socialNote="강의실과 같은 구글·카카오 계정으로 들어와요." />;
   }
-  // 첫 수업 날 전에는 잠가요 (2026-12-14 Vella: 개강 전에 미리 하지 못하게, 수강 당일에 열어요)
+  // 개강일 전에는 잠가요 (2026-12-14 Vella: 개강 전에 미리 하지 못하게, 개강일에 모든 반이 한꺼번에 열려요)
   if (!current.open) {
     return (
       <div className="mx-auto max-w-md space-y-3 pt-8">
         <h1 className="flex items-center justify-center gap-2 font-jua text-[26px] text-sky-ink"><Icon name="clipboard" size={36} />첫 수업 미션</h1>
         <section className="rounded-[20px] bg-white px-5 py-6 text-center shadow-[0_2px_0_#d5ecf9]">
-          <p className="font-jua text-xl text-sky-ink">{current.start ? `${specialDay(current.start)} 첫 수업 날에 열려요` : "첫 수업 날에 열려요"}</p>
-          <p className="mt-2 text-sm leading-relaxed text-[#6b93ad]">첫 수업 미션은 첫 수업 시간에 다 같이 해요.<br />그날 이 화면에서 바로 할 수 있어요 :)</p>
+          <p className="font-jua text-xl text-sky-ink">{current.start ? `${specialDay(current.start)} 개강일에 열려요` : "개강일에 열려요"}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#6b93ad]">{Number(current.app.cohort.slice(5, 7))}월 첫 수업 미션은 개강일에 다 같이 해요.<br />그날 이 화면에서 바로 할 수 있어요 :)</p>
           <a href="/class" className="btn mt-4 w-full">강의실로 가기</a>
         </section>
       </div>
@@ -63,7 +63,7 @@ export default async function MissionPage() {
   const chat = withChat ? await safe("mission.chat", async () => chatRoomFor((await activeStudentApps()).apps), null as ChatRoom) : null;
   const chatDone = withChat && mission?.chat_cohort === app.cohort;
   const chatMonth = Number(app.cohort.slice(5, 7));
-  // 첫 수업 미션: 학생 첫 수업일 기준 (중간 등록생은 신청 후 첫 수업일)
+  // 안내 문구의 첫 수업일: 학생 첫 수업일 (중간 등록생은 신청 후 첫 수업일)
   const start = studentStartDay(await classDaysOf(app), app.created_at);
   const firstName = app.name.length > 1 ? app.name.slice(1) : app.name;
 
@@ -71,7 +71,9 @@ export default async function MissionPage() {
     { step: "blog_at", n: 2, title: "블로그 서로이웃 추가", sub: "수업 자료를 보려면 '서로이웃'이어야 해요. 이웃 말고 서로이웃으로 신청해 주세요", href: blogUrl || BLOG_URL, go: "블로그 가기 ↗", did: "서로이웃 신청했어요 ✓" },
     { step: "insta_at", n: 3, title: "인스타 팔로우", sub: "@vella_toeic · 쌤과 연락할 수 있는 비상 연락망이에요", href: INSTAGRAM_URL, go: "인스타 가기 ↗", did: "팔로우했어요 ✓" },
   ];
-  const introDone = !!mission?.intro_at;
+  const introDone = introDoneOf(mission, app.cohort);
+  // 이어 듣는 학생: 지난달 소개가 채워져 있고, 이번 달에 다시 저장해야 완료예요
+  const introAgain = !introDone && !!mission?.intro_at;
 
   return (
     <div className="mx-auto max-w-md space-y-2.5 pt-8">
@@ -100,7 +102,12 @@ export default async function MissionPage() {
             <summary className="cursor-pointer text-sm text-[#7aa3bd]">소개 수정하기</summary>
             <IntroForm intro={introOf(mission, myPhone)} />
           </details>
-        ) : <IntroForm intro={introOf(mission, myPhone)} />}
+        ) : (
+          <>
+            {introAgain && <p className="mt-2 rounded-xl bg-[#fff8dc] px-3 py-2 text-[13px] leading-relaxed text-[#8a6a00]">지난달에 쓴 내용을 채워 뒀어요. 바뀐 점수·목표만 고치고 <b>[저장하기]</b>를 눌러 주세요.</p>}
+            <IntroForm intro={introOf(mission, myPhone)} />
+          </>
+        )}
       </section>
 
       {links.map((m) => {
@@ -163,5 +170,6 @@ function introOf(m: Mission | null, phone = "") {
     affiliation: m?.affiliation ?? "",
     instagram: m?.instagram ?? "",
     message: m?.message ?? "",
+    heard_from: m?.heard_from ?? "",
   };
 }

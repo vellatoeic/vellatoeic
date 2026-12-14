@@ -16,9 +16,8 @@ export function studentDays(classDays: string[], createdAt: string): string[] {
   return start ? [...classDays].sort().filter((d) => d >= start) : [];
 }
 
-// 첫 수업 미션은 학생 첫 수업 날부터 열려요 (2026-12-14 Vella: 1월 수강생이 개강 전에 미리 하지 못하게, 수강 당일에 열기).
-// 수업일을 모르거나 신청이 마지막 수업일보다 늦으면 막지 않아요.
-export function missionOpening(classDays: string[], createdAt: string, today: string): { start: string | null; open: boolean } {
-  const start = studentStartDay(classDays, createdAt);
-  return { start, open: !start || today >= start };
+// 첫 수업 미션은 그 달 개강일(모든 반 중 가장 이른 수업일) 0시에 모든 반이 한꺼번에 열려요
+// (2026-12-14 Vella: 격일 화목반도 개강일에, 이어 듣는 학생도 매달 개강일에 새로). 개강일을 모르면 막지 않아요.
+export function missionOpening(openingDay: string | null, today: string): { start: string | null; open: boolean } {
+  return { start: openingDay, open: !openingDay || today >= openingDay };
 }

@@ -103,6 +103,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
               {mission.affiliation && ` · ${mission.affiliation}`}
               {mission.instagram && ` · ${mission.instagram}`}
               {mission.message && <span className="block text-sky-ink">“{mission.message}”</span>}
+            {mission.heard_from && <span className="block text-slate-500">알게 된 경로: {mission.heard_from}</span>}
             </p>
           )}
         </div>

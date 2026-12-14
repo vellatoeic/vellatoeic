@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
-  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat } from "@/lib/config";
+  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat, HEARD_FROM, HEARD_ETC } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
@@ -1039,7 +1039,7 @@ export async function promoteQuestion(fd: FormData) {
 }
 
 // ── 첫 수업 미션 ───────────────────────────────
-const EMPTY_MISSION = { prev_score: null, target_score: null, exam_month: null, affiliation: null, instagram: null, message: null, intro_at: null, cafe_at: null, blog_at: null, insta_at: null, chat_cohort: null as string | null };
+const EMPTY_MISSION = { prev_score: null, target_score: null, exam_month: null, affiliation: null, instagram: null, message: null, intro_at: null, cafe_at: null, blog_at: null, insta_at: null, chat_cohort: null as string | null, intro_cohort: null as string | null, heard_from: null as string | null };
 // 기존 기록(지난달 기록 포함)을 이어받아 이번 신청에 저장할 바탕을 만들어요.
 function missionBase(mission: Mission | null) {
   if (!mission) return { ...EMPTY_MISSION };
@@ -1051,7 +1051,7 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   if (await isViewOnly()) return { error: VIEW_ONLY };
   const current = await studentMission();
   if (!current) return { error: "강의실에 로그인해 주세요." };
-  if (!current.open) return { error: "첫 수업 미션은 첫 수업 날에 열려요." };
+  if (!current.open) return { error: "첫 수업 미션은 개강일에 열려요." };
   const short = (k: string) => clean(fd.get(k)).slice(0, 40);
   const prev_score = short("prev_score");
   const target_score = short("target_score");
@@ -1060,6 +1060,11 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   const phone = cleanPhone(clean(fd.get("phone")));
   if (!phone) return { error: "휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)" };
   if (!prev_score || !target_score || !exam_month) return { error: "이전 점수, 목표 점수, 시험 예정은 꼭 적어 주세요." };
+  // 벨라토익을 어떻게 알고 왔는지 (필수 · 여러 개 · 기타는 한 줄)
+  const picked = fd.getAll("heard").map((v) => clean(v));
+  const heard: string[] = HEARD_FROM.filter((h) => picked.includes(h));
+  if (picked.includes(HEARD_ETC)) heard.push(`${HEARD_ETC}: ${short("heard_etc") || "-"}`);
+  if (heard.length === 0) return { error: "벨라토익을 어떻게 알고 왔는지 하나 이상 골라 주세요." };
   const profileNo = (await safe("mission.profile", () => myProfileState(), null))?.no;
   if (profileNo) await safe("mission.phone", () => saveStudentProfile(profileNo, { phone }), undefined);
   const base = missionBase(current.mission);
@@ -1073,6 +1078,8 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
     instagram: short("instagram") || null,
     message: clean(fd.get("message")) || null,
     intro_at: base.intro_at ?? new Date().toISOString(),
+    intro_cohort: current.app.cohort,
+    heard_from: heard.join(", "),
   });
   revalidatePath("/mission");
   revalidatePath("/class");

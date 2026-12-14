@@ -205,6 +205,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             <Icon name="clipboard" size={16} className="mr-1" />{mission.prev_score} → 목표 {mission.target_score} · 시험 {mission.exam_month}
             {mission.affiliation && ` · ${mission.affiliation}`}{mission.instagram && ` · ${mission.instagram}`}
             {mission.message && <span className="block text-sky-ink">“{mission.message}”</span>}
+            {mission.heard_from && <span className="block text-slate-500">알게 된 경로: {mission.heard_from}</span>}
           </p>
         )}
       </section>
