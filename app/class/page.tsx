@@ -35,7 +35,7 @@ import { loginSetup } from "@/lib/socialServer";
 import { defaultHolidays, holidayKey, parseHolidays, schoolDaysFor, scheduleClassFor, scheduleKey } from "@/lib/schedule";
 import { classAppsFor } from "@/lib/classCohort";
 import LiveEnter from "@/components/LiveEnter";
-import { studentDays } from "@/lib/studentDays";
+import { studentDays, missionOpening } from "@/lib/studentDays";
 import { studyEligible } from "@/lib/study";
 import { vocaEligible } from "@/lib/vocaGame";
 import { shiftMonth } from "@/lib/signupMonths";
@@ -195,6 +195,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   })));
   // 신청마다 반 수업일 (격일반은 자기 회차 강의만 보여요 → lib/access.ts covers)
   const classDays = new Map(paid.map((a) => [a.id, schedulesByClass.get(`${a.cohort}:${scheduleClassFor(a.course, a.track)}`)?.days ?? []] as const));
+  // 첫 수업 미션 카드는 첫 수업 날부터 (그 전에는 미션 화면도 잠겨요, lib/studentDays.ts missionOpening)
+  const missionOpen = missionOpening(classDays.get(missionApp.id) ?? await safe("class.missionDays", () => classDaysOf(missionApp), [] as string[]), missionApp.created_at, today).open;
   // DAY 번호: 그 반 주 4일(종합) 수업일 순서. 격일반은 자기 회차(월수반 DAY 1·3·5…, 화목반 DAY 2·4·6…)만 스티커판에 열려요.
   const dayNoByApp = new Map(await Promise.all(paid.map(async (a) => {
     const all = await safe("class.allDays", () => classDaysOf({ cohort: a.cohort, course: a.course, track: "all" }), [] as string[]);
@@ -505,7 +507,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </Link>
       )}
 
-      {latestMission < MISSION_TOTAL && (
+      {missionOpen && latestMission < MISSION_TOTAL && (
         <Link href="/mission" className="flex items-center gap-3 rounded-[20px] border-2 border-[#ffd23f] bg-white p-4 shadow-[0_3px_0_#cfe6f5]">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#e8f8ef]"><Icon name="clipboard" size={32} /></span>
           <span className="flex-1">

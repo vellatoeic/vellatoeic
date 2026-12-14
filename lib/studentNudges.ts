@@ -86,8 +86,8 @@ export function studentPopups(p: {
   if (!first) return out;
   const month = Number(p.cohort.slice(5, 7));
 
-  // ① 중간 등록생 환영: 개강일 뒤에 첫 수업을 듣는 학생. 첫 수업 뒤 1주일까지, 미션을 안 했으면 그 뒤에도.
-  if (p.opening && first > p.opening && (!p.missionDone || dayGap(first, p.today) <= 7)) {
+  // ① 중간 등록생 환영: 개강일 뒤에 첫 수업을 듣는 학생. 첫 수업 날부터(미션이 그날 열려요) 1주일까지, 미션을 안 했으면 그 뒤에도.
+  if (p.opening && first > p.opening && p.today >= first && (!p.missionDone || dayGap(first, p.today) <= 7)) {
     out.push({
       key: `vella-welcome-new:${p.cohort}:${p.appId}`,
       kind: "welcome",

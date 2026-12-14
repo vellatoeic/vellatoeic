@@ -37,6 +37,19 @@ export default async function MissionPage() {
     }
     return <StudentLogin next="/mission" note="강의실과 같은 이름·비밀번호로 들어와요." socialNote="강의실과 같은 구글·카카오 계정으로 들어와요." />;
   }
+  // 첫 수업 날 전에는 잠가요 (2026-12-14 Vella: 개강 전에 미리 하지 못하게, 수강 당일에 열어요)
+  if (!current.open) {
+    return (
+      <div className="mx-auto max-w-md space-y-3 pt-8">
+        <h1 className="flex items-center justify-center gap-2 font-jua text-[26px] text-sky-ink"><Icon name="clipboard" size={36} />첫 수업 미션</h1>
+        <section className="rounded-[20px] bg-white px-5 py-6 text-center shadow-[0_2px_0_#d5ecf9]">
+          <p className="font-jua text-xl text-sky-ink">{current.start ? `${specialDay(current.start)} 첫 수업 날에 열려요` : "첫 수업 날에 열려요"}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#6b93ad]">첫 수업 미션은 첫 수업 시간에 다 같이 해요.<br />그날 이 화면에서 바로 할 수 있어요 :)</p>
+          <a href="/class" className="btn mt-4 w-full">강의실로 가기</a>
+        </section>
+      </div>
+    );
+  }
   // 휴대폰 번호: 전에 적은 번호(내 정보) 또는 불라방 신청서 번호를 미리 채워요
   const profileState = await safe("mission.profile", () => myProfileState(), null);
   const rawPhone = profileState?.profile?.phone ?? current.app.phone ?? "";

@@ -1051,6 +1051,7 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   if (await isViewOnly()) return { error: VIEW_ONLY };
   const current = await studentMission();
   if (!current) return { error: "강의실에 로그인해 주세요." };
+  if (!current.open) return { error: "첫 수업 미션은 첫 수업 날에 열려요." };
   const short = (k: string) => clean(fd.get(k)).slice(0, 40);
   const prev_score = short("prev_score");
   const target_score = short("target_score");
@@ -1084,7 +1085,7 @@ export async function markMission(fd: FormData) {
   if (step === "chat") {
     // 단톡방 들어가기 (1월 수업부터): 그 달 방에 들어갔다고 적어요
     const cur = await studentMission();
-    if (!cur || !missionHasChat(cur.app.cohort)) return;
+    if (!cur || !cur.open || !missionHasChat(cur.app.cohort)) return;
     await saveMission({ ...missionBase(cur.mission), app_id: cur.app.id, chat_cohort: cur.app.cohort });
     revalidatePath("/mission");
     revalidatePath("/class");
@@ -1092,7 +1093,7 @@ export async function markMission(fd: FormData) {
   }
   if (!MISSION_STEPS.includes(step) || step === "intro_at") return;
   const current = await studentMission();
-  if (!current) return;
+  if (!current || !current.open) return;
   const base = missionBase(current.mission);
   await saveMission({ ...base, app_id: current.app.id, [step]: base[step] ?? new Date().toISOString() });
   revalidatePath("/mission");

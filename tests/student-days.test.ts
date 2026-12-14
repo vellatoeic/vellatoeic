@@ -25,3 +25,21 @@ test("중간 등록생은 신청 전 수업일이 결석으로 세지지 않아�
   assert.equal(s.past, 2);
   assert.deepEqual(s.reasons, []);
 });
+
+test("첫 수업 미션은 학생 첫 수업 날부터 열려요 (개강 전 · 중간 등록 · 수업일 모름)", async () => {
+  const { missionOpening } = await import("@/lib/studentDays");
+  const jan = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-11"];
+  // 12월에 1월 수업을 신청한 학생: 개강 전에는 잠김, 개강일 0시부터 열림
+  assert.deepEqual(missionOpening(jan, "2026-12-14T01:00:00Z", "2026-12-14"), { start: "2027-01-04", open: false });
+  assert.equal(missionOpening(jan, "2026-12-14T01:00:00Z", "2027-01-03").open, false);
+  assert.equal(missionOpening(jan, "2026-12-14T01:00:00Z", "2027-01-04").open, true);
+  assert.equal(missionOpening(jan, "2026-12-14T01:00:00Z", "2027-01-20").open, true);
+  // 중간 등록생: 금요일(1/8)에 신청 → 다음 수업일(1/11)부터
+  assert.deepEqual(missionOpening(jan, "2027-01-08T03:00:00Z", "2027-01-09"), { start: "2027-01-11", open: false });
+  assert.equal(missionOpening(jan, "2027-01-08T03:00:00Z", "2027-01-11").open, true);
+  // 수업 날 신청한 학생은 바로
+  assert.equal(missionOpening(jan, "2027-01-05T01:00:00Z", "2027-01-05").open, true);
+  // 수업일을 모르거나 마지막 수업일 뒤에 신청하면 막지 않아요
+  assert.deepEqual(missionOpening([], "2026-12-14T01:00:00Z", "2026-12-14"), { start: null, open: true });
+  assert.equal(missionOpening(jan, "2027-01-12T01:00:00Z", "2027-01-12").open, true);
+});
