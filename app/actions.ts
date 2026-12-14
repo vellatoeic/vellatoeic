@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
-  BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, calcAmount, youtubeId, todayKST,
+  BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
@@ -50,7 +50,7 @@ import { LINK_LATER_COOKIE } from "@/lib/profileServer";
 import { cookies } from "next/headers";
 import { ensureStudentNo, namesByStudentNo } from "@/lib/studentNumbers";
 import { recordLogin } from "@/lib/loginActivity";
-import { BOARD_ROWS, dateLabel, defaultTitle, sessionNo, targetsOf, autoClassDay } from "@/lib/lectureBoard";
+import { boardRows, dateLabel, defaultTitle, sessionNo, targetsOf, autoClassDay } from "@/lib/lectureBoard";
 import { scheduleDays } from "@/lib/classCalendar";
 import { receiptVerdict } from "@/lib/receipt/verdict";
 import { OCR_CAP_KEY, OCR_SWITCH_KEY } from "@/lib/receipt/usage";
@@ -123,7 +123,7 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   if (!["onsite", "online"].includes(kind)) return { error: "수강 형태를 선택해 주세요." };
   if (!Object.hasOwn(COURSES, course)) return { error: "수강 신청한 반을 선택해 주세요." };
   if (!COURSES[course].tracks.includes(track)) return { error: "수강 과정을 선택해 주세요." };
-  if (!isTimeSlot(slot)) return { error: "수강 시간(오전반/저녁반)을 선택해 주세요." };
+  if (!isTimeSlot(slot) || !slotsFor(cohort, { course, track }).includes(slot)) return { error: "수강 시간을 선택해 주세요." };
   if (!["classroom", "delivery"].includes(pickup)) return { error: "교재 수령 방법을 선택해 주세요." };
   if (!/^[가-힣a-zA-Z ]{2,20}$/.test(name)) return { error: "이름을 한글 또는 영문으로 정확히 입력해 주세요." };
   if (kind === "online" && !/^01[0-9]{8,9}$/.test(phone)) return { error: "연락처를 정확히 입력해 주세요. (예: 01012345678)" };
@@ -646,10 +646,10 @@ export async function uploadBoardLectures(_: FormState, fd: FormData): Promise<F
   const date = clean(fd.get("date"));
   if (!/^\d{4}-\d{2}$/.test(cohort)) return { error: "기수를 확인해 주세요." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "수업 날짜를 골라 주세요." };
-  const filled = BOARD_ROWS.map((row) => ({ row, url: clean(fd.get(`link_${row.id}`)), title: clean(fd.get(`title_${row.id}`)) })).filter((x) => x.url);
+  const filled = boardRows(cohort).map((row) => ({ row, url: clean(fd.get(`link_${row.id}`)), title: clean(fd.get(`title_${row.id}`)) })).filter((x) => x.url);
   if (filled.length === 0) return { error: "링크를 하나 이상 붙여 넣어 주세요." };
   const bad = filled.filter((x) => !youtubeId(x.url));
-  if (bad.length > 0) return { error: `유튜브 링크를 확인해 주세요: ${bad.map((x) => `${x.row.slot === "am" ? "오전" : "저녁"} ${x.row.label}`).join(", ")}` };
+  if (bad.length > 0) return { error: `유튜브 링크를 확인해 주세요: ${bad.map((x) => `${TIME_SLOTS[x.row.slot]} ${x.row.label}`).join(", ")}` };
   const [startDays, solveDays] = await Promise.all([
     safe("board.startDays", () => scheduleDays(cohort, "start-all"), [] as string[]),
     safe("board.solveDays", () => scheduleDays(cohort, "solve-all"), [] as string[]),
@@ -821,7 +821,7 @@ export async function saveNoticeAction(fd: FormData) {
     courses: pick(r.courses, COURSE_IDS),
     tracks: pick(r.tracks, TRACK_GROUPS),
     kinds: pick(r.kinds, ["onsite", "online"] as const),
-    slots: pick(r.slots, ["am", "pm"] as const),
+    slots: pick(r.slots, ["am", "af", "pm"] as const),
   })).slice(0, 10);
   const title = clean(fd.get("title"));
   const starts_on = clean(fd.get("starts_on"));

@@ -8,7 +8,7 @@ import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
 import UploadForm from "./UploadForm";
 import LectureBoard, { type BoardRowView } from "./LectureBoard";
-import { BOARD_ROWS, autoClassDay, dateLabel, defaultTitle, liveRowId, rowStatus, sessionNo } from "@/lib/lectureBoard";
+import { boardRows, autoClassDay, dateLabel, defaultTitle, liveRowId, rowStatus, sessionNo } from "@/lib/lectureBoard";
 import { scheduleDays } from "@/lib/classCalendar";
 import { safe } from "@/lib/safe";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
@@ -42,8 +42,8 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
   const nextDay = classDays.find((x) => x > day) ?? null;
   const isClassDay = classDays.includes(day);
   const hhmm = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(11, 16);
-  const live = day === today ? liveRowId(hhmm) : null;
-  const rows: BoardRowView[] = BOARD_ROWS.map((r) => {
+  const live = day === today ? liveRowId(hhmm, boardRows(dayCohort)) : null;
+  const rows: BoardRowView[] = boardRows(dayCohort).map((r) => {
     const st = rowStatus(r, all, dayCohort, day);
     const no = sessionNo(r.courses.includes("start") ? startDays : solveDays, day);
     return {
@@ -67,7 +67,7 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
       <div className="card space-y-2 text-sm text-slate-600">
         <p className="font-jua text-lg text-sky-ink">유튜브 업로드 방법</p>
         <p>1. 유튜브에 강의를 올릴 때 공개 범위를 <b className="text-sky-deep">&apos;일부 공개&apos;</b>로 선택해요.</p>
-        <p>2. 영상 링크를 복사해서 아래 시간표 칸에 붙여넣으면 끝! 반·RC/LC·오전반/저녁반·제목은 자동이에요.</p>
+        <p>2. 영상 링크를 복사해서 아래 시간표 칸에 붙여넣으면 끝! 반·RC/LC·시간대·제목은 자동이에요.</p>
         <p>3. 해당 기수에서 그 반을 신청하고 납부가 확인된 학생에게만 보여요.</p>
         <p>4. 가장 최근에 올린 링크가 학생 강의실 &apos;라이브 바로가기&apos;에 바로 연결돼요. (오전반 학생은 오전반 링크, 저녁반 학생은 저녁반 링크)</p>
       </div>
@@ -148,10 +148,11 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
                                     {LECTURE_COURSES.map((co) => <option key={co} value={co}>{COURSES[co].label}</option>)}
                                   </select>
                                 </label>
-                                <label><span className="text-xs text-slate-500">오전/저녁</span>
+                                <label><span className="text-xs text-slate-500">시간대</span>
                                   <select name="slot" defaultValue={l.slot ?? ""} required className="input !py-2">
                                     {!l.slot && <option value="" disabled>선택</option>}
                                     <option value="am">오전반</option>
+                                    <option value="af">오후반</option>
                                     <option value="pm">저녁반</option>
                                   </select>
                                 </label>

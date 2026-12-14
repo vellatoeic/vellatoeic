@@ -4,10 +4,11 @@ import { keep } from "@/lib/keep";
 import { useActionState, useEffect, useRef } from "react";
 import { uploadBoardLectures, type FormState } from "@/app/actions";
 import Icon from "@/components/Icon";
+import { SLOT_ORDER, TIME_SLOTS, slotIcon, type TimeSlot } from "@/lib/config";
 
 export type BoardRowView = {
   id: string;
-  slot: "am" | "pm";
+  slot: TimeSlot;
   time: string; // "10:00~11:00"
   label: string; // "시작반 RC"
   to: string; // "시작반" / "시작반 + 문풀반"
@@ -26,11 +27,12 @@ export default function LectureBoard({ cohort, date, dateText, rows }: { cohort:
     if (state.ok) ref.current?.reset();
   }, [state]);
 
-  const part = (slot: "am" | "pm") => (
-    <div className="space-y-2">
+  const slots = SLOT_ORDER.filter((s) => rows.some((r) => r.slot === s));
+  const part = (slot: TimeSlot) => (
+    <div key={slot} className="space-y-2">
       <p className="flex items-center gap-1.5 font-jua text-lg text-sky-ink">
-        <Icon name={slot === "am" ? "sun" : "moon"} size={20} />
-        {slot === "am" ? "오전반" : "저녁반"}
+        <Icon name={slotIcon(slot)} size={20} />
+        {TIME_SLOTS[slot]}
       </p>
       {rows.filter((r) => r.slot === slot).map((r) => (
         <div key={r.id} className={`rounded-2xl border-2 px-3 py-2.5 ${r.live ? "border-red-300 bg-red-50/60" : r.done ? "border-emerald-200 bg-emerald-50/50" : "border-sky-main/60 bg-white"}`}>
@@ -67,13 +69,12 @@ export default function LectureBoard({ cohort, date, dateText, rows }: { cohort:
       <div>
         <p className="font-jua text-2xl text-sky-ink">{dateText} 수업 링크</p>
         <p className="mt-1 text-sm text-slate-500">
-          시간표 칸에 유튜브 링크만 붙여 넣으면 <b className="text-sky-ink">반·RC/LC·오전/저녁이 자동</b>으로 정해져요. LC 공통은 시작반·문풀반에 함께 올라가요.
+          시간표 칸에 유튜브 링크만 붙여 넣으면 <b className="text-sky-ink">반·RC/LC·시간대가 자동</b>으로 정해져요. LC 공통은 시작반·문풀반에 함께 올라가요.
           수업 전에 올리면 그 반 학생의 [라이브 입장]이 바로 이 링크로 열리고, 끝나면 지난 강의가 돼요.
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {part("am")}
-        {part("pm")}
+      <div className={`grid gap-4 ${slots.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {slots.map(part)}
       </div>
       {state.error && <p className="font-bold text-red-600">{state.error}</p>}
       {state.ok && <p className="font-bold text-sky-deep">{state.ok}</p>}

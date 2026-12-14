@@ -1,6 +1,6 @@
 import Icon from "@/components/Icon";
 import Link from "next/link";
-import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, dayLabel, todayKST, type CourseId, type Track } from "@/lib/config";
+import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, cohortSlots, dayLabel, isTimeSlot, isVacation, slotIcon, slotTag, todayKST, type CourseId, type TimeSlot, type Track } from "@/lib/config";
 import { getSetting, listCohortApplications, listHomeworkPosts, listHomeworkRequests, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { canWatch } from "@/lib/access";
@@ -24,9 +24,8 @@ import { studentDays, studentStartDay } from "@/lib/studentDays";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "출결 · vella_toeic", robots: { index: false } };
 
-const SLOT_FILTERS = [["am", "오전반"], ["pm", "저녁반"], ["all", "전체"]] as const;
-type SlotKey = "am" | "pm" | null;
-const SLOT_NAME = (s: SlotKey) => (s === "am" ? "오전반" : s === "pm" ? "저녁반" : "시간 미정");
+type SlotKey = TimeSlot | null;
+const SLOT_NAME = (s: SlotKey) => slotTag(s);
 
 // 칸 표시: ● 출석 / ◐ 지각 / · 결석 / 빈칸 = 아직 안 온 날(오늘 이후, 오늘 아직 기록 없음)
 function mark(rec: Attendance | undefined, day: string, today: string) {
@@ -43,6 +42,9 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const answerUrls = { start: await getSetting(`answer_url:${cohort}:start`), solve: await getSetting(`answer_url:${cohort}:solve`) }; // 답안 확인 링크 (반별)
   const today = todayKST();
   const t = sp.t ?? "am";
+  // 이 달의 시간대 (방학 시간표 달은 오전·오후·저녁)
+  const monthSlots = cohortSlots(cohort);
+  const SLOT_FILTERS: [string, string][] = [...monthSlots.map((sl) => [sl, TIME_SLOTS[sl]] as [string, string]), ["all", "전체"]];
 
   const everyone = (await listCohortApplications(cohort)).filter(canWatch);
   const holidays = await holidaysOf(cohort);
@@ -74,7 +76,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   // 관리 필요 학생: 카테고리 × 반 × 시간대로 나눠 봐요 (각 칩에 인원수)
   const wc: WatchCategory = isWatchCategory(sp.wc) ? sp.wc : "all";
   const wb = classTabs.some((c) => c.key === sp.wb) ? sp.wb! : "all";
-  const wt = sp.wt === "am" || sp.wt === "pm" ? sp.wt : "all";
+  const wt = sp.wt && isTimeSlot(sp.wt) ? sp.wt : "all";
   const flagged = everyone.map((a) => ({ a, s: summaryOf.get(a.id)! })).filter((x) => x.s && x.s.reasons.length > 0);
   const inClass = (x: { a: Application }, b = wb) => b === "all" || `${x.a.course}-${x.a.track}` === b;
   const inSlot = (x: { a: Application }, t2 = wt) => t2 === "all" || x.a.slot === t2;
@@ -101,7 +103,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       <p className="mt-1 text-xs text-sky-deep">전체 기록 보기 →</p>
     </Link>
   );
-  const slotsOf = (students: Application[]): SlotKey[] => [...(["am", "pm"] as const), ...(students.some((a) => !a.slot) ? [null] : [])];
+  const slotsOf = (students: Application[]): SlotKey[] => [...monthSlots.filter((sl) => !isVacation(cohort) || students.some((a) => a.slot === sl)), ...(students.some((a) => !a.slot) ? [null] : [])]; // 방학 달은 그 반에 학생이 있는 시간대만
 
   // 일괄 붙이기 (기존 기능)
   const bulkApps = everyone.filter((a) => (t === "all" ? true : a.slot === t)).sort((a, b) => a.name.localeCompare(b.name, "ko"));
@@ -116,7 +118,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
     const mine = solveReqs.filter((r) => r.course === c);
     const slotOf = new Map(everyone.map((a) => [a.id, a.slot ?? null] as const));
     const nameOf = new Map(everyone.map((a) => [a.id, a.name] as const));
-    return ([["am", "오전반"], ["pm", "저녁반"]] as const).map(([sl, name]) => {
+    return monthSlots.map((sl) => [sl, TIME_SLOTS[sl]] as const).map(([sl, name]) => {
       const rows = mine.filter((r) => slotOf.get(r.app_id) === sl);
       const picks = rows.map((r) => r.picks);
       // 번호마다 누른 학생 (이름순)
@@ -242,7 +244,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             return (
               <article key={c.key + sl} className="card space-y-3 !p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-jua text-lg text-sky-ink">{c.title} · <Icon name={sl === "am" ? "sun" : sl === "pm" ? "moon" : "clock"} size={20} className="mr-0.5" />{SLOT_NAME(sl)}</p>
+                  <p className="font-jua text-lg text-sky-ink">{c.title} · <Icon name={slotIcon(sl)} size={20} className="mr-0.5" />{SLOT_NAME(sl)}</p>
                   <p className="shrink-0 text-sm text-slate-500">{group.length}명</p>
                 </div>
                 <div>
@@ -330,7 +332,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             const group = current.students.filter((a) => (a.slot ?? null) === sl);
             return (
               <section key={String(sl)} className="card overflow-x-auto !p-4">
-                <h3 className="font-jua text-xl text-sky-ink">{cohortLabel(cohort)} {current.title} · <Icon name={sl === "am" ? "sun" : sl === "pm" ? "moon" : "clock"} size={20} className="mr-0.5" />{SLOT_NAME(sl)} <span className="text-sm text-slate-400">· {group.length}명 · 수업 {current.days.length}회</span></h3>
+                <h3 className="font-jua text-xl text-sky-ink">{cohortLabel(cohort)} {current.title} · <Icon name={slotIcon(sl)} size={20} className="mr-0.5" />{SLOT_NAME(sl)} <span className="text-sm text-slate-400">· {group.length}명 · 수업 {current.days.length}회</span></h3>
                 <p className="mt-1 text-xs text-slate-500">● 출석 · ◐ 지각 · <span className="text-red-400">·</span> 결석 · 빈칸 = 아직 안 온 날 · 칸을 누르면 출석 → 지각 → 결석 순서로 바뀌어요 · 이름을 누르면 학생별 기록</p>
                 {group.length === 0 ? <p className="mt-3 text-sm text-slate-400">학생이 없어요.</p> : (
                   <table className="mt-3 min-w-full text-center text-sm">
@@ -456,9 +458,9 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="w-12 shrink-0 font-bold text-slate-500">시간</span>
-                {([["all", "전체"], ["am", "오전반"], ["pm", "저녁반"]] as const).map(([v, label]) => (
+                {([["all", "전체"], ...monthSlots.map((sl) => [sl, TIME_SLOTS[sl]])] as [string, string][]).map(([v, label]) => (
                   <a key={v} href={wLink({ wt: v })} className={`rounded-full px-3 py-1.5 font-bold ${wt === v ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
-                    {v !== "all" && <Icon name={v === "am" ? "sun" : "moon"} size={16} className="mr-0.5" />}{label} {flagged.filter((x) => inCat(x) && inClass(x) && inSlot(x, v)).length}
+                    {v !== "all" && isTimeSlot(v) && <Icon name={slotIcon(v)} size={16} className="mr-0.5" />}{label} {flagged.filter((x) => inCat(x) && inClass(x) && inSlot(x, v as TimeSlot | "all")).length}
                   </a>
                 ))}
               </div>

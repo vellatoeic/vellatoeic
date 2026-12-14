@@ -1,5 +1,5 @@
 import "server-only";
-import { todayKST } from "./config";
+import { TIME_SLOTS, cohortSlots, todayKST, type TimeSlot } from "./config";
 import { getSetting, listApplications, listAudios, listLectures, listSpecialLectures } from "./db";
 import { holidaysOf, scheduleDays } from "./classCalendar";
 import { classCohortNow } from "./classCohort";
@@ -60,8 +60,9 @@ export async function monthlyChecklist(today = todayKST()): Promise<{ cohort: st
     warn: holidayNames.length ? `공휴일 ${holidayNames.length}일: ${holidayNames.join(", ")} — 수업일이 밀리는지 꼭 확인` : undefined,
   });
   // 4. 개강일 라이브 링크 (개강 전날부터, 오전·저녁 각각)
-  const has = (slot: "am" | "pm") => lectures.some((l) => l.cohort === cohort && l.slot === slot);
-  items.push(gate(addDays(first, -1), has("am") && has("pm"), { key: "live", title: `개강일(${md(first)}) 라이브 링크 등록`, detail: `오전 ${has("am") ? "등록됨" : "필요"} · 저녁 ${has("pm") ? "등록됨" : "필요"}`, href: "/admin/lectures" }));
+  const liveSlots = cohortSlots(cohort); // 방학 달은 오전·오후·저녁
+  const has = (slot: TimeSlot) => lectures.some((l) => l.cohort === cohort && l.slot === slot);
+  items.push(gate(addDays(first, -1), liveSlots.every(has), { key: "live", title: `개강일(${md(first)}) 라이브 링크 등록`, detail: liveSlots.map((sl) => `${TIME_SLOTS[sl].replace("반", "")} ${has(sl) ? "등록됨" : "필요"}`).join(" · "), href: "/admin/lectures" }));
   // 5·6. 개강 3일 전부터: 입금 대기 · 불라방 택배 미발송
   const mine = apps.filter((a) => a.cohort === cohort);
   const pending = mine.filter((a) => a.status === "pending").length;

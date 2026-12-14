@@ -13,7 +13,7 @@ export type Track = "all" | "rc" | "lc" | "alt_mw" | "alt_tt" | "alt";
 export type Kind = "onsite" | "online";
 export type Pickup = "classroom" | "delivery";
 export type Status = "pending" | "paid" | "shipped" | "refunded" | "cancelled"; // cancelled = 30분 안에 입금 미확인(timeout) 또는 관리자 취소(admin)
-export type TimeSlot = "am" | "pm";
+export type TimeSlot = "am" | "af" | "pm"; // af = 오후반 (방학 시간표 달에만 있어요, 아래 klassTimes)
 
 // 매달 같은 책: 개념집, 시작반 RC / 달마다 번갈아 바뀌는 책: 문풀반 RC 1·2, LC 1·2
 // LC는 시작반·문풀반 공통 수업이라 교재도 하나예요.
@@ -239,16 +239,89 @@ export const KLASS_TIME: Record<Klass, Slot[]> = {
   ],
 };
 
-// 수강 시간 (신청서에서 오전반/저녁반 선택)
-export const TIME_SLOTS: Record<TimeSlot, string> = { am: "오전반", pm: "저녁반" };
-export const isTimeSlot = (v: string): v is TimeSlot => v === "am" || v === "pm";
+// ── 방학 시간표 (2027-01 Vella가 준 YBM 1·2월 시간표) ──
+// 1~2월은 하루 3타임이에요: 오전반 · 오후반 · 저녁반. 저녁반은 시작반만 있어요(문풀반·속성반은 오전·오후).
+//   오전 10:00 시작반 RC → 11:10 LC 공통 → 12:20 문풀반 RC
+//   오후 14:00 시작반 RC → 15:10 LC 공통 → 16:20 문풀반 RC
+//   저녁 18:30 시작반 RC → 19:40 시작반 LC
+// 7~8월 시간표는 아직 몰라서 평달로 둬요. 시간표를 받으면 VACATION_MONTHS에 달을 넣고 아래 표를 확인해요.
+const VACATION_FROM = "2027-01";
+const VACATION_MONTHS = ["01", "02"];
+export const isVacation = (cohort?: string | null) => !!cohort && cohort >= VACATION_FROM && VACATION_MONTHS.includes(cohort.slice(5, 7));
+
+type SlotTimes = Partial<Record<TimeSlot, Slot>>;
+const VAC_TIME: Record<Klass, SlotTimes> = (() => {
+  const start: SlotTimes = {
+    am: { label: "오전반", from: "10:00", to: "12:10", detail: "RC 10:00~11:00 · LC 11:10~12:10" },
+    af: { label: "오후반", from: "14:00", to: "16:10", detail: "RC 14:00~15:00 · LC 15:10~16:10" },
+    pm: { label: "저녁반", from: "18:30", to: "20:40", detail: "RC 18:30~19:30 · LC 19:40~20:40" },
+  };
+  const solve: SlotTimes = {
+    am: { label: "오전반", from: "11:10", to: "13:20", detail: "LC 11:10~12:10 · RC 12:20~13:20" },
+    af: { label: "오후반", from: "15:10", to: "17:20", detail: "LC 15:10~16:10 · RC 16:20~17:20" },
+  };
+  return {
+    "start-daily": start,
+    "start-alt": start,
+    "solve-daily": solve,
+    "solve-alt": solve,
+    "intensive-daily": {
+      am: { label: "오전반", from: "10:00", to: "13:20", detail: "시작 RC 10:00 · LC 11:10 · 문풀 RC 12:20" },
+      af: { label: "오후반", from: "14:00", to: "17:20", detail: "시작 RC 14:00 · LC 15:10 · 문풀 RC 16:20" },
+    },
+    "lc-common": {
+      am: { label: "오전 공통 LC", from: "11:10", to: "12:10", detail: "시작반·문풀반 공통 수업" },
+      af: { label: "오후 공통 LC", from: "15:10", to: "16:10", detail: "시작반·문풀반 공통 수업" },
+      pm: { label: "저녁 LC", from: "19:40", to: "20:40", detail: "시작반 수업" },
+    },
+  };
+})();
+const VAC_SINGLE: Record<"start" | "solve", Record<"rc" | "lc", Partial<Record<TimeSlot, string>>>> = {
+  start: { rc: { am: "10:00~11:00", af: "14:00~15:00", pm: "18:30~19:30" }, lc: { am: "11:10~12:10", af: "15:10~16:10", pm: "19:40~20:40" } },
+  solve: { rc: { am: "12:20~13:20", af: "16:20~17:20" }, lc: { am: "11:10~12:10", af: "15:10~16:10" } },
+};
+
+// 수강 시간 (신청서에서 고르는 시간대). 오후반은 방학 시간표 달에만 있어요.
+export const TIME_SLOTS: Record<TimeSlot, string> = { am: "오전반", af: "오후반", pm: "저녁반" };
+export const SLOT_ORDER: TimeSlot[] = ["am", "af", "pm"];
+export const isTimeSlot = (v: string): v is TimeSlot => v === "am" || v === "af" || v === "pm";
+// 시간대 아이콘 (components/Icon 이름)
+export const slotIcon = (slot: TimeSlot | null | undefined) => (slot === "am" ? "sun" : slot === "af" ? "noon" : slot === "pm" ? "moon" : "clock");
+
+// 그 달 그 반의 시간대별 수업 시간 (기수를 안 주면 평달). 시간이 필요한 곳은 KLASS_TIME을 직접 쓰지 말고 이 함수를 써요.
+export function klassTimes(cohort: string | null | undefined, klass: Klass): SlotTimes {
+  if (isVacation(cohort)) return VAC_TIME[klass];
+  const [am, pm] = KLASS_TIME[klass];
+  return { am, pm };
+}
+// 그 달 단과(RC만·LC만) 수업 시간
+export function singleTimes(cohort: string | null | undefined, course: "start" | "solve", part: "rc" | "lc"): Partial<Record<TimeSlot, string>> {
+  if (isVacation(cohort)) return VAC_SINGLE[course][part];
+  const [am, pm] = SINGLE_TIME[course][part];
+  return { am, pm };
+}
+const isSingle = (a: { course: CourseId; track: Track }): a is { course: "start" | "solve"; track: "rc" | "lc" } => (a.track === "rc" || a.track === "lc") && a.course !== "intensive";
+// 그 달 그 반·과정에서 고를 수 있는 시간대 (평달: 오전·저녁 / 방학: 시작반 오전·오후·저녁, 문풀반·속성반 오전·오후)
+export function slotsFor(cohort: string | null | undefined, a: { course: CourseId; track: Track }): TimeSlot[] {
+  const t = isSingle(a) ? singleTimes(cohort, a.course, a.track) : klassTimes(cohort, klassOf(a));
+  return SLOT_ORDER.filter((s) => !!t[s]);
+}
+// 그 달에 하나라도 수업이 있는 시간대 (관리 화면 묶음·탭용)
+export const cohortSlots = (cohort?: string | null): TimeSlot[] => (isVacation(cohort) ? SLOT_ORDER : ["am", "pm"]);
+// 예: "10:00~12:10" (그 달 그 반에 없는 시간대면 빈 글자)
+export function timeRange(a: { cohort?: string | null; course: CourseId; track: Track }, slot: TimeSlot): string {
+  const cohort = a.cohort;
+  if (isSingle(a)) return singleTimes(cohort, a.course, a.track)[slot] ?? "";
+  const s = klassTimes(cohort, klassOf(a))[slot];
+  return s ? `${s.from}~${s.to}` : "";
+}
 // 예: "시작반 주 4일(종합반) · 오전반"
 export function klassLabel(a: { course: CourseId; track: Track; slot: TimeSlot | null }) {
   return `${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""}`;
 }
 
 // 관리 화면 시간대 표시: "오전반" · "저녁반" · "시간 미정" (아이콘은 화면에서 components/SlotTag로)
-export const slotTag = (slot: TimeSlot | null | undefined) => (slot === "am" ? "오전반" : slot === "pm" ? "저녁반" : "시간 미정");
+export const slotTag = (slot: TimeSlot | null | undefined) => (slot ? TIME_SLOTS[slot] : "시간 미정");
 // 예: "시작반 주 4일(종합반) · 오전반" (관리 화면에서 반 옆에 시간대를 항상 같이)
 export const classSlotLabel = (a: { course: CourseId; track: Track; slot: TimeSlot | null }) => `${COURSES[a.course].label} ${TRACKS[a.track]} · ${slotTag(a.slot)}`;
 // 관리 명단에서 반 안 과정 순서: 종합 → 격일 월수 → 격일 화목 → 단과
@@ -256,10 +329,8 @@ export const TRACK_ORDER: Track[] = ["all", "alt_mw", "alt_tt", "alt", "rc", "lc
 
 // 예: "오전반 10:00~12:10"
 // RC·LC 단과는 그 과목 수업 시간만 (2026-12-01: 단과 수강증 확인 창에 종합반 시간 18:00~20:10이 떠서 학생이 '수강증과 다르다'고 계속 다시 올렸어요)
-export function slotLabel(a: { course: CourseId; track: Track }, slot: TimeSlot) {
-  if ((a.track === "rc" || a.track === "lc") && a.course !== "intensive") return `${TIME_SLOTS[slot]} ${SINGLE_TIME[a.course][a.track][slot === "am" ? 0 : 1]}`;
-  const s = KLASS_TIME[klassOf(a)][slot === "am" ? 0 : 1];
-  return `${TIME_SLOTS[slot]} ${s.from}~${s.to}`;
+export function slotLabel(a: { cohort?: string | null; course: CourseId; track: Track }, slot: TimeSlot) {
+  return `${TIME_SLOTS[slot]} ${timeRange(a, slot)}`.trim();
 }
 
 // 첫 수업 미션 개수 (lib/mission.ts MISSION_STEPS와 같아요): 소개 · 블로그 서로이웃 · 인스타 팔로우

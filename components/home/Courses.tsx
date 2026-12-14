@@ -32,8 +32,7 @@ export default function Courses({ cards, starts }: { cards: CourseCard[]; starts
             <h3>{c.goal}</h3>
             <p className="c-days">{c.days} <small>({c.count} · {c.months === 2 ? "2개월 과정" : "1개월 과정"})</small></p>
             <div className="c-times">
-              <span><small>오전</small> {c.times[0]}</span>
-              <span><small>저녁</small> {c.times[1]}</span>
+              {c.times.map((t) => <span key={t.slot}><small>{t.name}</small> {t.time}</span>)}
             </div>
             <p className="c-start">
               <img className="ic3d xs" src="/img/icons/calendar.png" alt="" loading="lazy" />

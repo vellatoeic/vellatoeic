@@ -61,7 +61,11 @@ test("시작반 종합 오전 불라방 · LC 단과 · RC 단과 · 속성반",
 test("격일반 2개월 과정: 12월 월수 → 12월만 받으면 12월 월수, 1월도 받으면 1월 화목까지", () => {
   const t = card({ goal: "650 목표", level: "650+", days: "[4주-12/01] 월수 (월8회)", time: "19:10~21:20" });
   assert.deepEqual(analyzeReceipt(t, DEC, TODAY).classes, [cls("2026-12", "start", "alt_mw", "pm")]);
-  assert.deepEqual(analyzeReceipt(t, ["2026-12", "2027-01"], "2026-12-15").classes, [cls("2026-12", "start", "alt_mw", "pm"), cls("2027-01", "start", "alt_tt", "pm")]);
+  // 1월은 방학 시간표라 저녁 시작반이 18:30~20:40 → 12월 저녁 시간(19:10~21:20) 수강증은 1월 반으로 자동으로 안 맞춰져요(선생님 확인)
+  assert.deepEqual(analyzeReceipt(t, ["2026-12", "2027-01"], "2026-12-15").classes, [cls("2026-12", "start", "alt_mw", "pm")]);
+  // 오전 시작반은 12월·1월 시간이 같아(10:00~12:10) 둘째 달 반대 요일까지 찾아요
+  const am = card({ goal: "650 목표", level: "650+", days: "[4주-12/01] 월수 (월8회)", time: "10:00~12:10" });
+  assert.deepEqual(analyzeReceipt(am, ["2026-12", "2027-01"], "2026-12-15").classes, [cls("2026-12", "start", "alt_mw", "am"), cls("2027-01", "start", "alt_tt", "am")]);
 });
 
 test("11월 화목 2개월 수강증으로 12월(두 달째)을 신청하면 12월 월수반", () => {

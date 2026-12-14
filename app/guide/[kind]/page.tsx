@@ -108,7 +108,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
       <div className="space-y-5 lg:col-start-2 lg:row-start-2">
       <details className="group card !p-0">
         <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-jua text-lg text-sky-ink">수업 시간표 보기<span className="text-sm font-normal text-sky-deep group-open:hidden">펼치기</span></summary>
-        <div className="px-2 pb-2"><Timetable /></div>
+        <div className="px-2 pb-2"><Timetable cohort={months.at(-1)?.cohort} /></div>
       </details>
       {kind === "online" && <HowToWatch beforeApply login={login.mode} />}
       </div>

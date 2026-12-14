@@ -17,7 +17,7 @@ const SECTION_ICONS: [string, string][] = [
 
 const COURSE_LABEL = { start: "시작반", solve: "문풀반", intensive: "속성반" } as const;
 const KIND_LABEL = { onsite: "현장", online: "불라방" } as const;
-const SLOT_LABEL = { am: "오전반", pm: "저녁반" } as const;
+const SLOT_LABEL = { am: "오전반", af: "오후반", pm: "저녁반" } as const; // 오후반은 방학 시간표 달(1~2월)에만 있어요
 
 // months = 고를 수 있는 수강 월(지난달·수업 중·다음 달), defaultCohort = 새 공지 기본값(지금 수업 중인 달)
 type Props = { notice?: Notice; today: string; monthEnd: string; months: string[]; defaultCohort: string };
@@ -91,7 +91,7 @@ export default function NoticeEditor({ notice, today, monthEnd, months, defaultC
               <div className="flex flex-wrap gap-1">
                 {(["onsite", "online"] as const).map((v) => <button type="button" key={v} onClick={() => toggle(i, "kinds", v)} className={chip(!!t.kinds?.includes(v))}>{KIND_LABEL[v]}</button>)}
                 <span className="mx-1 text-slate-300">|</span>
-                {(["am", "pm"] as const).map((v) => <button type="button" key={v} onClick={() => toggle(i, "slots", v)} className={chip(!!t.slots?.includes(v))}>{SLOT_LABEL[v]}</button>)}
+                {(["am", "af", "pm"] as const).map((v) => <button type="button" key={v} onClick={() => toggle(i, "slots", v)} className={chip(!!t.slots?.includes(v))}>{SLOT_LABEL[v]}</button>)}
               </div>
               <button type="button" onClick={() => setTargets((l) => l.filter((_, j) => j !== i))} className="text-xs text-red-400">이 조건 삭제</button>
             </div>

@@ -28,7 +28,7 @@ export type TodayBoard = {
 };
 
 const paid = (s: BoardStudent) => s.status === "paid" || s.status === "shipped";
-const SLOTS: (TimeSlot | null)[] = ["am", "pm", null];
+const SLOTS: (TimeSlot | null)[] = ["am", "af", "pm", null]; // 오후반은 방학 시간표 달에만 있어요
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
 function countBooks(list: BoardStudent[]): BookCount[] {

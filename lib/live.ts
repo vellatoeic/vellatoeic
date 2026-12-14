@@ -1,4 +1,4 @@
-import { KLASS_TIME, TIME_SLOTS, isAlt, klassOf, type CourseId, type TimeSlot, type Track } from "./config";
+import { TIME_SLOTS, isAlt, klassOf, klassTimes, slotsFor, type CourseId, type TimeSlot, type Track } from "./config";
 import { specialDay } from "./special";
 
 export const LIVE_OPEN_BEFORE_MIN = 10; // 라이브 입장 버튼은 수업 10분 전부터 빨간색
@@ -8,7 +8,7 @@ const toMin = (hhmm: string) => {
   return h * 60 + m;
 };
 
-type LiveApp = { course: CourseId; track: Track; slot: TimeSlot | null };
+type LiveApp = { cohort?: string | null; course: CourseId; track: Track; slot: TimeSlot | null }; // cohort: 방학 달은 시간이 달라요(없으면 평달)
 
 // 본인 반 수업 요일 (예: 월~목, 월·수)
 export function classDaysLabel(a: { course: CourseId; track: Track }) {
@@ -19,8 +19,9 @@ export function classDaysLabel(a: { course: CourseId; track: Track }) {
 
 // 본인 반 수업 시간 (수강 시간이 없으면 오전·저녁 둘 다)
 export function classTimes(a: LiveApp) {
-  const slots = KLASS_TIME[klassOf(a)];
-  return (a.slot ? [a.slot] : (["am", "pm"] as TimeSlot[])).map((s) => ({ slot: s, label: TIME_SLOTS[s], from: slots[s === "am" ? 0 : 1].from, to: slots[s === "am" ? 0 : 1].to }));
+  const times = klassTimes(a.cohort, klassOf(a));
+  const own = a.slot && times[a.slot] ? [a.slot] : slotsFor(a.cohort, { course: a.course, track: "all" });
+  return own.map((s) => ({ slot: s, label: TIME_SLOTS[s], from: times[s]!.from, to: times[s]!.to }));
 }
 
 // 지금 라이브 입장이 열려 있는지(수업 30분 전 ~ 종료), 아니면 다음 라이브가 언제인지

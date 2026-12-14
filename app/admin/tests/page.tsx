@@ -2,7 +2,7 @@ import Icon from "@/components/Icon";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import { isPreview, type TestResult } from "@/lib/db";
-import { TIME_SLOTS, cohortLabel, todayKST } from "@/lib/config";
+import { SLOT_ORDER, TIME_SLOTS, cohortLabel, isTimeSlot, isVacation, slotIcon, slotTag, todayKST, type TimeSlot } from "@/lib/config";
 import { SCHEDULE_CLASSES, type ScheduleClass } from "@/lib/schedule";
 import { cohortTestStats, planFor, type StudentTestStat } from "@/lib/dailyTests";
 import { dayNumber, testPlan, TEST_LABEL, type TestSpec } from "@/lib/tests";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "오늘의 테스트 · vella_toeic", robots: { index: false } };
 
 const GROUPS: [string, string][] = [["all", "전체"], ["solve-all", "문풀 종합"], ["solve-mw", "문풀 격일 월수"], ["solve-tt", "문풀 격일 화목"], ["intensive-all", "속성반"]];
-const SLOTS: [string, string][] = [["all", "전체"], ["am", "오전반"], ["pm", "저녁반"]];
+const SLOTS: [string, string][] = [["all", "전체"], ["am", "오전반"], ["af", "오후반"], ["pm", "저녁반"]];
 
 // 점수 분포: 문항 수를 5칸으로 나눠요 (예: 30문항 → 0~5, 6~11, …)
 function distribution(results: TestResult[], questions: number) {
@@ -44,13 +44,15 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
   const g = GROUPS.some(([k]) => k === sp.g) ? sp.g! : "all";
   const t = SLOTS.some(([k]) => k === sp.t) ? sp.t! : "all";
   // 수업용 보기: tv=am(오전반) / tv=pm(저녁반) / tv=1(전체)
-  const tv = sp.tv === "am" || sp.tv === "pm" || sp.tv === "1" ? sp.tv : "";
+  const tv = (sp.tv && isTimeSlot(sp.tv)) || sp.tv === "1" ? sp.tv! : "";
   const sort = sp.sort === "rank" ? "rank" : "time"; // 학생 점수: 제출 순서(기본) / 점수 순위
   const cohort = d.slice(0, 7);
   const link = (patch: Record<string, string>) => `/admin/tests?${new URLSearchParams(Object.entries({ d, g, t, tv, sort, ...patch }).filter(([, v]) => v))}`;
 
   const [{ stats, plan, classDays }, { solveAllDays, overrides, doubles }] = await Promise.all([cohortTestStats(cohort, today), planFor(cohort)]);
   const autoPlan = testPlan(cohort, solveAllDays, [], doubles);
+  // 문풀반·속성반 시간대: 평달 오전·저녁 / 방학 시간표 달(1~2월) 오전·오후 (그 밖의 시간대는 학생이 있을 때만)
+  const classSlots: TimeSlot[] = SLOT_ORDER.filter((sl) => (isVacation(cohort) ? sl !== "pm" : sl !== "af") || stats.some((x) => x.app.slot === sl));
   const inGroup = (s: StudentTestStat) => (g === "all" || s.klass === g) && (t === "all" || s.app.slot === t);
   const group = stats.filter(inGroup);
 
@@ -66,7 +68,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
             <a href={`/admin/tests/csv?c=${cohort}`} className="btn !py-2 !text-sm">CSV 받기</a>
           </div>
         </div>
-        <Filters link={link} g={g} t={t} />
+        <Filters slots={classSlots} link={link} g={g} t={t} />
         <div className="card overflow-x-auto !p-4">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead><tr className="border-b border-sky-main text-slate-500"><th className="py-2">이름</th><th>반</th><th>시간</th><th>단어 평균</th><th>RC 평균</th><th>미제출</th><th>최근 3회</th></tr></thead>
@@ -94,10 +96,10 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
   const specs: TestSpec[] = plan.get(d) ?? [];
   const dayNo = dayNumber(solveAllDays, d);
   const byClass = stats.filter((s) => g === "all" || s.klass === g); // 나란히 보기는 반만 거르고 시간대는 칸으로 나눠요
-  const slotsShown: ("am" | "pm" | null)[] = ["am", "pm"];
+  const slotsShown: (TimeSlot | null)[] = [...classSlots];
   if (byClass.some((s) => !s.app.slot)) slotsShown.push(null); // 예전 신청 중 시간 미정이 남아 있으면 따로
-  const slotName = (sl: "am" | "pm" | null) => (sl ? (sl === "am" ? "오전반" : "저녁반") : "시간 미정");
-  const view = (spec: TestSpec, sl: "am" | "pm" | null) => {
+  const slotName = (sl: TimeSlot | null) => slotTag(sl);
+  const view = (spec: TestSpec, sl: TimeSlot | null) => {
     const expected = byClass.filter((s) => (s.app.slot ?? null) === sl && (classDays.get(s.klass) ?? []).includes(d));
     const results = expected
       .map((s) => ({ s, r: s.results.find((r) => r.day === d && r.kind === spec.kind && r.test_no === spec.no) }))
@@ -109,11 +111,11 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
   };
 
   if (tv) {
-    const tvSlots = tv === "1" ? slotsShown : [tv as "am" | "pm"];
+    const tvSlots = tv === "1" ? slotsShown : [tv as TimeSlot];
     return (
       <div className="space-y-8 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-jua text-4xl text-sky-ink"><Icon name="stopwatch" size={44} className="mr-1" />{specialDay(d)} 오늘의 테스트{tv !== "1" ? ` · ${slotName(tv as "am" | "pm")}` : ""}</p>
+          <p className="font-jua text-4xl text-sky-ink"><Icon name="stopwatch" size={44} className="mr-1" />{specialDay(d)} 오늘의 테스트{tv !== "1" ? ` · ${slotName(tv as TimeSlot)}` : ""}</p>
           <div className="flex items-center gap-3"><AutoRefresh /><Link href={link({ tv: "" })} className="text-sm text-slate-400 underline">관리 화면으로</Link></div>
         </div>
         {specs.length === 0 && <p className="font-jua text-3xl text-slate-400">오늘은 테스트가 없어요</p>}
@@ -154,8 +156,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
         </div>
         <div className="flex flex-wrap gap-2">
           <form className="flex gap-1"><input type="date" name="d" defaultValue={d} className="input !w-auto !py-2" /><input type="hidden" name="g" value={g} /><input type="hidden" name="sort" value={sort} /><button className="btn-ghost !py-2 text-sm">날짜 보기</button></form>
-          <Link href={link({ tv: "am" })} className="btn gap-1 !py-2 !text-sm"><Icon name="sun" size={18} />오전반 수업용</Link>
-          <Link href={link({ tv: "pm" })} className="btn gap-1 !py-2 !text-sm"><Icon name="moon" size={18} />저녁반 수업용</Link>
+          {classSlots.map((sl) => <Link key={sl} href={link({ tv: sl })} className="btn gap-1 !py-2 !text-sm"><Icon name={slotIcon(sl)} size={18} />{TIME_SLOTS[sl]} 수업용</Link>)}
           <Link href={link({ view: "students" })} className="btn-ghost !py-2 text-sm">학생별 기록</Link>
           <a href="#study" className="btn-ghost !py-2 text-sm">스터디 인증 ↓</a>
         </div>
@@ -175,7 +176,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
         <details key={String(sl)} open className="group/slot card space-y-4">
           {/* 제목 줄을 누르면 그 시간대(단어+RC)가 통째로 접혀요 */}
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-1 font-jua text-2xl text-sky-ink"><Icon name={sl === "am" ? "sun" : sl === "pm" ? "moon" : "clock"} size={28} />{slotName(sl)}</span>
+            <span className="flex items-center gap-1 font-jua text-2xl text-sky-ink"><Icon name={slotIcon(sl)} size={28} />{slotName(sl)}</span>
             <span className="rounded-full bg-sky-soft px-3 py-1 text-sm font-bold text-sky-deep"><span className="group-open/slot:hidden">펼치기</span><span className="hidden group-open/slot:inline">접기</span></span>
           </summary>
           <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -278,12 +279,12 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
   );
 }
 
-function Filters({ link, g, t }: { link: (p: Record<string, string>) => string; g: string; t: string }) {
+function Filters({ link, g, t, slots: classSlots }: { link: (p: Record<string, string>) => string; g: string; t: string; slots: TimeSlot[] }) {
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">{GROUPS.map(([k, l]) => <Link key={k} href={link({ g: k })} className={chip(g === k)}>{l}</Link>)}</div>
-      <div className="flex flex-wrap gap-2">{SLOTS.map(([k, l]) => <Link key={k} href={link({ t: k })} className={chip(t === k)}>{k !== "all" && <Icon name={k === "am" ? "sun" : "moon"} size={16} className="mr-1" />}{l}</Link>)}</div>
+      <div className="flex flex-wrap gap-2">{SLOTS.filter(([k]) => k === "all" || classSlots.includes(k as TimeSlot)).map(([k, l]) => <Link key={k} href={link({ t: k })} className={chip(t === k)}>{k !== "all" && <Icon name={slotIcon(k as TimeSlot)} size={16} className="mr-1" />}{l}</Link>)}</div>
     </div>
   );
 }

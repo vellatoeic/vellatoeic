@@ -2,7 +2,7 @@
 // ① 교재 줄 학생(아직 못 받은 현장 학생: 첫 수업 · 계속 결석 · 2회차부터 나오는 격일반) ② 계속 결석 ③ 오늘 출석(수업이 시작된 시간대만)
 // 수업 기수(날짜 기준) 학생만. 카드를 누르면 이름이 펼쳐지고, 이름을 누르면 학생 통합 화면으로 가요.
 import Link from "next/link";
-import { BOOKS, COURSES, TIME_SLOTS, TRACKS, dayLabel, todayKST, type BookId } from "@/lib/config";
+import { BOOKS, COURSES, TIME_SLOTS, isTimeSlot, TRACKS, dayLabel, todayKST, type BookId } from "@/lib/config";
 import { getStudentProfiles, listStamps, listCohortApplications } from "@/lib/db";
 import CopyText from "./CopyText";
 import { classCohortNow } from "@/lib/classCohort";
@@ -11,7 +11,7 @@ import { studentDays } from "@/lib/studentDays";
 import { safe } from "@/lib/safe";
 import { buildTodayBoard, type BoardStudent, type BookCount, type TodayBoard as Board } from "@/lib/todayBoard";
 
-const slotName = (s: string | null) => (s === "am" || s === "pm" ? TIME_SLOTS[s] : "시간 미정");
+const slotName = (s: string | null) => (s && isTimeSlot(s) ? TIME_SLOTS[s] : "시간 미정");
 const klass = (s: BoardStudent) => `${COURSES[s.course].label}${s.track !== "all" ? ` ${TRACKS[s.track]}` : ""}`;
 
 async function load(): Promise<Board | null> {
@@ -43,7 +43,7 @@ async function load(): Promise<Board | null> {
 // 시간대(오전 → 저녁 → 미정) → 반마다 한 줄: 인원 + 이름(쉼표). 이름을 누르면 학생 통합 화면 (2026-12-02 Vella: 리스트로 한눈에)
 function GroupList({ rows, empty = "없어요" }: { rows: { s: BoardStudent; note?: string }[]; empty?: string }) {
   if (rows.length === 0) return <p className="text-sm text-slate-400">{empty}</p>;
-  const groups = (["am", "pm", null] as const).flatMap((slot) => {
+  const groups = (["am", "af", "pm", null] as const).flatMap((slot) => {
     const mine = rows.filter((r) => (r.s.slot ?? null) === slot);
     return [...new Set(mine.map((r) => klass(r.s)))].map((k, n) => ({ slot, first: n === 0, k, list: mine.filter((r) => klass(r.s) === k) }));
   });
@@ -82,7 +82,7 @@ export default async function TodayBoard() {
   const giveNext = b.give.filter((g) => g.when === "next");
   const giveLater = b.give.filter((g) => g.when === "later");
   // 표: 시간대(오전 → 저녁 → 미정) → 반마다 한 줄
-  const order = ["am", "pm", null] as const;
+  const order = ["am", "af", "pm", null] as const;
   const giveRows = order.flatMap((slot) => {
     const mine = b.give.filter((g) => (g.s.slot ?? null) === slot);
     const classes = [...new Set(mine.map((g) => klass(g.s)))];

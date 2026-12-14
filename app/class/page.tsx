@@ -4,7 +4,7 @@ import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -244,8 +244,11 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     safe("preCourse", () => preCourseFor(apps, today), null),
     safe("chatRoom", () => chatRoomFor(apps, today), null as ChatRoom),
   ]);
+  // 시간대 탭: 그 달 내 반에 있는 시간대만 (평달 오전·저녁 / 방학 달 오전·오후·저녁, 문풀반·속성반은 저녁 없음)
+  const tabApp = liveApp ?? paid[0] ?? null;
+  const tabSlots: TimeSlot[] = tabApp ? slotsFor(tabApp.cohort, tabApp) : ["am", "pm"];
   const ownSlot: TimeSlot = liveApp?.slot ?? paid[0]?.slot ?? "am";
-  const tab: TimeSlot = t === "am" || t === "pm" ? t : ownSlot;
+  const tab: TimeSlot = t && isTimeSlot(t) && tabSlots.includes(t) ? t : ownSlot;
 
   // 맨 위 "🔴 라이브 입장": 고른 시간대 수업 10분 전 ~ 종료까지 빨간색, 그 외엔 다음 라이브 안내
   // 다가오는 특강 신청 (취소 제외) → 라이브 버튼 아래 작은 카드
@@ -359,10 +362,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       <div className="space-y-6">
       {paid.length > 0 && (
         <div>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9]">
-            {(["am", "pm"] as const).map((s) => (
+          <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {tabSlots.map((s) => (
               <Link key={s} href={`/class?t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
-                <span className="inline-flex items-center gap-1.5"><Icon name={s === "am" ? "sun" : "moon"} size={20} />{s === "am" ? "오전반" : "저녁반"}</span>
+                <span className="inline-flex items-center gap-1.5"><Icon name={slotIcon(s)} size={20} />{TIME_SLOTS[s]}</span>
               </Link>
             ))}
           </div>

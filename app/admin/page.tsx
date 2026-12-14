@@ -3,7 +3,7 @@ import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
-import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal } from "@/lib/config";
+import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal } from "@/lib/config";
 import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
@@ -38,7 +38,7 @@ type Filters = { k: string; p: string; b: string; t: string; q: string; c: strin
 const KIND_FILTERS = [["all", "전체"], ["onsite", "현장"], ["online", "불라방"]] as const;
 const PAY_FILTERS = [["all", "전체"], ["pending", "미납"], ["paid", "납부 완료"], ["refunded", "환불"], ["cancelled", "취소"]] as const;
 const isPaid = (a: Application) => a.status === "paid" || a.status === "shipped";
-const SLOT_ORDER: (TimeSlot | null)[] = ["am", "pm", null];
+const SLOT_ORDER: (TimeSlot | null)[] = ["am", "af", "pm", null]; // 오후반은 방학 시간표 달(1~2월)에만 있어요
 const BOOK_FILTERS = [["all", "전체"], ["todo", "수령·발송 대기"], ["done", "수령·발송 완료"]] as const;
 // 수강증 자동 확인 (SQL 40): 확인 필요 = 선생님이 봐야 하는 신청, 확인됨 = 자동 확인·선생님 확인, 없음 = 수강증 없이 받은 예전 신청
 const RECEIPT_FILTERS = [["all", "전체"], ["review", "확인 필요"], ["ok", "확인됨"], ["none", "수강증 없음"]] as const;
@@ -144,8 +144,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
               <input type="hidden" name="id" value={a.id} />
               <select name="slot" defaultValue={a.slot ?? ""} required className="input !w-32 !py-1.5 text-sm">
                 {!a.slot && <option value="" disabled>시간 선택</option>}
-                <option value="am">오전반</option>
-                <option value="pm">저녁반</option>
+                {[...new Set([...slotsFor(a.cohort, a), ...(a.slot ? [a.slot] : [])])].map((sl) => <option key={sl} value={sl}>{TIME_SLOTS[sl]}</option>)}
               </select>
               <button className="btn-ghost !py-1.5 text-sm">시간 저장</button>
             </CloseOnSubmitForm>
@@ -278,6 +277,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
     return true;
   });
   const list = t === "all" ? beforeSlot : beforeSlot.filter((a) => a.slot === t);
+  // 시간대 탭: 오후반은 방학 시간표 달이거나 오후반 학생이 있을 때만 보여요
+  const slotTabs = ([["am", "오전반"], ["af", "오후반"], ["pm", "저녁반"], ["all", "전체"]] as const).filter(([v]) => v !== "af" || isVacation(c) || beforeSlot.some((a) => a.slot === "af"));
 
   const count = (fn: (a: Application) => boolean) => all.filter(fn).length;
   const missions = new Map((await listMissions(list.map((a) => a.id))).map((m) => [m.app_id, m]));
@@ -465,7 +466,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       {unslotted.length > 0 && (
         <CloseOnSubmitForm id="slot" action={bulkChangeSlot} className="block scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm">
           <p className="flex items-center gap-1.5 font-jua text-xl text-sky-ink"><Icon name="clock" size={26} />수강 시간을 정해야 하는 학생 {unslotted.length}명</p>
-          <p className="mt-1 text-sm text-slate-600">예전에 신청해서 오전/저녁이 비어 있어요. 체크한 뒤 오전반 또는 저녁반을 눌러 주세요.</p>
+          <p className="mt-1 text-sm text-slate-600">예전에 신청해서 수강 시간이 비어 있어요. 체크한 뒤 시간대를 눌러 주세요.</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-bold text-sky-ink"><SelectAll group="unslotted" /> {unslotted.length}명 전체 선택</label>
           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {unslotted.map((a) => (
@@ -478,8 +479,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
               </li>
             ))}
           </ul>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className={`mt-3 grid gap-2 ${isVacation(now) ? "grid-cols-3" : "grid-cols-2"}`}>
             <button name="slot" value="am" className="btn gap-1 !py-2.5 !text-base"><Icon name="sun" size={20} />오전반으로</button>
+            {isVacation(now) && <button name="slot" value="af" className="btn gap-1 !py-2.5 !text-base"><Icon name="noon" size={20} />오후반으로</button>}
             <button name="slot" value="pm" className="btn gap-1 !py-2.5 !text-base"><Icon name="moon" size={20} />저녁반으로</button>
           </div>
         </CloseOnSubmitForm>
@@ -583,10 +585,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       </div>
 
       {/* 수강 시간 탭: 수강 형태·납부 필터와 같이 써요 (예: 현장 + 오전반) */}
-      <div className="grid grid-cols-3 gap-2">
-        {([["am", "오전반"], ["pm", "저녁반"], ["all", "전체"]] as const).map(([v, label]) => (
+      <div className={`grid gap-2 ${slotTabs.length > 3 ? "grid-cols-4" : "grid-cols-3"}`}>
+        {slotTabs.map(([v, label]) => (
           <a key={v} href={link({ t: v })} className={`rounded-2xl px-3 py-3 text-center font-jua text-lg ${t === v ? "bg-sky-deep text-white shadow" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}>
-            {v !== "all" && <Icon name={v === "am" ? "sun" : "moon"} size={20} className="mr-1" />}{label} <span className="text-base">{v === "all" ? beforeSlot.length : beforeSlot.filter((a) => a.slot === v).length}명</span>
+            {v !== "all" && <Icon name={slotIcon(v)} size={20} className="mr-1" />}{label} <span className="text-base">{v === "all" ? beforeSlot.length : beforeSlot.filter((a) => a.slot === v).length}명</span>
           </a>
         ))}
       </div>
@@ -640,8 +642,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
             <div className="absolute left-0 z-20 mt-1 flex gap-2 rounded-2xl bg-white p-3 shadow-lg">
               <select name="slot" className="input !w-36 !py-2">
                 <option value="am">오전반</option>
+                {slotTabs.some(([v]) => v === "af") && <option value="af">오후반</option>}
                 <option value="pm">저녁반</option>
-                
               </select>
               <button formAction={bulkChangeSlot} className="btn-ghost whitespace-nowrap !py-2">변경</button>
             </div>
@@ -660,7 +662,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
         <div key={sec.sk} className="space-y-3">
           <label className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${sec.slot ? "bg-sky-soft" : "bg-amber-50"}`}>
             <SelectAll group={`${sec.sk}-`} prefix />
-            <h2 className={`flex items-center gap-1.5 font-jua text-2xl ${sec.slot ? "text-sky-ink" : "text-amber-700"}`}><Icon name={sec.slot === "am" ? "sun" : sec.slot === "pm" ? "moon" : "clock"} size={28} />{slotTag(sec.slot)} <span className="text-lg">({sec.total}명)</span></h2>
+            <h2 className={`flex items-center gap-1.5 font-jua text-2xl ${sec.slot ? "text-sky-ink" : "text-amber-700"}`}><Icon name={slotIcon(sec.slot)} size={28} />{slotTag(sec.slot)} <span className="text-lg">({sec.total}명)</span></h2>
           </label>
           {sec.groups.map((g) => {
             const pending = g.items.filter((a) => a.status === "pending").length;

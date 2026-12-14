@@ -6,6 +6,7 @@ import { getSetting } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import { jsonLdHtml, pageMeta } from "@/lib/seo";
 import Timetable from "@/components/Timetable";
+import { signupMonths } from "@/lib/signupMonthsServer";
 
 export const metadata = pageMeta(
   "벨라토익 소개·반 구성·시간표 | 부산 서면 토익",
@@ -31,9 +32,10 @@ const CARE = [
 ];
 
 export default async function AboutPage() {
-  const [kakao, blogSetting] = await Promise.all([
+  const [kakao, blogSetting, months] = await Promise.all([
     safe("about.kakao", () => getSetting("kakao_channel_url"), ""),
     safe("about.blog", () => getSetting("blog_url"), ""),
+    safe("about.months", () => signupMonths(), []), // 시간표는 지금 신청받는 달 것 (방학 달은 시간이 달라요)
   ]);
   const links = [
     { href: blogSetting || BLOG_URL, label: "네이버 블로그", sub: "토익 자료·공지", bg: "#e8f8ef" },
@@ -70,7 +72,7 @@ export default async function AboutPage() {
         <p className="text-center text-sm text-slate-500">YBM 서면에서 수강 등록 후, 이 홈페이지에서 교재비를 신청해요.</p>
       </section>
 
-      <Timetable />
+      <Timetable cohort={months.at(-1)?.cohort} />
 
       <section className="card space-y-4">
         <h2 className="flex flex-wrap items-center gap-2 font-jua text-2xl text-sky-ink"><Icon name="school" size={32} />현장 수업 · <Icon name="laptop" size={32} />라이브 수업</h2>

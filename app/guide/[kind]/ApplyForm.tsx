@@ -10,7 +10,7 @@ import ReceiptStep from "./ReceiptStep";
 import { BRING_BOOKS_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
 import { scheduleClassFor } from "@/lib/schedule";
 import {
-  BOOKS, COURSES, KINDS, TRACKS, PICKUPS, SHIPPING_FEE, TIME_SLOTS, booksFor, isAlt, calcAmount, slotLabel, todayKST, won,
+  BOOKS, COURSES, KINDS, TRACKS, PICKUPS, SHIPPING_FEE, TIME_SLOTS, slotsFor, booksFor, isAlt, calcAmount, slotLabel, todayKST, won,
   type CourseId, type Kind, type Pickup, type TimeSlot, type Track,
 } from "@/lib/config";
 
@@ -54,7 +54,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   const [course, setCourse] = useState<CourseId | null>(null);
   const [track, setTrack] = useState<Track>("all");
   const [continuing, setContinuing] = useState<boolean | null>(null);
-  const [slot, setSlot] = useState<TimeSlot | null>(null);
+  const [slotRaw, setSlot] = useState<TimeSlot | null>(null);
+  // 그 달 그 반에 있는 시간대만 (방학 달은 오전·오후·저녁, 반마다 달라요). 달·반을 바꿔 없는 시간대가 되면 다시 골라요.
+  const slotChoices = course ? slotsFor(month, { course, track }) : [];
+  const slot = slotRaw && slotChoices.includes(slotRaw) ? slotRaw : null;
   const [pickup, setPickup] = useState<Pickup>(kind === "onsite" ? "classroom" : "delivery");
   const [phone, setPhone] = useState("");
   const [zip, setZip] = useState("");
@@ -192,7 +195,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           <div className="rounded-3xl bg-gradient-to-br from-[#4fb3e8] via-sky-deep to-[#1f78ad] p-5 text-white shadow-[0_10px_26px_rgba(43,143,199,0.3)]">
             <p className="text-sm opacity-85">수강증으로 확인한 내 반</p>
             <p className="mt-1 font-jua text-2xl leading-snug">{classTextWithLevel({ cohort: month, course, track, slot })}</p>
-            <p className="text-sm opacity-90">{KINDS[kind].label} · {slotLabel({ course, track }, slot)}</p>
+            <p className="text-sm opacity-90">{KINDS[kind].label} · {slotLabel({ cohort: month, course, track }, slot)}</p>
             <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-white/15 p-4">
               <span className="min-w-0">
                 <b className="block font-jua text-lg">교재 {books.length}권{askContinuing && continuing === true ? " · 이어듣기" : ""}</b>
@@ -278,9 +281,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
       {course && (
         <div>
           <p className="label">3. 수강 시간</p>
-          <div className="grid grid-cols-2 gap-3">
-            {(Object.keys(TIME_SLOTS) as TimeSlot[]).map((s) => {
-              const [name, time] = slotLabel({ course, track }, s).split(" ");
+          <div className={`grid gap-3 ${slotChoices.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {slotChoices.map((s) => {
+              const [name, time] = slotLabel({ cohort: month, course, track }, s).split(" ");
               return (
                 <button type="button" key={s} onClick={() => setSlot(s)} disabled={locked && slot !== s} className={`${choice(slot === s)} text-center disabled:opacity-40`}>
                   <span className="font-jua block text-lg text-sky-ink">{name}</span>
@@ -450,7 +453,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             <div className="rounded-2xl bg-sky-soft p-4 text-center">
               <p className="text-sm text-slate-500">{KINDS[kind].label}</p>
               <p className="font-jua text-2xl text-sky-ink">{COURSES[course].label} {TRACKS[track]}</p>
-              <p className="font-jua text-xl text-sky-deep">{slotLabel({ course, track }, slot)}</p>
+              <p className="font-jua text-xl text-sky-deep">{slotLabel({ cohort: month, course, track }, slot)}</p>
               {plan?.continuing && <p className="text-sm text-slate-600">이어듣기 (지난달 기록 확인 · LC 교재만)</p>}
             </div>
             <p className={`rounded-xl p-3 text-center text-sm font-bold ${locked ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>

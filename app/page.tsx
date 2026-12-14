@@ -14,7 +14,7 @@ import { publicSpecials } from "@/lib/specialPlan";
 import { jsonLdHtml } from "@/lib/seo";
 import { TOUR_OPEN } from "@/lib/tourOpen";
 import { deadlineBadge, specialDay, specialRegistrationOpen } from "@/lib/special";
-import { COURSE_CARDS, startLabel } from "@/lib/homeCourses";
+import { courseCards, startLabel } from "@/lib/homeCourses";
 import { homeCourseMonth } from "@/lib/homeCoursesServer";
 import { studentDashboard } from "@/lib/dashboard";
 import StudentDashboard from "./StudentDashboard";
@@ -187,7 +187,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
             title={courseTitle}
             sub={`${BRAND.centerShort} · 모든 반이 현장과 불라방(실시간 라이브) 둘 다 열려요`}
           />
-          <Courses cards={COURSE_CARDS} starts={starts} />
+          <Courses cards={courseCards(courseMonth?.cohort)} starts={starts} />
           <div className="h-card note-card rv">
             <p>{COURSE_NOTE}</p>
             <ul>{COURSE_EVENTS.map((e) => <li key={e}>{e}</li>)}</ul>

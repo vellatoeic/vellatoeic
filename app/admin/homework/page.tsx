@@ -23,7 +23,7 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
   const days = [...new Set(rows.map((h) => h.day))].sort().reverse();
   const d = days.includes(sp.d ?? "") ? sp.d! : days[0] ?? "";
   const course = sp.c === "start" || sp.c === "solve" || sp.c === "intensive" ? sp.c : "";
-  const slot = sp.t === "am" || sp.t === "pm" ? sp.t : "";
+  const slot = sp.t === "am" || sp.t === "af" || sp.t === "pm" ? sp.t : "";
   const all = sp.all === "1"; // 기본: 아직 안 본 숙제(+ 학생 답글이 달린 숙제)만
   const feedbackAll = await listHomeworkFeedback(rows.filter((h) => h.day === d).map((h) => h.app_id));
   const replied = new Set(feedbackAll.filter((f) => f.day === d && f.reply).map((f) => f.app_id));
@@ -70,7 +70,7 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               <Link href={href({ c: "", t: "" })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${!course && !slot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>전체 <span className="font-normal opacity-80">{count("", "")}명</span></Link>
-              {(["start", "solve", "intensive"] as const).flatMap((c) => (["am", "pm"] as const).map((t) => ({ c, t, n: count(c, t) }))).filter((g) => g.n > 0 || (g.c === course && g.t === slot)).map((g) => (
+              {(["start", "solve", "intensive"] as const).flatMap((c) => (["am", "af", "pm"] as const).map((t) => ({ c, t, n: count(c, t) }))).filter((g) => g.n > 0 || (g.c === course && g.t === slot)).map((g) => (
                 <Link key={`${g.c}-${g.t}`} href={href({ c: g.c, t: g.t })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${course === g.c && slot === g.t ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
                   {COURSES[g.c].label} · {TIME_SLOTS[g.t]} <span className="font-normal opacity-80">{g.n}명</span>
                 </Link>

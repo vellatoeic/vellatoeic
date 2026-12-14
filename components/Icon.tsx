@@ -23,6 +23,14 @@ const SVG: Record<string, React.ReactNode> = {
       <ellipse cx="20.5" cy="19.5" rx="4.5" ry="2.4" fill="#fff" opacity=".6" transform="rotate(-30 20.5 19.5)" />
     </g>
   ),
+  noon: (
+    <g>
+      <circle cx="19" cy="19" r="9.5" fill="url(#vt-sun)" />
+      <g stroke="url(#vt-sun)" strokeWidth="3.6" strokeLinecap="round"><path d="M19 3v4M3 19h4M7.7 7.7l2.8 2.8M30.3 7.7l-2.8 2.8M7.7 30.3l2.8-2.8" /></g>
+      <path d="M17 40a8 8 0 0 1 1.2-15.9A10.5 10.5 0 0 1 38.4 27 6.6 6.6 0 0 1 37.5 40Z" fill="url(#vt-sky)" />
+      <ellipse cx="24" cy="29" rx="5" ry="2" fill="#fff" opacity=".55" transform="rotate(-18 24 29)" />
+    </g>
+  ),
   moon: (
     <g>
       <path d="M30.5 6.5A18 18 0 1 0 41.5 33 15 15 0 0 1 30.5 6.5Z" fill="url(#vt-moon)" />

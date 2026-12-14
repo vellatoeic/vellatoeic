@@ -9,7 +9,7 @@ import StudentTabBar from "@/components/StudentTabBar";
 import NoticePopupHost from "@/components/notices/NoticePopupHost";
 import AudioPopup from "@/components/audio/AudioPopup";
 import AddToHome from "@/components/AddToHome";
-import { COURSES, KINDS, TIME_SLOTS, TRACKS, missionTotal } from "@/lib/config";
+import { COURSES, KINDS, TIME_SLOTS, TRACKS, missionTotal, slotIcon } from "@/lib/config";
 import { specialDay } from "@/lib/special";
 import type { Dashboard } from "@/lib/dashboard";
 import PreCourseCard from "@/components/PreCourseCard";
@@ -81,7 +81,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
         <h1>{d.cohortMonth}월 강의실</h1>
         <p className="sd-chips">
           <span className="sd-chip">{COURSES[a.course].label} {TRACKS[a.track]}</span>
-          {slot && <span className="sd-chip"><Icon name={slot === "am" ? "sun" : "moon"} size={16} />{TIME_SLOTS[slot]}</span>}
+          {slot && <span className="sd-chip"><Icon name={slotIcon(slot)} size={16} />{TIME_SLOTS[slot]}</span>}
           <span className="sd-chip"><Icon name={a.kind === "onsite" ? "school" : "laptop"} size={16} />{KINDS[a.kind].short}</span>
         </p>
       </header>
