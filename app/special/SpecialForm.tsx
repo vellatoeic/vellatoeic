@@ -40,7 +40,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
           <input type="hidden" name="event_id" value={single.id} />
           <span className="flex flex-wrap items-center gap-x-2 text-sm text-sky-deep">{single.round && <span className="rounded-full bg-sky-deep px-2.5 py-0.5 font-jua text-xs text-white">{single.round}</span>}{single.when}{single.badge && <span className="rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{single.badge}</span>}</span>
           <b className="mt-0.5 block font-jua text-xl text-sky-ink"><IconText text={single.title} /></b>
-          {single.review && !passed.includes(single.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 쓴 수강생만 신청해요</span>}
+          {single.review && !passed.includes(single.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 남기면 무료 특강을 들을 수 있어요</span>}
           {single.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
         </div>
       ) : (
@@ -57,7 +57,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
                 {event.closed
                   ? <span className="mt-1 block text-sm font-bold text-slate-500">{event.opens ?? "신청이 마감됐어요"}</span>
                   : event.badge && <span className="mt-1 inline-block rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{event.badge}</span>}
-                {!event.closed && event.review && !passed.includes(event.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 쓴 수강생만 신청해요</span>}
+                {!event.closed && event.review && !passed.includes(event.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 남기면 무료 특강을 들을 수 있어요</span>}
                 {!event.closed && event.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
               </span>
             </label>
@@ -67,7 +67,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       )}
 
       {needReview && picked && <ReviewUpload eventId={picked.id} onPass={() => setPassed((x) => [...x, picked.id])} />}
-      {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기를 확인했어요. 이제 신청할 수 있어요!</p>}
+      {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기 고마워요! 이제 무료 특강을 신청할 수 있어요</p>}
 
       {picked && <div>
         <p className="label">참여 방법</p>
@@ -91,7 +91,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       </div>}
 
       {state.error && <p className="text-sm font-bold text-red-600">{state.error}</p>}
-      <button className="btn w-full" disabled={pending || needReview || events.every((e) => e.closed)}>{pending ? "신청 중…" : events.every((e) => e.closed) ? (events.some((e) => e.opens) ? "아직 신청 전이에요" : "신청이 마감됐어요") : needReview ? "후기 캡처를 먼저 올려 주세요" : "특강 신청하기"}</button>
+      <button className="btn w-full" disabled={pending || needReview || events.every((e) => e.closed)}>{pending ? "신청 중…" : events.every((e) => e.closed) ? (events.some((e) => e.opens) ? "아직 신청 전이에요" : "신청이 마감됐어요") : needReview ? "후기 캡처를 올리면 신청할 수 있어요" : "특강 신청하기"}</button>
     </form>
   );
 }

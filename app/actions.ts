@@ -1150,7 +1150,7 @@ export async function registerSpecialLecture(_: FormState, fd: FormData): Promis
   }
   // 후기가 필요한 특강(2회차): 네이버 후기 캡처가 확인된 수강생만 (현장·불라방 모두)
   if (event.review_required && !(await reviewPassesFor(paid.map((a) => a.id))).some((p) => p.special_lecture_id === eventId)) {
-    return { error: "이 특강은 네이버 후기를 쓴 수강생만 신청할 수 있어요. 위에서 후기 캡처를 먼저 올려 주세요." };
+    return { error: "네이버 후기를 남기면 이 무료 특강을 들을 수 있어요. 위에서 후기 캡처를 올려 주세요." };
   }
   if (mode === "onsite" && (await onsiteFull(eventId))) return { error: `${FULL_MSG} 불라방으로 신청해 주세요.` };
   const deposit = needsDeposit(event);

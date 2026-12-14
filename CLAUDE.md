@@ -180,6 +180,7 @@
 
 - 특강 규칙은 특강마다(SQL 52, 2026-11-29 Vella · 지난번 '12월부터 보증금 없음'을 바꿈): special_lectures.deposit_required(현장 보증금 1만 원 · 수강생·비수강생 모두 · 30분 안 입금, 비어 있으면 예전 날짜 규칙) · review_required(수강생은 네이버 후기 캡처가 확인돼야 신청, 현장·불라방 모두 · 비수강생은 해당 없음) · opens_at(신청 오픈 시각). 매달 기본: 1회차 = 보증금 / 2회차 = 보증금 없음 + 후기 + 개강 3주차(특강 주) 월요일 0시 오픈(lib/specialPlan.ts draftRules, 초안 만들 때 자동). 12월: 12/5 보증금, 12/19 후기 · 12/14(월) 0시 오픈 · 비수강생은 바로 신청. [특강 관리] 수정 칸 '신청 규칙'에서 바꿔요.
 - 네이버 후기 확인: /special에서 후기 필요 특강을 고르면 '후기 캡처 올리기'(app/special/ReviewUpload.tsx → app/specialReviewActions.ts). 서버가 글자를 읽어(lib/specialReview.ts judgeNaverReview: 후기 글자 + 학원 글자 + 30자 이상) 통과하면 special_review_passes에 기록하고 신청이 열려요. 사진은 저장 안 함(지문만, 다른 학생이 같은 캡처를 쓰면 막음). 글자 읽기는 수강증과 같은 월 상한. 자동 확인이 안 되는 학생은 [특강 관리] 그 특강의 '후기 확인 · 신청 열어 주기'(이름)로 직접 열어요. next.config 추적에 /special 포함.
+- 후기 특강 문구(2026-12-14 Vella): '후기를 쓴 수강생만 신청'처럼 강제하는 말투가 아니라 '후기를 남기면 무료 특강을 들을 수 있어요'라는 혜택 느낌으로 써요(app/special/SpecialForm.tsx · ReviewUpload.tsx · 서버 안내). 규칙(후기 캡처 확인 뒤 신청)은 그대로.
 - 특강 남은 자리 수는 학생에게 보여주지 않아요(다 찼을 때만 안내, 관리 화면 '정원 n/90'). 개인번호(답안지 수험번호 칸) 안내는 제목에 '모의고사'가 있는 특강에서만(lib/special.ts isMockSpecial).
 - 납부 뒤 질문 없음(2026-11-29): 휴대폰·목표 점수·공부 이유를 /welcome에서 묻지 않아요(카카오·구글 연결 단계만). 휴대폰 번호는 첫 수업 미션 소개의 필수 칸(student_profiles.phone 저장, 불라방 신청서 번호·전에 적은 번호는 미리 채움). 테스트 tests/special-rules.test.ts · tests/profile.test.ts.
 

@@ -41,5 +41,5 @@ export async function submitSpecialReview(fd: FormData): Promise<ReviewResult> {
   if (!verdict.ok) return { ok: false, message: verdict.reason };
   await saveReviewPass({ special_lecture_id: event.id, application_id: mine[0].id, image_hash: hash, via: "ocr" });
   revalidatePath("/special");
-  return { ok: true, message: "후기를 확인했어요. 이제 특강을 신청할 수 있어요!" };
+  return { ok: true, message: "후기 고마워요! 이제 무료 특강을 신청할 수 있어요." };
 }

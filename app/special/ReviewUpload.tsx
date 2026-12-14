@@ -47,8 +47,8 @@ export default function ReviewUpload({ eventId, onPass }: { eventId: string; onP
 
   return (
     <div className="space-y-2 rounded-2xl border-2 border-dashed border-sky-main bg-white p-4">
-      <p className="font-jua text-lg text-sky-ink">네이버 후기를 쓴 수강생만 신청할 수 있어요</p>
-      <p className="text-sm leading-relaxed text-slate-600">네이버에 벨라토익 후기를 쓰고, <b className="text-sky-ink">내가 쓴 후기 화면을 캡처</b>해서 올려 주세요. 확인되면 바로 신청이 열려요. 학원 이름과 후기 글이 함께 보이게 캡처해 주세요.</p>
+      <p className="font-jua text-lg text-sky-ink">후기를 남기면 무료 특강을 들을 수 있어요</p>
+      <p className="text-sm leading-relaxed text-slate-600">네이버에 벨라토익 후기를 남겨 주시면 이번 특강을 무료로 들을 수 있어요. <b className="text-sky-ink">내가 쓴 후기 화면을 캡처</b>해서 올리면 바로 신청이 열려요. 학원 이름과 후기 글이 함께 보이게 캡처해 주세요.</p>
       <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="btn-ghost w-full !py-2">{busy ? "후기를 확인하고 있어요… (5~10초)" : "후기 캡처 올리기"}</button>
       {msg && <p className="text-sm font-bold text-red-600" aria-live="polite">{msg}</p>}
