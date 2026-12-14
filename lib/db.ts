@@ -252,6 +252,7 @@ type Mem = {
   profiles?: StudentProfile[];
   exams?: ExamInfoRow[];
   prospects?: Prospect[];
+  leadNotes?: LeadNote[];
 };
 const g = globalThis as unknown as { __vellaMem?: Mem };
 const mem: Mem = (g.__vellaMem ??= { apps: [], lectures: [], settings: {}, attendance: [], homework: [], photos: {}, specialLectures: [], specialRegistrations: [], specialMaterials: [], missions: [], audios: [], faq: [], questions: [], depositEvents: [], testResults: [], testOverrides: [], testDoubles: [], notices: [], noticeReads: [], ybmOrders: [], loginLinks: [], receiptChecks: [] });
@@ -2483,4 +2484,36 @@ export async function setExamPublished(examId: string, published: boolean) {
   }
   const e = (mem.exams ?? []).find((x) => x.exam_id === examId);
   if (e) Object.assign(e, patch);
+}
+
+// ── 잠재 고객 관리 (SQL 101, 관리 [운영]) ─────────
+// 카카오·구글 계정 번호(account_id)마다 상태와 쌤 메모. 학생에게는 안 보여요.
+export type LeadStatus = "todo" | "contacted" | "joined" | "pass";
+export type LeadNote = { account_id: string; status: LeadStatus; note: string | null; updated_at: string };
+
+export async function listLeadNotes(): Promise<LeadNote[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<LeadNote>((from, to) => db.from("lead_notes").select("*").order("account_id").range(from, to));
+  }
+  return [...(mem.leadNotes ?? [])];
+}
+
+export async function saveLeadNote(row: Pick<LeadNote, "account_id" | "status" | "note">) {
+  const full = { ...row, updated_at: new Date().toISOString() };
+  if (sb) {
+    const { error } = await sb.from("lead_notes").upsert(full, { onConflict: "account_id" });
+    if (error) throw error;
+    return;
+  }
+  mem.leadNotes = [...(mem.leadNotes ?? []).filter((x) => x.account_id !== row.account_id), full];
+}
+
+// 모든 카카오·구글 계정 (관리 [운영]의 '가입만 한 사람' 찾기용)
+export async function listAllLoginLinks(): Promise<LoginLink[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<LoginLink>((from, to) => db.from("login_links").select("*").order("created_at", { ascending: false }).order("subject").range(from, to));
+  }
+  return [...mem.loginLinks];
 }

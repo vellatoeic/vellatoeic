@@ -8,7 +8,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat, HEARD_FROM, HEARD_ETC } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveLeadNote, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1660,6 +1660,19 @@ export async function saveStudentAdminNote(no: string, note: string): Promise<{ 
   if (!/^[1-9][0-9]{5}$/.test(no)) return { error: "개인번호가 없는 학생이에요." };
   await saveStudentNote(no, note.replace(/\r/g, "").trim().slice(0, 500));
   revalidatePath("/admin/students");
+  return { ok: true };
+}
+
+// 관리자: 잠재 고객 상태·메모 (관리 [운영], SQL 101). 계정 번호별.
+export async function saveLead(accountId: string, status: string, note: string): Promise<{ ok?: true; error?: string }> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  if (!accountId || accountId.length > 80) return { error: "저장할 사람을 찾지 못했어요." };
+  if (status !== "todo" && status !== "contacted" && status !== "joined" && status !== "pass") return { error: "상태를 다시 골라 주세요." };
+  try {
+    await saveLeadNote({ account_id: accountId, status, note: note.replace(/\s+/g, " ").trim().slice(0, 200) || null });
+  } catch {
+    return { error: "저장하지 못했어요. 다시 눌러 주세요." };
+  }
   return { ok: true };
 }
 

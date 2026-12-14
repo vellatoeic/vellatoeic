@@ -3,10 +3,15 @@ import LoginForm from "../LoginForm";
 import AdminTabs from "../AdminTabs";
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
-import { isPreview, listCohortApplications, listMissions } from "@/lib/db";
+import { isPreview, getSetting, listAllLoginLinks, listApplications, listLeadNotes, listMissions, listProspects, listSpecialLectures, listSpecialRegistrations } from "@/lib/db";
 import { classCohortNow } from "@/lib/classCohort";
 import { shiftMonth } from "@/lib/signupMonths";
-import { heardTally, monthRows, studentKey } from "@/lib/ops";
+import { COURSES, TRACKS } from "@/lib/config";
+import { parseAdminLogins } from "@/lib/socialLogin";
+import { specialDay } from "@/lib/special";
+import { safe } from "@/lib/safe";
+import { buildLeads, heardTally, keepRow, studentKey } from "@/lib/ops";
+import LeadTable from "./LeadTable";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "운영 · 관리", robots: { index: false } };
@@ -14,17 +19,37 @@ export const metadata = { title: "운영 · 관리", robots: { index: false } };
 const month = (c: string) => `${Number(c.slice(5, 7))}월`;
 const card = "rounded-[20px] bg-white p-5 shadow-[0_2px_0_#d5ecf9]";
 
-// 관리 [운영] (2026-12-14 Vella: 경로별 인원 집계 등 운영에 필요한 것을 한곳에). 보기만 하는 화면이에요.
+// 관리 [운영] (2026-12-14 Vella: 유입과 유지를 위한 탭 — 등록 경로 · 잠재 고객 · 이어 듣기). 달별 인원 숫자는 [신청 관리]에서 봐요.
 export default async function OpsPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const now = await classCohortNow();
   const cohorts = [-2, -1, 0, 1].map((n) => shiftMonth(now, n));
   const picked = (await searchParams).c;
   const cohort = picked === "all" || (picked && cohorts.includes(picked)) ? picked : now;
-  // 앞 달과 비교하려고 한 달 더 읽어요
-  const lists = await Promise.all([shiftMonth(cohorts[0], -1), ...cohorts].map((c) => listCohortApplications(c)));
-  const apps = lists.flat();
-  const months = monthRows(cohorts, apps, (c) => shiftMonth(c, -1)).filter((m) => m.total + m.pending + m.refunded > 0);
+  const all = await listApplications();
+  const apps = all.filter((a) => a.cancel_reason !== "timeout"); // 30분 자동 취소는 빼요
+
+  // 유지: 지난달 → 이번 달, 이번 달 → 다음 달
+  const keeps = [keepRow(apps, shiftMonth(now, -1), now), keepRow(apps, now, shiftMonth(now, 1))].filter((k) => k.total > 0);
+
+  // 유입: 잠재 고객 (특강만 들은 비수강생 + 가입만 한 사람). 관리자 계정은 빼요.
+  const [prospects, links, notes, regs, events, adminRaw] = await Promise.all([
+    safe("ops.prospects", () => listProspects(), []),
+    safe("ops.links", () => listAllLoginLinks(), []),
+    safe("ops.notes", () => listLeadNotes(), []),
+    safe("ops.regs", () => listSpecialRegistrations(), []),
+    safe("ops.events", () => listSpecialLectures(), []),
+    safe("ops.admins", () => getSetting("admin_logins"), null),
+  ]);
+  const admins = parseAdminLogins(adminRaw);
+  const skip = new Set(links.filter((l) => admins.some((x) => x.p === l.provider && x.sub === l.subject)).map((l) => l.account_id));
+  const eventOf = new Map(events.map((e) => [e.id, e]));
+  const leads = buildLeads({
+    prospects, links, apps, notes, skip,
+    specialsOf: (pid) => regs.filter((r) => r.prospect_id === pid && r.deposit !== "cancelled").map((r) => eventOf.get(r.special_lecture_id)).filter((e) => !!e).map((e) => `${specialDay(e!.event_date)} ${e!.title}`),
+  });
+  const special = leads.filter((l) => l.type === "special");
+  const joined = special.filter((l) => l.joinedCohort);
 
   // 알게 된 경로: 고른 달(또는 전체) 납부 완료 학생의 소개 기록. 학생 한 명은 한 번만(가장 최근 기록).
   const paid = apps.filter((a) => (a.status === "paid" || a.status === "shipped") && (cohort === "all" ? cohorts.includes(a.cohort) : a.cohort === cohort));
@@ -44,11 +69,11 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
       <AdminTabs active="ops" />
       <div>
         <h1 className="font-jua text-3xl text-sky-ink">운영</h1>
-        <p className="mt-1 text-sm text-slate-500">운영에 참고할 숫자를 한곳에 모았어요. 보기만 하는 화면이라 여기서 바뀌는 것은 없어요.</p>
+        <p className="mt-1 text-sm text-slate-500">유입(어떻게 알고 왔는지 · 잠재 고객)과 유지(이어 듣기)를 한곳에서 봐요. 수강 인원 숫자는 [신청 관리]에 있어요.</p>
       </div>
 
       <section className={card}>
-        <h2 className="font-jua flex items-center gap-1.5 text-xl text-sky-ink"><Icon name="search" size={22} />벨라토익을 어떻게 알고 왔나요?</h2>
+        <h2 className="font-jua flex items-center gap-1.5 text-xl text-sky-ink"><Icon name="search" size={22} />등록 경로 · 벨라토익을 어떻게 알고 왔나요?</h2>
         <p className="mt-1 text-sm text-slate-500">첫 수업 미션 소개에서 학생이 고른 경로예요(여러 개 고를 수 있어 합계가 인원보다 많을 수 있어요). 납부 완료 학생 기준.</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {cohorts.map((c) => <Link key={c} href={`/admin/ops?c=${c}`} className={chip(cohort === c)}>{month(c)} 수강생</Link>)}
@@ -83,33 +108,37 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
       </section>
 
       <section className={card}>
-        <h2 className="font-jua flex items-center gap-1.5 text-xl text-sky-ink"><Icon name="doc" size={22} />달별 수강 인원</h2>
-        <p className="mt-1 text-sm text-slate-500">납부 완료 학생을 한 명씩 센 숫자예요. 이어 듣는 학생 = 바로 앞 달에도 수강한 학생(개인번호 · 카카오·구글 계정 기준, 없으면 이름).</p>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="text-left text-xs text-slate-500">
-                <th className="py-1.5 pr-2">수강 월</th><th className="pr-2 text-right">수강생</th><th className="pr-2 text-right">현장</th><th className="pr-2 text-right">불라방</th>
-                <th className="pr-2 text-right">시작반</th><th className="pr-2 text-right">문풀반</th><th className="pr-2 text-right">속성반</th>
-                <th className="pr-2 text-right">이어 듣기</th><th className="pr-2 text-right">새 학생</th><th className="pr-2 text-right">입금 대기</th><th className="text-right">환불</th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((m) => (
-                <tr key={m.cohort} className="border-t border-[#e6f4fc]">
-                  <td className="py-2 pr-2 font-bold text-sky-ink">{month(m.cohort)}{m.cohort === now && <span className="ml-1 rounded-full bg-sky-soft px-1.5 py-0.5 text-[11px] font-normal">수업 중</span>}</td>
-                  <td className="pr-2 text-right font-jua text-lg text-sky-deep">{m.total}</td>
-                  <td className="pr-2 text-right">{m.onsite}</td><td className="pr-2 text-right">{m.online}</td>
-                  <td className="pr-2 text-right">{m.start}</td><td className="pr-2 text-right">{m.solve}</td><td className="pr-2 text-right">{m.intensive}</td>
-                  <td className="pr-2 text-right">{m.again === null ? "-" : <>{m.again}{m.total > 0 && <span className="ml-1 text-xs text-slate-500">{Math.round((m.again / m.total) * 100)}%</span>}</>}</td>
-                  <td className="pr-2 text-right">{m.fresh ?? "-"}</td>
-                  <td className="pr-2 text-right">{m.pending || "-"}</td><td className="text-right">{m.refunded || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <h2 className="font-jua flex items-center gap-1.5 text-xl text-sky-ink"><Icon name="heart" size={22} />잠재 고객</h2>
+        <p className="mt-1 text-sm text-slate-500">아직 수강 신청을 하지 않은 사람이에요. <b>특강 비수강생</b> = 수강 신청 없이 특강만 신청한 사람(이름 · 휴대폰 있음), <b>가입만 함</b> = 카카오·구글로 로그인만 하고 교재 신청을 안 한 사람(연락처 없음 · 숫자 파악용).</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([["특강 비수강생", special.length], ["그중 등록함", joined.length], ["소식 동의", leads.filter((l) => l.news).length], ["가입만 함", leads.filter((l) => l.type === "signup").length]] as const).map(([t, n]) => (
+            <div key={t} className="rounded-2xl bg-[#f3f9fd] px-3 py-2.5"><span className="block text-xs text-slate-500">{t}</span><b className="font-jua text-2xl text-sky-deep">{n}</b><span className="ml-0.5 text-xs text-slate-500">명</span></div>
+          ))}
         </div>
-        <p className="mt-2 text-xs text-slate-500">한 학생이 반을 두 개 신청했으면 한 명으로 세고, 반은 그중 하나로 세요.</p>
+        <LeadTable leads={leads} />
+      </section>
+
+      <section className={card}>
+        <h2 className="font-jua flex items-center gap-1.5 text-xl text-sky-ink"><Icon name="repeat" size={22} />이어 듣기</h2>
+        <p className="mt-1 text-sm text-slate-500">앞 달 수강생(납부 완료) 중 다음 달도 신청한 학생이에요(입금 대기 포함 · 개인번호 → 카카오·구글 계정 → 이름으로 같은 학생을 찾아요).</p>
+        {keeps.length === 0 && <p className="mt-3 rounded-xl bg-[#f3f9fd] px-3 py-3 text-sm text-slate-500">아직 비교할 달이 없어요.</p>}
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          {keeps.map((k) => (
+            <div key={k.to} className="rounded-2xl bg-[#f3f9fd] p-4">
+              <p className="font-bold text-sky-ink">{month(k.from)} → {month(k.to)}{k.from === now && <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-normal text-slate-500">신청 받는 중</span>}</p>
+              <p className="mt-1"><b className="font-jua text-3xl text-sky-deep">{k.stay}</b><span className="text-sm text-slate-500"> / {k.total}명 · {Math.round((k.stay / k.total) * 100)}%</span></p>
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white"><i className="block h-full rounded-full bg-sky-deep" style={{ width: `${Math.round((k.stay / k.total) * 100)}%` }} /></div>
+              {k.left.length > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-sm text-sky-ink">아직 {month(k.to)} 신청이 없는 학생 {k.left.length}명</summary>
+                  <p className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-sm">
+                    {k.left.map((a) => <Link key={a.id} href={`/admin/students/${a.id}`} className="text-sky-deep underline">{a.name}<span className="ml-0.5 text-xs text-slate-500 no-underline">{COURSES[a.course as keyof typeof COURSES]?.label} {TRACKS[a.track as keyof typeof TRACKS] ?? ""}</span></Link>)}
+                  </p>
+                </details>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className={card}>
@@ -118,7 +147,8 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {([
             ["/admin/students", "학생 명단", "등급 · 수강 이력 · 특이사항 · 소식 동의"],
-            ["/admin/students?g=general", "지난 수강생 · 잠재 고객", "학생 명단에서 등급으로 골라 보기"],
+            ["/admin/students?g=general", "지난 수강생", "학생 명단에서 등급으로 골라 보기"],
+            ["/admin/special", "특강 관리", "특강 신청 명단 · 비수강생"],
             ["/admin/study", "스터디 인증", "문풀반 조별 인증 · 막힌 문제"],
             ["/admin/notices/preview", "매달 반복 공지 미리보기", "언제부터 · 누구에게 뜨는지"],
             ["/admin/view-as", "학생 화면으로 보기", "반별 학생 화면 미리보기"],
