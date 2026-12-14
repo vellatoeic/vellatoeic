@@ -1,6 +1,6 @@
 import Icon from "@/components/Icon";
 import { lectureDay } from "@/lib/access";
-import { COURSES, PARTS, LECTURE_COURSES, TIME_SLOTS, cohortLabel, type Part } from "@/lib/config";
+import { COURSES, PARTS, LECTURE_COURSES, TIME_SLOTS, cohortLabel, isVacation, type Part } from "@/lib/config";
 import { listLectures, currentCohort, isPreview } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { editLecture, removeLecture } from "@/app/actions";
@@ -152,7 +152,7 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
                                   <select name="slot" defaultValue={l.slot ?? ""} required className="input !py-2">
                                     {!l.slot && <option value="" disabled>선택</option>}
                                     <option value="am">오전반</option>
-                                    <option value="af">오후반</option>
+                                    {(isVacation(l.cohort) || l.slot === "af") && <option value="af">오후반</option>}
                                     <option value="pm">저녁반</option>
                                   </select>
                                 </label>

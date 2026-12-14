@@ -3,14 +3,17 @@
 import { keep } from "@/lib/keep";
 import { useActionState, useRef, useEffect, useState } from "react";
 import { uploadLecture, type FormState } from "@/app/actions";
-import { COURSES, PARTS, LECTURE_COURSES, TIME_SLOTS, type CourseId, type Part, type TimeSlot } from "@/lib/config";
+import { COURSES, PARTS, LECTURE_COURSES, TIME_SLOTS, cohortSlots, type CourseId, type Part, type TimeSlot } from "@/lib/config";
 
 export default function UploadForm({ defaultCohort }: { defaultCohort: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(uploadLecture, {});
   // 반·RC/LC·시간대 모두 여러 개 고를 수 있어요 (고른 조합마다 하나씩 등록)
   const [courses, setCourses] = useState<CourseId[]>(["start"]);
   const [parts, setParts] = useState<Part[]>(["rc"]);
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [month, setMonth] = useState(defaultCohort);
+  const monthSlots = cohortSlots(month); // 오후반은 방학 시간표 달(1~2월)에만
+  const [picked, setSlots] = useState<TimeSlot[]>([]);
+  const slots = picked.filter((s) => monthSlots.includes(s));
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const combos = courses.length * parts.length * slots.length;
   const ref = useRef<HTMLFormElement>(null);
@@ -33,7 +36,7 @@ export default function UploadForm({ defaultCohort }: { defaultCohort: string })
       {parts.map((p) => <input key={p} type="hidden" name="part" value={p} />)}
       {slots.map((s) => <input key={s} type="hidden" name="slot" value={s} />)}
       <div className="flex flex-wrap items-center gap-2">
-        <input type="month" name="cohort" defaultValue={defaultCohort} className="input !w-44 !py-2" />
+        <input type="month" name="cohort" value={month} onChange={(e) => setMonth(e.target.value)} className="input !w-44 !py-2" />
         {LECTURE_COURSES.map((c) => (
           <button type="button" key={c} aria-pressed={courses.includes(c)} onClick={() => setCourses((l) => toggle(l, c))} className={pill(courses.includes(c))}>
             {courses.includes(c) ? "✓ " : ""}{COURSES[c].label}
@@ -46,7 +49,7 @@ export default function UploadForm({ defaultCohort }: { defaultCohort: string })
           </button>
         ))}
         <span className="mx-1 text-slate-300">|</span>
-        {(Object.keys(TIME_SLOTS) as TimeSlot[]).map((s) => (
+        {monthSlots.map((s) => (
           <button type="button" key={s} aria-pressed={slots.includes(s)} onClick={() => setSlots((l) => toggle(l, s))} className={pill(slots.includes(s))}>
             {slots.includes(s) ? "✓ " : ""}{TIME_SLOTS[s]}
           </button>
