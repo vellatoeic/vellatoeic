@@ -1,7 +1,7 @@
 // ── 관리 화면 메뉴 묶음 (한곳에서 정해요) ──
 // 관리 화면 위쪽 탭(app/admin/AdminTabs.tsx)과 ☰ 강사 메뉴(components/SiteMenu.tsx)가 같은 묶음·같은 순서를 써요.
-// 2026-11-29 Vella: 탭 13개를 한 줄에 늘어놓지 않고, 하는 일 순서의 묶음 4개로 나눠요. 화면·기능은 그대로예요.
-export type AdminKey = "apps" | "roster" | "students" | "stamps" | "lectures" | "schedule" | "special" | "delivery" | "audio" | "faq" | "tests" | "notices" | "scores" | "qr";
+// 2026-11-29 Vella: 탭 13개를 한 줄에 늘어놓지 않고, 하는 일 순서의 묶음으로 나눠요(지금 5개). 화면·기능은 그대로예요.
+export type AdminKey = "apps" | "roster" | "students" | "stamps" | "lectures" | "schedule" | "special" | "delivery" | "audio" | "faq" | "tests" | "notices" | "scores" | "qr" | "ops";
 export type AdminItem = { key: AdminKey; href: string; icon: string; label: string };
 export type AdminGroup = { id: string; title: string; hint: string; items: AdminItem[] };
 
@@ -38,6 +38,13 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { key: "scores", href: "/admin/scores", icon: "trophy", label: "모의고사" },
       { key: "notices", href: "/admin/notices", icon: "megaphone", label: "공지" },
       { key: "faq", href: "/admin/faq", icon: "book", label: "FAQ" },
+    ],
+  },
+  {
+    // 2026-12-14 Vella: 알게 된 경로 집계 등 운영에 참고할 것을 한곳에
+    id: "ops", title: "운영", hint: "알게 된 경로 · 달별 수강 인원 · 운영 바로가기",
+    items: [
+      { key: "ops", href: "/admin/ops", icon: "settings", label: "운영 현황" },
     ],
   },
 ];
