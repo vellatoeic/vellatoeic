@@ -426,11 +426,13 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {testApp && myTests && (myTests.today.length > 0 || myTests.missed.length > 0 || myTests.next.length > 0) && (
         <section className="space-y-2 rounded-3xl border-2 border-[#ffd23f] bg-[#fffbea] p-4">
           {myTests.today.length > 0 && (
-            // 눌러서 접고 펼 수 있어요. 아직 안 낸 테스트가 있으면 펼친 채로 시작해요.
-            <details open={myTests.today.some((t) => !t.result)} className="group">
+            // 접힌 채로 시작해요 (2026-12-15 Vella: 스크롤 줄이기). 아직 안 낸 테스트가 있으면 빨간 '아직 안 냈어요'로 알려요.
+            <details className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between font-jua text-xl text-sky-ink">
-                <span className="inline-flex items-center gap-1.5"><Icon name="stopwatch" size={26} />오늘의 테스트 <span className="text-sm text-slate-500">· 제출 {myTests.today.filter((t) => t.result).length}/{myTests.today.length}</span></span>
-                <span className="text-sm text-slate-400 group-open:hidden">펼치기 ▾</span>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Icon name="stopwatch" size={26} />오늘의 테스트 <span className="text-sm text-slate-500">· 제출 {myTests.today.filter((t) => t.result).length}/{myTests.today.length}</span></span>
+                {myTests.today.some((t) => !t.result)
+                  ? <span className="shrink-0 whitespace-nowrap rounded-full bg-[#e5484d] px-3 py-1 font-body text-sm font-bold text-white group-open:hidden">내러 가기 ›</span>
+                  : <span className="text-sm text-slate-400 group-open:hidden">펼치기 ▾</span>}
                 <span className="hidden text-sm text-slate-400 group-open:inline">접기 ▴</span>
               </summary>
               <div className="mt-2 space-y-2">
@@ -483,40 +485,27 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </Link>
       )}
 
-      {/* 모의고사 성적은 맨 위 이름 옆 '개인번호' 칩을 누르면 열려요. 개인번호가 아직 없는 학생만 여기 한 줄 */}
-      {!myNo && (
-        <Link href="/class/scores" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
-          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="trophy" size={24} />모의고사 성적</span>
-          <span className="text-sky-main">›</span>
-        </Link>
-      )}
-
-      {/* 단어 게임 (2026-12-09 Vella): 모든 반 · 개강 뒤에만 */}
-      {paid.some((a) => a.cohort === cohort && opened(a.cohort) && vocaEligible(a)) && (
-        <Link href="/class/voca" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
-          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="reading" size={24} />단어 게임 <span className="text-sm font-normal text-slate-500">· 단어일기 외우기</span></span>
-          <span className="text-sky-main">›</span>
-        </Link>
-      )}
-
-      {/* 문풀반 스터디 인증 (SQL 73): 문풀반 RC 수강생 · 개강 뒤에만 */}
-      {paid.some((a) => a.cohort === cohort && opened(a.cohort) && studyEligible(a)) && (
-        <Link href="/class/study" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9]">
-          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="people" size={24} />스터디 인증 <span className="text-sm font-normal text-slate-500">· 사진 올리기</span></span>
-          <span className="text-sky-main">›</span>
-        </Link>
-      )}
-
-      {missionOpen && latestMission < MISSION_TOTAL && (
-        <Link href="/mission" className="flex items-center gap-3 rounded-[20px] border-2 border-[#ffd23f] bg-white p-4 shadow-[0_3px_0_#cfe6f5]">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#e8f8ef]"><Icon name="clipboard" size={32} /></span>
-          <span className="flex-1">
-            <b className="block text-lg text-sky-ink">첫 수업 미션 {latestMission} / {MISSION_TOTAL}</b>
-            <span className="text-sm text-slate-500">다 하면 스티커판에 웰컴 배지가 붙어요</span>
-          </span>
-          <span className="text-xl text-sky-main">›</span>
-        </Link>
-      )}
+      {/* 작은 바로가기는 한 줄로 (2026-12-15 Vella: 스크롤 줄이기 · 예전에는 카드가 한 줄씩): 모의고사(개인번호가 아직 없는 학생만) · 단어 게임 · 스터디 인증(문풀반 RC) · 첫 수업 미션(남았을 때만) */}
+      {(() => {
+        const now = (ok: (a: (typeof paid)[number]) => boolean) => paid.some((a) => a.cohort === cohort && opened(a.cohort) && ok(a));
+        const tiles: { href: string; icon: string; label: string; hot?: boolean }[] = [
+          ...(missionOpen && latestMission < MISSION_TOTAL ? [{ href: "/mission", icon: "clipboard", label: `첫 수업 미션 ${latestMission}/${MISSION_TOTAL}`, hot: true }] : []),
+          ...(now(vocaEligible) ? [{ href: "/class/voca", icon: "reading", label: "단어 게임" }] : []),
+          ...(now(studyEligible) ? [{ href: "/class/study", icon: "people", label: "스터디 인증" }] : []),
+          ...(!myNo ? [{ href: "/class/scores", icon: "trophy", label: "모의고사 성적" }] : []),
+        ];
+        if (tiles.length === 0) return null;
+        return (
+          <div className="flex gap-2">
+            {tiles.map((t) => (
+              <Link key={t.href} href={t.href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl bg-white px-1.5 py-2.5 text-center shadow-[0_2px_0_#d5ecf9] ${t.hot ? "border-2 border-[#ffd23f]" : ""}`}>
+                <Icon name={t.icon} size={26} />
+                <span className="text-[13px] font-bold leading-tight text-sky-ink">{t.label}</span>
+              </Link>
+            ))}
+          </div>
+        );
+      })()}
 
       {paid.some((a) => !opened(a.cohort)) && <p className="rounded-2xl bg-sky-soft px-4 py-3 text-sm text-sky-deep">강의 영상은 개강일 이후부터 열람할 수 있어요.</p>}
 

@@ -293,95 +293,7 @@ export default function StickerBoard({
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
 
-        {complete ? (
-          <div className="sticker-complete mt-[14px] rounded-[22px] px-4 py-4 text-center">
-            <b className="flex items-center justify-center gap-1.5 font-jua text-2xl font-normal"><Icon name="sparkle" size={28} />{monthName} 스티커판 완성!</b>
-            <span className="mt-1 block text-[13.5px]">{total}회 강의 + 숙제 {homeworkTotal}개 완주<br />{firstName}님 정말 대단해요 <Icon name="sparkle" size={18} /></span>
-          </div>
-        ) : (
-          <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
-            <div className="mb-1.5 flex items-baseline justify-between text-sm">
-              <span className="inline-flex items-center gap-1"><Icon name="cloud" size={20} />출석</span>
-              <span><b className="font-jua text-lg font-normal">{attendanceCount}</b> / {total}</span>
-            </div>
-            <Progress value={attendanceCount} total={total} color="#79c6ef" />
-            <div className="mb-1.5 mt-3 flex items-baseline justify-between text-sm">
-              <span className="inline-flex items-center gap-1"><Icon name="star" size={20} />숙제</span>
-              <span><b className="font-jua text-lg font-normal">{homeworkCount}</b> / {homeworkTotal}</span>
-            </div>
-            <Progress value={homeworkCount} total={homeworkTotal} color="#ffd23f" />
-            {status.lastOnly && <p className="mt-2 text-center font-jua text-[15px] text-[#e5707e]"><Icon name="target" size={20} className="mr-1" />마지막 수업 출석만 하면 스티커판 완성!</p>}
-            <p className="mt-3 rounded-[14px] bg-[#fff7d6] px-2 py-[9px] text-center font-jua text-base text-[#a7741a]">강의 완주까지 {Math.max(0, total - attendanceCount)}번 남았어요! 조금만 더 <Icon name="target" size={20} /></p>
-          </div>
-        )}
-
-
-        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
-          <div className="grid grid-cols-5 gap-1 text-center">
-            {badgeStates.map((badge) => (
-              <div key={badge.id}>
-                <div className={`relative mx-auto mb-1 grid h-[52px] w-[52px] place-items-center rounded-full border-[3px] border-white shadow-[0_2px_6px_rgba(31,90,128,.2)] ${badge.earned ? "" : "opacity-55 grayscale"}`} style={{ background: badge.earned ? badge.color : "#eef2f5" }}>
-                  <BadgeIcon type={badge.icon} />
-                  {newBadges.includes(badge.id) && <span className="absolute -mt-[54px] ml-[38px] rounded-full bg-[#ff6b8a] px-1.5 py-0.5 font-jua text-[10px] text-white">NEW</span>}
-                </div>
-                <p className="m-0 font-jua text-xs leading-[1.3] text-[#1f5a80]">{badge.title}<br /><small className="font-body text-[11px] text-[#7aa3bd]">{badge.count}</small></p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
-          <div className="mb-1.5 grid grid-cols-5 gap-[5px] text-center font-jua text-[13px] text-[#7aa3bd]">
-            {["월", "화", "수", "목", "금"].map((day) => <span key={day}>{day}</span>)}
-          </div>
-          <div className="grid grid-cols-5 gap-[5px]">
-            {weeks.flatMap((week, weekIndex) => week.map((day, dayIndex) => {
-              if (!day) return <div key={`blank-${weekIndex}-${dayIndex}`} className="invisible min-h-[74px] lg:min-h-[100px]" />;
-              const isLesson = lessonDays.has(day);
-              const holiday = holidays[day];
-              const isToday = day === today;
-              const att = attendanceByDay.get(day);
-              const didHomework = homeworkDays.has(day);
-              const future = isLesson && day > today;
-              const missed = isLesson && day <= today && !att;
-              const rotation = ((Number(day.slice(-2)) * 7) % 25) - 12;
-              const cloudNew = newStickers.includes(`${day}:attendance`);
-              const starNew = newStickers.includes(`${day}:homework`);
-              const early = earlySet.has(day) && !holiday;
-              const pickable = !readOnly && (isLesson || early) && day <= today;
-              const picked = pickable && day === panelDay;
-              return (
-                <div
-                  key={day}
-                  role={pickable ? "button" : undefined}
-                  tabIndex={pickable ? 0 : undefined}
-                  aria-label={pickable ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(-2))}일 강의·숙제 보기` : undefined}
-                  onClick={pickable ? () => pickHomeworkDay(day) : undefined}
-                  onKeyDown={pickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickHomeworkDay(day); } } : undefined}
-                  className={`relative min-h-[74px] lg:min-h-[100px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : early ? "border-2 border-dashed border-[#cfe6f5] bg-white/60" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
-                  {isToday && <span className="absolute -right-1 -top-2 rounded-full bg-[#2b8fc7] px-1.5 py-0.5 font-jua text-[10px] text-white">오늘</span>}
-                  <div className={`pl-1 text-left font-jua text-sm lg:pl-2 lg:text-lg ${holiday ? "text-[#e5707e]" : isToday ? "text-[#2b8fc7]" : isLesson ? "text-[#5b88a6]" : "text-[#c6dceb]"}`}>{dayNumberLabel(day, cohort)}</div>
-                  {holiday && <div className="mt-2 truncate font-jua text-[10px] text-[#e5707e]">{holiday}</div>}
-                  {early && <div className="mt-1 text-center font-jua text-[10px] leading-tight text-[#7aa3bd] lg:mt-4 lg:text-xs">강의<br />보기</div>}
-                  {isLesson && <div className="mt-[3px] flex h-[30px] justify-center lg:mt-4 lg:origin-top lg:scale-[1.45]">
-                    <div className="grid w-7 place-items-center">
-                      {att ? <span className={cloudNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${rotation}deg)`, ["--r" as string]: `${rotation}deg` } as React.CSSProperties}><CloudSticker fill="#79c6ef" size={27} /></span> : <EmptySlot />}
-                    </div>
-                    <div className="grid w-7 place-items-center">
-                      {day === lastDay ? <span className="text-center font-jua text-[9px] leading-tight text-[#79a9c6]">출석<br />만</span> : didHomework ?<span className={starNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${-rotation}deg)`, ["--r" as string]: `${-rotation}deg` } as React.CSSProperties}><StarSticker size={23} /></span> : future ? <EmptySlot /> : missed ? <EmptySlot /> : null}
-                    </div>
-                  </div>}
-                </div>
-              );
-            }))}
-          </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[#5b88a6]">
-            <span className="flex items-center gap-[3px]"><CloudSticker fill="#79c6ef" size={22} />출석</span>
-            <span className="flex items-center gap-[3px]"><StarSticker size={18} />숙제</span>
-            {!readOnly && <span className="w-full text-center font-bold text-[#2b8fc7]">수업 날짜를 누르면 그날 강의와 숙제가 나와요</span>}
-          </div>
-        </div>
-
+        {/* 그날 칸(강의 · 숙제)을 맨 위로 (2026-12-15 Vella: 스크롤 줄이기). 달력에서 다른 날짜를 누르면 이 칸이 바뀌어요 */}
         {!readOnly && panelDay && (
           <div ref={homeworkBox} className="mt-[14px] rounded-[22px] border-2 border-[#bfe3f7] bg-white px-2 py-4 shadow-[0_2px_0_#d5ecf9] sm:p-4">
             <p className="flex flex-wrap items-baseline justify-between gap-x-2 font-jua text-lg text-[#1f5a80]">
@@ -509,6 +421,106 @@ export default function StickerBoard({
           </div>
         )}
 
+        {complete ? (
+          <div className="sticker-complete mt-[14px] rounded-[22px] px-4 py-4 text-center">
+            <b className="flex items-center justify-center gap-1.5 font-jua text-2xl font-normal"><Icon name="sparkle" size={28} />{monthName} 스티커판 완성!</b>
+            <span className="mt-1 block text-[13.5px]">{total}회 강의 + 숙제 {homeworkTotal}개 완주<br />{firstName}님 정말 대단해요 <Icon name="sparkle" size={18} /></span>
+          </div>
+        ) : null}
+
+        {/* 진행 막대 · 배지는 한 줄로 접어 둬요 (2026-12-15 Vella). 새 배지가 생겼거나 보기 전용(쌤 화면)이면 펼친 채로 */}
+        <details className="group mt-[14px] rounded-[22px] bg-white shadow-[0_2px_0_#d5ecf9]" open={readOnly || newBadges.length > 0}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm text-[#1f5a80] [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-1"><Icon name="cloud" size={20} />출석 <b className="font-jua text-base font-normal">{attendanceCount}</b>/{total}</span>
+            <span className="inline-flex items-center gap-1"><Icon name="star" size={20} />숙제 <b className="font-jua text-base font-normal">{homeworkCount}</b>/{homeworkTotal}</span>
+            {newBadges.length > 0 && <span className="rounded-full bg-[#ff6b8a] px-1.5 py-0.5 font-jua text-[10px] text-white">NEW</span>}
+            <span className="ml-auto shrink-0 text-xs font-bold text-[#2b8fc7] group-open:hidden">진행 · 배지 보기</span>
+            <span className="ml-auto hidden shrink-0 text-xs font-bold text-[#7aa3bd] group-open:inline">접기</span>
+          </summary>
+        {complete ? null : (
+          <div className="px-4 pb-2 max-sm:px-2.5">
+            <div className="mb-1.5 flex items-baseline justify-between text-sm">
+              <span className="inline-flex items-center gap-1"><Icon name="cloud" size={20} />출석</span>
+              <span><b className="font-jua text-lg font-normal">{attendanceCount}</b> / {total}</span>
+            </div>
+            <Progress value={attendanceCount} total={total} color="#79c6ef" />
+            <div className="mb-1.5 mt-3 flex items-baseline justify-between text-sm">
+              <span className="inline-flex items-center gap-1"><Icon name="star" size={20} />숙제</span>
+              <span><b className="font-jua text-lg font-normal">{homeworkCount}</b> / {homeworkTotal}</span>
+            </div>
+            <Progress value={homeworkCount} total={homeworkTotal} color="#ffd23f" />
+            {status.lastOnly && <p className="mt-2 text-center font-jua text-[15px] text-[#e5707e]"><Icon name="target" size={20} className="mr-1" />마지막 수업 출석만 하면 스티커판 완성!</p>}
+            <p className="mt-3 rounded-[14px] bg-[#fff7d6] px-2 py-[9px] text-center font-jua text-base text-[#a7741a]">강의 완주까지 {Math.max(0, total - attendanceCount)}번 남았어요! 조금만 더 <Icon name="target" size={20} /></p>
+          </div>
+        )}
+
+
+        <div className="p-4 pt-2 max-sm:px-2.5">
+          <div className="grid grid-cols-5 gap-1 text-center">
+            {badgeStates.map((badge) => (
+              <div key={badge.id}>
+                <div className={`relative mx-auto mb-1 grid h-[52px] w-[52px] place-items-center rounded-full border-[3px] border-white shadow-[0_2px_6px_rgba(31,90,128,.2)] ${badge.earned ? "" : "opacity-55 grayscale"}`} style={{ background: badge.earned ? badge.color : "#eef2f5" }}>
+                  <BadgeIcon type={badge.icon} />
+                  {newBadges.includes(badge.id) && <span className="absolute -mt-[54px] ml-[38px] rounded-full bg-[#ff6b8a] px-1.5 py-0.5 font-jua text-[10px] text-white">NEW</span>}
+                </div>
+                <p className="m-0 font-jua text-xs leading-[1.3] text-[#1f5a80]">{badge.title}<br /><small className="font-body text-[11px] text-[#7aa3bd]">{badge.count}</small></p>
+              </div>
+            ))}
+          </div>
+        </div>
+        </details>
+
+        <div className="mt-[14px] rounded-[22px] bg-white p-4 shadow-[0_2px_0_#d5ecf9] max-sm:px-2.5">
+          <div className="mb-1.5 grid grid-cols-5 gap-[5px] text-center font-jua text-[13px] text-[#7aa3bd]">
+            {["월", "화", "수", "목", "금"].map((day) => <span key={day}>{day}</span>)}
+          </div>
+          <div className="grid grid-cols-5 gap-[5px]">
+            {weeks.flatMap((week, weekIndex) => week.map((day, dayIndex) => {
+              if (!day) return <div key={`blank-${weekIndex}-${dayIndex}`} className="invisible min-h-[74px] lg:min-h-[100px]" />;
+              const isLesson = lessonDays.has(day);
+              const holiday = holidays[day];
+              const isToday = day === today;
+              const att = attendanceByDay.get(day);
+              const didHomework = homeworkDays.has(day);
+              const future = isLesson && day > today;
+              const missed = isLesson && day <= today && !att;
+              const rotation = ((Number(day.slice(-2)) * 7) % 25) - 12;
+              const cloudNew = newStickers.includes(`${day}:attendance`);
+              const starNew = newStickers.includes(`${day}:homework`);
+              const early = earlySet.has(day) && !holiday;
+              const pickable = !readOnly && (isLesson || early) && day <= today;
+              const picked = pickable && day === panelDay;
+              return (
+                <div
+                  key={day}
+                  role={pickable ? "button" : undefined}
+                  tabIndex={pickable ? 0 : undefined}
+                  aria-label={pickable ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(-2))}일 강의·숙제 보기` : undefined}
+                  onClick={pickable ? () => pickHomeworkDay(day) : undefined}
+                  onKeyDown={pickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickHomeworkDay(day); } } : undefined}
+                  className={`relative min-h-[74px] lg:min-h-[100px]${pickable ? " cursor-pointer" : ""}${picked ? " ring-2 ring-[#ffd23f] ring-offset-1" : ""} min-w-0 rounded-[14px] px-px pb-1 pt-1 ${holiday ? "border-2 border-transparent bg-transparent" : early ? "border-2 border-dashed border-[#cfe6f5] bg-white/60" : !isLesson ? "border-2 border-transparent bg-transparent" : future || missed ? "border-2 border-dashed border-[#c4e2f4] bg-white" : isToday ? "border-2 border-[#2b8fc7] bg-[#eaf6fd]" : "border-2 border-[#e1f1fb] bg-[#f7fcff]"}`}>
+                  {isToday && <span className="absolute -right-1 -top-2 rounded-full bg-[#2b8fc7] px-1.5 py-0.5 font-jua text-[10px] text-white">오늘</span>}
+                  <div className={`pl-1 text-left font-jua text-sm lg:pl-2 lg:text-lg ${holiday ? "text-[#e5707e]" : isToday ? "text-[#2b8fc7]" : isLesson ? "text-[#5b88a6]" : "text-[#c6dceb]"}`}>{dayNumberLabel(day, cohort)}</div>
+                  {holiday && <div className="mt-2 truncate font-jua text-[10px] text-[#e5707e]">{holiday}</div>}
+                  {early && <div className="mt-1 text-center font-jua text-[10px] leading-tight text-[#7aa3bd] lg:mt-4 lg:text-xs">강의<br />보기</div>}
+                  {isLesson && <div className="mt-[3px] flex h-[30px] justify-center lg:mt-4 lg:origin-top lg:scale-[1.45]">
+                    <div className="grid w-7 place-items-center">
+                      {att ? <span className={cloudNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${rotation}deg)`, ["--r" as string]: `${rotation}deg` } as React.CSSProperties}><CloudSticker fill="#79c6ef" size={27} /></span> : <EmptySlot />}
+                    </div>
+                    <div className="grid w-7 place-items-center">
+                      {day === lastDay ? <span className="text-center font-jua text-[9px] leading-tight text-[#79a9c6]">출석<br />만</span> : didHomework ?<span className={starNew ? "mock-pop" : ""} style={{ display: "inline-block", transform: `rotate(${-rotation}deg)`, ["--r" as string]: `${-rotation}deg` } as React.CSSProperties}><StarSticker size={23} /></span> : future ? <EmptySlot /> : missed ? <EmptySlot /> : null}
+                    </div>
+                  </div>}
+                </div>
+              );
+            }))}
+          </div>
+          <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[#5b88a6]">
+            <span className="flex items-center gap-[3px]"><CloudSticker fill="#79c6ef" size={22} />출석</span>
+            <span className="flex items-center gap-[3px]"><StarSticker size={18} />숙제</span>
+            {!readOnly && <span className="w-full text-center font-bold text-[#2b8fc7]">수업 날짜를 누르면 그날 강의와 숙제가 나와요</span>}
+          </div>
+        </div>
 
         <button type="button" onClick={downloadBoard} className="mt-[14px] block w-full rounded-[18px] bg-[#2b8fc7] px-3 py-3.5 font-jua text-lg text-white shadow-[0_4px_0_#1f6f9d]"><Icon name="camera" size={24} className="mr-1.5" />스티커판 이미지로 저장</button>
       </main>
