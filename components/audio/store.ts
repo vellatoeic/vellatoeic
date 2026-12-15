@@ -30,5 +30,5 @@ export function writeFlag(key: string) {
   try { localStorage.setItem(key, "1"); } catch {}
 }
 export function scrollToAudio() {
-  document.getElementById("lc-audio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.location.href = "/class/files"; // 음원은 자료실에 있어요 (2026-12-15)
 }
