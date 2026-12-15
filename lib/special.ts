@@ -70,8 +70,10 @@ export const onsiteTaken = (regs: RegLike[]) => regs.filter((r) => r.mode === "o
 // ── 특강은 실시간으로만 (2026-12-04 Vella: 현장·불라방 모두 다시 보기 없음) ──
 // 신청 줄·자료는 특강 당일까지만, 입장 링크는 특강이 끝날 때까지만(specialEnded). 다음 날부터는 특강 페이지에서 빠져요.
 // 불라방 신청자: 특강 전부터 자료 / 현장 신청자: 신청이 확정된 경우 특강 당일. 자동 취소된 신청은 제외.
-export function canSeeSpecialMaterials(reg: RegLike, eventDate: string, today: string) {
-  if (today > eventDate) return false;
+// 예외(SQL 107, 2026-12-15 Vella): 특강마다 '다시 보기 마감일'(replay_until)을 넣으면 그날까지 확정된 신청자(현장·불라방 모두)가 자료·녹화본을 봐요.
+export const replayOpen = (e: { event_date: string; replay_until?: string | null }, today: string) => !!e.replay_until && today > e.event_date && today <= e.replay_until;
+export function canSeeSpecialMaterials(reg: RegLike, eventDate: string, today: string, replayUntil?: string | null) {
+  if (today > eventDate) return !!replayUntil && today <= replayUntil && specialConfirmed(reg, eventDate);
   if (!specialConfirmed(reg, eventDate)) return false;
   if (reg.mode === "online") return true;
   return eventDate === today;

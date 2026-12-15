@@ -1,12 +1,13 @@
 "use server";
 
 // 2회차 특강: 수강생이 네이버 후기 캡처를 올리면 글자를 읽어 판정하고, 통과하면 그 특강 신청이 열려요.
-// 사진은 저장하지 않아요(지문만). 글자 읽기는 수강증과 같은 엔진·월 상한(lib/receipt/usage.ts)을 써요.
+// 통과한 캡처는 줄여서(가로 900px) 비공개 보관함에 두고 쌤이 [특강 관리]에서 봐요 · 특강 3일 뒤 자동 삭제(2026-12-15 Vella). 글자 읽기는 수강증과 같은 엔진·월 상한(lib/receipt/usage.ts)을 써요.
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { canWatch } from "@/lib/access";
-import { getSpecialLecture, reviewHashOwners, saveReviewPass } from "@/lib/db";
+import { getSpecialLecture, reviewHashOwners, saveReviewImage, saveReviewPass } from "@/lib/db";
+import { safe } from "@/lib/safe";
 import { allow } from "@/lib/rateLimit";
 import { ocrReceiptText } from "@/lib/receipt/server";
 import { ocrAllowed } from "@/lib/receipt/usage";
@@ -39,7 +40,13 @@ export async function submitSpecialReview(fd: FormData): Promise<ReviewResult> {
   if (!out.ok) return { ok: false, message: "캡처를 읽지 못했어요. 후기 화면이 또렷하게 보이도록 다시 올려 주세요." };
   const verdict = judgeNaverReview(out.text);
   if (!verdict.ok) return { ok: false, message: verdict.reason };
-  await saveReviewPass({ special_lecture_id: event.id, application_id: mine[0].id, image_hash: hash, via: "ocr" });
+  // 쌤이 볼 사본 (실패해도 신청은 열려요)
+  const image_path = await safe("review.image", async () => {
+    const sharp = (await import("sharp")).default;
+    const small = await sharp(Buffer.from(bytes)).rotate().resize({ width: 900, height: 2400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+    return saveReviewImage(event.id, mine[0].id, small);
+  }, null as string | null);
+  await saveReviewPass({ special_lecture_id: event.id, application_id: mine[0].id, image_hash: hash, via: "ocr", image_path });
   revalidatePath("/special");
   return { ok: true, message: "후기 고마워요! 이제 무료 특강을 신청할 수 있어요." };
 }

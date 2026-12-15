@@ -1,6 +1,6 @@
 "use client";
 
-// 2회차 특강: 네이버 후기 캡처를 올리면 서버가 글자를 읽어 확인하고, 통과하면 신청이 열려요. 사진은 저장하지 않아요.
+// 2회차 특강: 네이버 후기 캡처를 올리면 서버가 글자를 읽어 확인하고, 통과하면 신청이 열려요. 캡처는 선생님이 볼 수 있게 특강 3일 뒤까지만 보관해요.
 import { useRef, useState } from "react";
 import { submitSpecialReview } from "@/app/specialReviewActions";
 
@@ -52,7 +52,7 @@ export default function ReviewUpload({ eventId, onPass }: { eventId: string; onP
       <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="btn-ghost w-full !py-2">{busy ? "후기를 확인하고 있어요… (5~10초)" : "후기 캡처 올리기"}</button>
       {msg && <p className="text-sm font-bold text-red-600" aria-live="polite">{msg}</p>}
-      <p className="text-xs text-slate-500">캡처 사진은 확인에만 쓰고 저장하지 않아요.</p>
+      <p className="text-xs text-slate-500">올린 캡처는 선생님만 보고, 특강 3일 뒤 자동으로 지워요.</p>
     </div>
   );
 }

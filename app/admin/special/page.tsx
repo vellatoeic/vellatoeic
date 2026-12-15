@@ -1,3 +1,5 @@
+import { reviewPassesOfLecture, reviewImageUrls, purgeReviewImages, REVIEW_KEEP_DAYS } from "@/lib/db";
+import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
 import { listApplications, expireSpecialDeposits, listDepositEvents, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, listWaitingDeposits, isPreview, type SpecialLecture, type SpecialRegistration } from "@/lib/db";
@@ -40,6 +42,10 @@ function LectureFields({ event }: { event?: SpecialLecture }) {
         <label className="block text-sm">
           <span className="text-slate-600">신청 오픈 일시 <span className="text-slate-400">(비우면 공개하면 바로)</span></span>
           <input type="datetime-local" name="opens_at" defaultValue={event?.opens_at ? new Date(Date.parse(event.opens_at) + 9 * 3600 * 1000).toISOString().slice(0, 16) : ""} className="input" />
+        </label>
+        <label className="block text-sm">
+          <span className="text-slate-600">다시 보기 마감일 <span className="text-slate-400">(비우면 실시간으로만 · 넣으면 그날까지 현장·불라방 신청자 모두 자료와 녹화본을 봐요)</span></span>
+          <input type="date" name="replay_until" defaultValue={event?.replay_until ?? ""} className="input" />
         </label>
       </fieldset>
       <label>
@@ -97,12 +103,16 @@ function Roster({ title, items, onsiteForm, refunded, deposit = true }: { title:
   );
 }
 
+const shiftDay = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
 export default async function SpecialAdminPage({ searchParams }: { searchParams: Promise<{ old?: string; cleaned?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const { old, cleaned } = await searchParams;
   await expireSpecialDeposits(DEPOSIT_MINUTES);
   const [events, depositEvents, waitingDeposits, apps, refundsDue] = await Promise.all([listSpecialLectures(), listDepositEvents(20), listWaitingDeposits(), listApplications(), specialRefundsDue()]);
   const refunded = new Set(apps.filter((a) => a.status === "refunded").map((a) => a.id));
+  // 후기 캡처는 특강 3일 뒤 자동 삭제 (이 화면을 열 때)
+  await safe("special.reviewPurge", () => purgeReviewImages(events.filter((e) => e.review_required && shiftDay(e.event_date, REVIEW_KEEP_DAYS) < todayKST()).map((e) => e.id)), 0);
   const drafts = events.filter((e) => e.published === false);
   const toCheck = depositEvents.filter((e) => e.target === "special" && (e.result === "review" || e.result === "unmatched"));
   const webhookOn = (process.env.DEPOSIT_WEBHOOK_TOKEN ?? "").length >= 16;
@@ -268,7 +278,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
                   </>
                 ) : null}
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${specialRegistrationOpen(event) ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{specialRegistrationOpen(event) ? "모집 중" : "마감"}</span>
-                <span className="ml-2 text-slate-500">{needsDeposit(event) ? "보증금 · " : ""}{event.review_required ? "후기 필요 · " : ""}{event.opens_at ? `오픈 ${kstLabel(event.opens_at)} · ` : ""}신청 마감 {kstLabel(deadlineOf(event))}{event.registration_deadline ? "" : " (자동: 전날 17:00)"}</span>
+                <span className="ml-2 text-slate-500">{needsDeposit(event) ? "보증금 · " : ""}{event.review_required ? "후기 필요 · " : ""}{event.replay_until ? `다시 보기 ${specialDay(event.replay_until)}까지 · ` : ""}{event.opens_at ? `오픈 ${kstLabel(event.opens_at)} · ` : ""}신청 마감 {kstLabel(deadlineOf(event))}{event.registration_deadline ? "" : " (자동: 전날 17:00)"}</span>
               </p>
               <h2 className="font-jua text-2xl text-sky-ink">{event.title}</h2>
               <p className="text-sm text-slate-600">현장 {onsite.length}명 · 불라방 {online.length}명</p>
@@ -324,6 +334,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
               </div>
               <Roster title={`현장 (정원 ${onsiteTaken(onsite)}/${SPECIAL_CAPACITY} · 비수강생 ${onsite.filter((r) => r.prospect_id && r.deposit !== "cancelled").length})`} items={onsite} onsiteForm={needsDeposit(event) ? `onsite-${event.id}` : undefined} deposit={needsDeposit(event)} refunded={refunded} />
               {!needsDeposit(event) && <p className="mt-1 text-xs text-slate-500">보증금이 없는 특강이에요 · 신청하면 바로 확정돼요.</p>}
+              {event.review_required && <ReviewShots eventId={event.id} eventDate={event.event_date} names={new Map(apps.map((x) => [x.id, x.name]))} />}
               {event.review_required && (
                 <CloseOnSubmitForm action={grantReviewPass} className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-sky-soft p-3 text-sm">
                   <input type="hidden" name="event_id" value={event.id} />
@@ -351,5 +362,33 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
         );
       })}
     </div>
+  );
+}
+
+// 올라온 후기 캡처 (SQL 106): 자동 확인을 통과한 학생의 후기 화면. 특강 3일 뒤 사진은 지워지고 이름만 남아요.
+async function ReviewShots({ eventId, eventDate, names }: { eventId: string; eventDate: string; names: Map<string, string> }) {
+  const passes = await safe("special.reviews", () => reviewPassesOfLecture(eventId), []);
+  if (passes.length === 0) return <p className="mt-2 rounded-2xl bg-[#f3f9fd] px-3 py-2 text-sm text-slate-500">아직 올라온 후기가 없어요.</p>;
+  const urls = await safe("special.reviewUrls", () => reviewImageUrls(passes.map((x) => x.image_path ?? "").filter(Boolean)), new Map<string, string>());
+  const sorted = [...passes].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+  const shots = sorted.filter((x) => x.image_path && urls.get(x.image_path));
+  return (
+    <details className="mt-2 rounded-2xl bg-[#f3f9fd] p-3 text-sm" open={shots.length > 0 && shots.length <= 6}>
+      <summary className="cursor-pointer font-bold text-sky-ink">올라온 후기 {passes.length}명 <span className="font-normal text-slate-500">· 사진 {shots.length}장 (특강 {REVIEW_KEEP_DAYS}일 뒤 {specialDay(shiftDay(eventDate, REVIEW_KEEP_DAYS))}까지 보여요)</span></summary>
+      {shots.length > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {shots.map((x) => (
+            <a key={x.application_id} href={urls.get(x.image_path!)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urls.get(x.image_path!)} alt={`${names.get(x.application_id) ?? "학생"} 후기 캡처`} loading="lazy" className="block h-56 w-full object-cover object-top" />
+              <span className="block px-2 py-1.5 text-xs"><b className="text-sky-ink">{names.get(x.application_id) ?? "(이름 없음)"}</b> <span className="text-slate-500">· 눌러서 크게</span></span>
+            </a>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-xs leading-relaxed text-slate-600">
+        {sorted.map((x) => `${names.get(x.application_id) ?? "(이름 없음)"}${x.via === "admin" ? "(쌤이 열어 줌)" : x.image_path ? "" : "(사진 없음)"}`).join(" · ")}
+      </p>
+    </details>
   );
 }

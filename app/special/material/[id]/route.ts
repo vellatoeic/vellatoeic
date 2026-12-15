@@ -3,7 +3,7 @@ import { isAdmin } from "@/lib/auth";
 import { activeStudentApps } from "@/lib/student";
 import { getSpecialLecture, getSpecialMaterial, getSpecialRegistrationsFor, specialMaterialUrl } from "@/lib/db";
 import { todayKST } from "@/lib/config";
-import { canSeeSpecialMaterials } from "@/lib/special";
+import { canSeeSpecialMaterials, replayOpen } from "@/lib/special";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +21,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const regs = (await getSpecialRegistrationsFor((await activeStudentApps()).apps.map((a) => a.id))).filter((r) => r.special_lecture_id === material.special_lecture_id);
     if (regs.length === 0) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
     // 특강 날이 지났으면 특강 페이지로 보내 안내해요
-    if (today > event.event_date) return NextResponse.redirect(new URL("/special?expired=1", _request.url));
-    if (!regs.some((r) => canSeeSpecialMaterials(r, event.event_date, today))) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
+    if (today > event.event_date && !replayOpen(event, today)) return NextResponse.redirect(new URL("/special?expired=1", _request.url));
+    if (!regs.some((r) => canSeeSpecialMaterials(r, event.event_date, today, event.replay_until))) return new NextResponse("특강 신청 확인 후 자료를 받을 수 있어요.", { status: 403 });
   }
 
   // 지금 방식: 구글 드라이브 공유 링크로 보내요 (Supabase 전송량을 쓰지 않아요)

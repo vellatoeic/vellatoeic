@@ -1272,7 +1272,7 @@ function specialFields(fd: FormData) {
   // 특강 규칙 (SQL 52): 현장 보증금 · 수강생 네이버 후기 · 신청 오픈 시각(한국 시간, 비우면 공개하면 바로)
   const opens = clean(fd.get("opens_at"));
   if (opens && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(opens)) return null;
-  const rules = fd.has("rules") ? { deposit_required: !!fd.get("deposit_required"), review_required: !!fd.get("review_required"), opens_at: opens ? new Date(`${opens}:00+09:00`).toISOString() : null } : {};
+  const rules = fd.has("rules") ? { deposit_required: !!fd.get("deposit_required"), review_required: !!fd.get("review_required"), opens_at: opens ? new Date(`${opens}:00+09:00`).toISOString() : null, replay_until: /^\d{4}-\d{2}-\d{2}$/.test(clean(fd.get("replay_until"))) ? clean(fd.get("replay_until")) : null } : {};
   return { event_date, title, starts_at, ends_at: ends_at || null, registration_deadline: deadline ? new Date(`${deadline}:00+09:00`).toISOString() : null, material_note, ...rules };
 }
 

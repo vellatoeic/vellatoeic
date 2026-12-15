@@ -186,6 +186,7 @@ export type SpecialLecture = {
   deposit_required?: boolean | null; // 현장 신청 보증금 (비어 있음 = 날짜 규칙: 2026-11까지 보증금, 12월부터 없음) · SQL 52
   review_required?: boolean; // 수강생은 네이버 후기 캡처가 확인돼야 신청 (비수강생은 해당 없음)
   opens_at?: string | null; // 이 시각부터 신청을 받아요 (비어 있으면 공개하면 바로)
+  replay_until?: string | null; // 다시 보기 마감일 (비어 있으면 실시간으로만, SQL 107)
   created_at: string;
 };
 
@@ -1100,7 +1101,7 @@ export async function saveMission(mission: Omit<Mission, "updated_at">) {
 
 // ── 특강 ────────────────────────────────────────
 const SPECIAL_BUCKET = "special-lecture-materials";
-type SpecialLectureFields = Pick<SpecialLecture, "event_date" | "title" | "starts_at" | "ends_at" | "registration_deadline"> & { material_note?: string | null; published?: boolean; deposit_required?: boolean | null; review_required?: boolean; opens_at?: string | null };
+type SpecialLectureFields = Pick<SpecialLecture, "event_date" | "title" | "starts_at" | "ends_at" | "registration_deadline"> & { material_note?: string | null; published?: boolean; deposit_required?: boolean | null; review_required?: boolean; opens_at?: string | null; replay_until?: string | null };
 
 export const listSpecialLectures = () => memo("specials", listSpecialLecturesRaw);
 async function listSpecialLecturesRaw(): Promise<SpecialLecture[]> {
@@ -1123,7 +1124,7 @@ export async function getSpecialLecture(id: string): Promise<SpecialLecture | nu
 }
 
 // ── 특강 네이버 후기 확인 기록 (SQL 52). 사진은 저장하지 않고 지문(image_hash)만 남겨요 ──
-export type ReviewPass = { special_lecture_id: string; application_id: string; image_hash: string | null; via: "ocr" | "admin"; created_at?: string };
+export type ReviewPass = { special_lecture_id: string; application_id: string; image_hash: string | null; via: "ocr" | "admin"; created_at?: string; image_path?: string | null };
 const memPasses = (): ReviewPass[] => ((mem as unknown as { reviewPasses?: ReviewPass[] }).reviewPasses ??= []);
 export async function reviewPassesFor(appIds: string[]): Promise<ReviewPass[]> {
   const ok = appIds.filter(isUuid);
@@ -1156,7 +1157,7 @@ export async function reviewHashOwners(hash: string): Promise<string[]> {
 }
 export async function saveReviewPass(p: ReviewPass) {
   if (sb) {
-    const { error } = await sb.from("special_review_passes").upsert({ special_lecture_id: p.special_lecture_id, application_id: p.application_id, image_hash: p.image_hash, via: p.via }, { onConflict: "special_lecture_id,application_id" });
+    const { error } = await sb.from("special_review_passes").upsert({ special_lecture_id: p.special_lecture_id, application_id: p.application_id, image_hash: p.image_hash, via: p.via, ...(p.image_path !== undefined ? { image_path: p.image_path } : {}) }, { onConflict: "special_lecture_id,application_id" });
     if (error) throw error;
     return;
   }
@@ -2550,4 +2551,31 @@ export async function rotateHomeworkPhoto(app_id: string, day: string, path: str
   forget("stamps");
   const url = await photoUrl(next);
   return url ? { path: next, url } : null;
+}
+
+// ── 특강 후기 캡처 보관 (SQL 106, 2026-12-15 Vella: 쌤이 후기를 볼 수 있게 · 특강 3일 뒤 자동 삭제) ──
+// 줄인 캡처(가로 900px)를 비공개 보관함 receipts의 'reviews/특강id/신청id.jpg'에 둬요. 실패해도 후기 확인은 그대로 통과해요.
+export const REVIEW_KEEP_DAYS = 3;
+export async function saveReviewImage(lectureId: string, appId: string, image: Buffer): Promise<string | null> {
+  if (!sb || !isUuid(lectureId) || !isUuid(appId)) return null;
+  const path = `reviews/${lectureId}/${appId}.jpg`;
+  const up = await sb.storage.from(RECEIPT_BUCKET).upload(path, image, { contentType: "image/jpeg", upsert: true });
+  return up.error ? null : path;
+}
+export async function reviewImageUrls(paths: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!sb || paths.length === 0) return out;
+  const { data } = await sb.storage.from(RECEIPT_BUCKET).createSignedUrls(paths, 60 * 10);
+  for (const d of data ?? []) if (d.signedUrl && d.path) out.set(d.path, d.signedUrl);
+  return out;
+}
+// 특강 날짜 + 3일이 지난 후기 캡처를 지워요 (확인 기록은 남아요). lectureIds = 지울 특강.
+export async function purgeReviewImages(lectureIds: string[]): Promise<number> {
+  const ok = lectureIds.filter(isUuid);
+  if (!sb || ok.length === 0) return 0;
+  const { data, error } = await sb.from("special_review_passes").select("special_lecture_id, application_id, image_path").in("special_lecture_id", ok).not("image_path", "is", null);
+  if (error || !data?.length) return 0;
+  await sb.storage.from(RECEIPT_BUCKET).remove(data.map((r) => r.image_path as string));
+  await sb.from("special_review_passes").update({ image_path: null }).in("special_lecture_id", ok).not("image_path", "is", null);
+  return data.length;
 }

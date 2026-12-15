@@ -4,7 +4,7 @@ import { activeStudentApps } from "@/lib/student";
 import { expireSpecialDeposits, getProspectByAccount, getSetting, getSpecialRegistrationsFor, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, specialRegistrationsOfProspect, reviewPassesFor } from "@/lib/db";
 import { CLASSROOM, DEPOSIT_MINUTES, SPECIAL_DEPOSIT, won } from "@/lib/config";
 import { specialLogout } from "@/app/actions";
-import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialEnded, specialStarted, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, replayOpen, specialDay, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialEnded, specialStarted, specialWhen } from "@/lib/special";
 import { getAccountId, getPendingLink } from "@/lib/auth";
 import { readyProviders } from "@/lib/socialLogin";
 import { safe } from "@/lib/safe";
@@ -84,12 +84,13 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   // 특강은 실시간으로만(2026-12-04 Vella): 신청 줄은 특강 당일까지만 보이고 다음 날부터 빠져요. 다시 보기 없음.
   const myRows = await Promise.all(
     mine
-      .filter((registration) => eventById.has(registration.special_lecture_id) && today <= eventById.get(registration.special_lecture_id)!.event_date)
+      .filter((registration) => eventById.has(registration.special_lecture_id) && (today <= eventById.get(registration.special_lecture_id)!.event_date || replayOpen(eventById.get(registration.special_lecture_id)!, today)))
       .map(async (registration) => {
         const event = eventById.get(registration.special_lecture_id)!;
-        const canSee = canSeeSpecialMaterials(registration, event.event_date, today);
+        const canSee = canSeeSpecialMaterials(registration, event.event_date, today, event.replay_until);
+        const replay = replayOpen(event, today) || (!!event.replay_until && specialEnded(event));
         // started: 특강 시작 뒤 / past: 특강이 끝난 뒤(입장 링크 닫힘)
-        return { registration, event, canSee, started: specialStarted(event), past: specialEnded(event), materials: canSee ? await listSpecialMaterials(registration.special_lecture_id) : [] };
+        return { registration, event, canSee, replay, started: specialStarted(event), past: specialEnded(event), materials: canSee ? await listSpecialMaterials(registration.special_lecture_id) : [] };
       }),
   );
   // 다가오는 특강이 먼저(가까운 순), 지난 특강은 그 아래(최근 순)
@@ -111,7 +112,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
       <div className="mx-auto max-w-2xl space-y-4">
       {myRows.length > 0 && (
         <section className="space-y-3">
-          {myRows.map(({ registration, event, materials, canSee, started, past }) => (
+          {myRows.map(({ registration, event, materials, canSee, started, past, replay }) => (
             // 신청한 특강: 한 줄('신청 확인')로 접어 두고, 누르면 강의실·자료·링크 안내가 펼쳐져요. 입금이 필요한 신청은 펼친 채로.
             <details key={registration.id} className="card group !p-0" open={registration.deposit !== "cancelled" && !specialConfirmed(registration, event.event_date) && !past}>
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
@@ -120,7 +121,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   <b className="block font-jua text-lg text-sky-ink"><IconText text={event.title} /> · {registration.mode === "onsite" ? "현장" : "불라방"}</b>
                 </span>
                 {(() => {
-                  const st = past ? { tone: "bg-slate-100 text-slate-600", text: "끝난 특강" }
+                  const st = past && replay ? { tone: "bg-sky-soft text-sky-ink", text: "다시 보기" } : past ? { tone: "bg-slate-100 text-slate-600", text: "끝난 특강" }
                     : registration.deposit === "cancelled" ? { tone: "bg-slate-200 text-slate-600", text: "취소됨" }
                     : specialConfirmed(registration, event.event_date) ? { tone: "bg-emerald-100 text-emerald-700", text: "신청 확정" }
                     : { tone: "bg-amber-200 text-amber-900", text: "입금 필요" };
@@ -158,7 +159,9 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                 <p className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">{needsDeposit(event) ? "보증금이 확인된 신청만" : "확정된 신청만"} 특강 자료와 링크를 볼 수 있어요.</p>
               ) : (
                 <div className="space-y-3">
-                  <p className="rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-700">{past ? "특강이 끝났어요 · 특강은 실시간으로만 볼 수 있어요" : "특강은 실시간으로만 볼 수 있어요 · 다시 보기가 없어요"}</p>
+                  {event.replay_until
+                    ? <p className="rounded-2xl bg-sky-soft p-3 text-center text-sm font-bold text-sky-ink">이 특강은 {specialDay(event.replay_until)}까지 자료와 녹화본을 다시 볼 수 있어요</p>
+                    : <p className="rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-700">{past ? "특강이 끝났어요 · 특강은 실시간으로만 볼 수 있어요" : "특강은 실시간으로만 볼 수 있어요 · 다시 보기가 없어요"}</p>}
                   {event.material_note && (
                     <div className="rounded-2xl border-2 border-sky-main bg-white p-4 text-center text-[15px] leading-relaxed text-slate-700">
                       {event.material_note.split("\n").map((line, i) =>
@@ -177,7 +180,11 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
                   ) : (
                     <p className="rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">{past ? "올라온 자료가 없어요." : "자료는 특강 하루 전에 이 페이지에 올라와요."}</p>
                   )}
-                  {past ? null : event.youtube_id ? (
+                  {past && replay ? (event.youtube_id ? (
+                    <a href={`https://youtu.be/${event.youtube_id}`} target="_blank" rel="noreferrer" className="btn flex w-full items-center justify-center gap-2 text-center"><Icon name="play" size={24} />특강 다시 보기 ↗</a>
+                  ) : (
+                    <p className="rounded-2xl bg-sky-soft p-4 text-center text-sm font-bold text-sky-ink">녹화본 링크가 곧 이곳에 올라와요</p>
+                  )) : past ? null : event.youtube_id ? (
                     <a href={`https://youtu.be/${event.youtube_id}`} target="_blank" rel="noreferrer" className="btn flex w-full items-center justify-center gap-2 text-center"><Icon name="mic" size={28} />특강 입장하기 ↗</a>
                   ) : (
                     <p className="rounded-2xl bg-sky-soft p-4 text-center text-sm font-bold text-sky-ink">
