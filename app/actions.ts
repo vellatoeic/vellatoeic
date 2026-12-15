@@ -1,5 +1,7 @@
 "use server";
 
+import { addClassFile, deleteClassFile, listClassFiles } from "@/lib/db";
+import { fileTarget } from "@/lib/classFiles";
 import { HW_PHOTO_MAX, fixBookNames, cleanPicks, requestItems } from "@/lib/homeworkFormat";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -707,6 +709,28 @@ export async function addAudioLink(_: FormState, fd: FormData): Promise<FormStat
   revalidatePath("/admin/audio");
   revalidatePath("/class");
   return { ok: `'${title}' 음원 링크를 등록했어요.` };
+}
+
+// 자료실 자료 등록·삭제 (SQL 109): 제목 + 구글 드라이브 링크, 수강 월 · 대상 반
+export async function addClassFileLink(_: FormState, fd: FormData): Promise<FormState> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  const cohort = clean(fd.get("cohort"));
+  if (!validCohort(cohort)) return { error: "수강 월을 다시 골라 주세요." };
+  const title = cleanMaterialTitle(clean(fd.get("title")));
+  const link = cleanMaterialLink(clean(fd.get("link")));
+  if (!title) return { error: "제목을 입력해 주세요." };
+  if (!link) return { error: "링크는 https://로 시작하는 공유 링크를 붙여 넣어 주세요." };
+  const same = await listClassFiles([cohort]);
+  await addClassFile({ cohort, course: fileTarget(clean(fd.get("course"))), title, link_url: link, sort_order: same.reduce((m, f) => Math.max(m, f.sort_order), 0) + 1 });
+  revalidatePath("/admin/audio");
+  revalidatePath("/class/files");
+  return { ok: `'${title}' 자료를 등록했어요.` };
+}
+export async function removeClassFile(fd: FormData) {
+  if (!(await isAdmin())) return;
+  await deleteClassFile(clean(fd.get("id")));
+  revalidatePath("/admin/audio");
+  revalidatePath("/class/files");
 }
 
 export async function moveAudio(fd: FormData) {

@@ -25,11 +25,11 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     ],
   },
   {
-    id: "month", title: "한 달 준비", hint: "일정표 · 특강 · LC 음원",
+    id: "month", title: "한 달 준비", hint: "일정표 · 특강 · 자료실 · LC 음원",
     items: [
       { key: "schedule", href: "/admin/schedule", icon: "calendar", label: "일정표" },
       { key: "special", href: "/admin/special", icon: "mic", label: "특강 관리" },
-      { key: "audio", href: "/admin/audio", icon: "headphones", label: "LC 음원" },
+      { key: "audio", href: "/admin/audio", icon: "headphones", label: "자료실·음원" },
     ],
   },
   {

@@ -1,3 +1,4 @@
+import type { ClassFile } from "@/lib/classFiles";
 import "server-only";
 import { randomStudentNo, type MatchStatus } from "./mockScores";
 import { forget, memo } from "./requestMemo";
@@ -237,6 +238,7 @@ type Mem = {
   specialMaterials: SpecialMaterial[];
   missions: Mission[];
   audios: LcAudio[];
+  files?: ClassFile[];
   faq: FaqItem[];
   questions: StudentQuestion[];
   depositEvents: DepositEvent[];
@@ -2578,4 +2580,33 @@ export async function purgeReviewImages(lectureIds: string[]): Promise<number> {
   await sb.storage.from(RECEIPT_BUCKET).remove(data.map((r) => r.image_path as string));
   await sb.from("special_review_passes").update({ image_path: null }).in("special_lecture_id", ok).not("image_path", "is", null);
   return data.length;
+}
+
+// ── 자료실 자료 (SQL 109) ── 제목 + 구글 드라이브 링크만 저장해요 (파일은 드라이브에).
+export async function listClassFiles(cohorts?: string[]): Promise<ClassFile[]> {
+  if (cohorts && cohorts.length === 0) return [];
+  if (sb) {
+    let q = sb.from("class_files").select("*").order("sort_order").order("created_at");
+    if (cohorts) q = q.in("cohort", cohorts);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data ?? []) as ClassFile[];
+  }
+  return [...(mem.files ?? [])].filter((f) => !cohorts || cohorts.includes(f.cohort)).sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at));
+}
+export async function getClassFile(id: string): Promise<ClassFile | null> {
+  if (sb) {
+    if (!isUuid(id)) return null;
+    const { data } = await sb.from("class_files").select("*").eq("id", id).maybeSingle();
+    return (data as ClassFile) ?? null;
+  }
+  return (mem.files ?? []).find((f) => f.id === id) ?? null;
+}
+export async function addClassFile(f: Pick<ClassFile, "cohort" | "course" | "title" | "link_url" | "sort_order">) {
+  if (sb) { const { error } = await sb.from("class_files").insert(f); if (error) throw error; return; }
+  (mem.files ??= []).push({ ...f, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+}
+export async function deleteClassFile(id: string) {
+  if (sb) { if (!isUuid(id)) return; const { error } = await sb.from("class_files").delete().eq("id", id); if (error) throw error; return; }
+  mem.files = (mem.files ?? []).filter((f) => f.id !== id);
 }

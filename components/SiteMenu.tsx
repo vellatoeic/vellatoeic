@@ -26,7 +26,7 @@ const BOOKS: [string, string, string][] = [
 const STUDENT: [string, string, string][] = [
   ["/me", "people", "내 정보"],
   ["/class", "star", "강의실"],
-  ["/class/files", "headphones", "자료실 · LC 음원"],
+  ["/class/files", "headphones", "자료실"],
   ["/class/scores", "trophy", "모의고사 결과"],
   ["/mission", "clipboard", "첫 수업 미션"],
   ["/special", "mic", "특강"],
