@@ -41,6 +41,7 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
   const pins: Record<string, Pin[]> = {};
   for (const f of feedbackAll) (pins[f.photo_path] ??= []).push({ id: f.id, x: f.x, y: f.y, body: f.body, reply: f.reply ?? null });
   const count = (c: string, t: string) => ofDay.filter((h) => { const a = byId.get(h.app_id)!; return (!c || a.course === c) && (!t || a.slot === t); }).length;
+  const totalOf = (c: string, t = "") => dayRows.filter((h) => { const a = byId.get(h.app_id)!; return (!c || a.course === c) && (!t || a.slot === t); }).length; // 그날 낸 학생(검사 여부와 상관없이) — 탭을 보여줄지
   const href = (o: { d?: string; c?: string; t?: string; all?: boolean }) => `/admin/homework?d=${o.d ?? d}&c=${o.c ?? course}&t=${o.t ?? slot}${(o.all ?? all) ? "&all=1" : ""}`;
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
 
@@ -56,27 +57,29 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
           <div className="flex flex-wrap items-center gap-2">
             {days.slice(0, 8).map((x) => <Link key={x} href={href({ d: x })} className={chip(x === d)}>{dayLabel(x)} 수업 <span className="font-normal opacity-80">{rows.filter((h) => h.day === x).length}</span></Link>)}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={href({ all: false })} className={chip(!all)}>안 본 숙제 <span className="font-normal opacity-80">{dayRows.filter((h) => !h.reviewed_at || replied.has(h.app_id)).length}</span></Link>
-            <Link href={href({ all: true })} className={chip(all)}>전체 <span className="font-normal opacity-80">{dayRows.length}</span></Link>
-            {replied.size > 0 && <span className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-bold text-amber-700">학생 답글 {replied.size}명</span>}
-            <span className="text-xs text-slate-500">도장 {dayRows.filter((h) => h.stamp === "good").length} · 피드백 {dayRows.filter((h) => h.reviewed_at && h.stamp !== "good").length}</span>
-          </div>
-          {/* 반 · 시간대별로 나눠 검사 (2026-12-04 Vella): 묶음을 누르면 그 반 · 그 시간대 숙제만 한 장씩 넘겨 봐요. 숫자 = 그 묶음의 학생 수 */}
-          <div className="rounded-3xl bg-white p-3 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-bold text-sky-ink">반 · 시간대별로 보기</p>
-              <span className="text-sm text-slate-500">지금 보는 묶음: 학생 {picked.length}명 · 사진 {items.length}장</span>
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Link href={href({ c: "", t: "" })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${!course && !slot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>전체 <span className="font-normal opacity-80">{count("", "")}명</span></Link>
-              {(["start", "solve", "intensive"] as const).flatMap((c) => (["am", "af", "pm"] as const).map((t) => ({ c, t, n: count(c, t) }))).filter((g) => g.n > 0 || (g.c === course && g.t === slot)).map((g) => (
-                <Link key={`${g.c}-${g.t}`} href={href({ c: g.c, t: g.t })} className={`rounded-2xl px-3 py-2.5 text-center text-sm font-bold ${course === g.c && slot === g.t ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
-                  {COURSES[g.c].label} · {TIME_SLOTS[g.t]} <span className="font-normal opacity-80">{g.n}명</span>
+          {/* 반 탭 → 시간대 작은 탭 (2026-12-15 Vella: 반별로 확인하는 탭 · 예전 '반 · 시간대' 조합 버튼을 대체). 숫자 = 그 탭에서 볼 학생 수 */}
+          <div className="rounded-3xl bg-white shadow-sm">
+            <div className="flex overflow-x-auto border-b border-slate-200 px-2">
+              {([["", "전체"], ...(["start", "solve", "intensive"] as const).map((c) => [c, COURSES[c].label] as const)] as (readonly [string, string])[]).filter(([c]) => !c || totalOf(c) > 0 || c === course).map(([c, label]) => (
+                <Link key={c || "all"} href={href({ c, t: "" })} className={`-mb-px shrink-0 border-b-[3px] px-4 py-3 text-[15px] font-bold ${course === c ? "border-sky-deep text-sky-ink" : "border-transparent text-slate-400"}`}>
+                  {label} <span className={`ml-0.5 rounded-full px-2 py-0.5 text-xs ${count(c, "") > 0 ? "bg-[#ffe9ea] text-[#c53a3f]" : "bg-slate-100 text-slate-400"}`}>{count(c, "")}</span>
                 </Link>
               ))}
             </div>
-            {count("", "") === 0 && <p className="mt-2 text-center text-sm text-slate-500">{all ? "이 날 사진으로 낸 숙제가 없어요." : "안 본 숙제가 없어요. 모두 검사했어요!"}</p>}
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+              {([["", "오전 · 저녁 모두"], ...(["am", "af", "pm"] as const).map((t) => [t, TIME_SLOTS[t]] as const)] as (readonly [string, string])[]).filter(([t]) => !t || totalOf(course, t) > 0 || t === slot).map(([t, label]) => (
+                <Link key={t || "all"} href={href({ t })} className={`rounded-full px-3 py-1.5 text-sm font-bold ${slot === t ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>{label} <span className="font-normal opacity-80">{count(course, t)}</span></Link>
+              ))}
+              <span className="ml-auto flex items-center gap-1 rounded-full bg-slate-100 p-0.5 text-xs font-bold">
+                <Link href={href({ all: false })} className={`rounded-full px-2.5 py-1 ${!all ? "bg-white text-sky-ink shadow-sm" : "text-slate-500"}`}>안 본 숙제만</Link>
+                <Link href={href({ all: true })} className={`rounded-full px-2.5 py-1 ${all ? "bg-white text-sky-ink shadow-sm" : "text-slate-500"}`}>전체 보기</Link>
+              </span>
+            </div>
+            <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
+              지금 볼 숙제: 학생 {picked.length}명 · 사진 {items.length}장 <span className="text-slate-300">|</span> 이날 제출 {dayRows.length}명 · 도장 {dayRows.filter((h) => h.stamp === "good").length} · 피드백 {dayRows.filter((h) => h.reviewed_at && h.stamp !== "good").length}
+              {replied.size > 0 && <b className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-700">학생 답글 {replied.size}명</b>}
+            </p>
+            {picked.length === 0 && <p className="px-3 pb-3 text-center text-sm text-slate-500">{all ? "이 탭에는 사진으로 낸 숙제가 없어요." : "이 탭은 안 본 숙제가 없어요. 모두 검사했어요!"}</p>}
           </div>
           <Reviewer key={`${d}-${course}-${slot}-${all}`} items={items} pins={pins} />
         </>

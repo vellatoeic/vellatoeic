@@ -42,7 +42,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   },
   {
     // 2026-12-14 Vella: 알게 된 경로 집계 등 운영에 참고할 것을 한곳에
-    id: "ops", title: "운영", hint: "알게 된 경로 · 달별 수강 인원 · 운영 바로가기",
+    id: "ops", title: "운영", hint: "등록 경로 · 잠재 고객 · 이어 듣기",
     items: [
       { key: "ops", href: "/admin/ops", icon: "settings", label: "운영 현황" },
     ],

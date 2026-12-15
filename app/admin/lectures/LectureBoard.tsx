@@ -28,13 +28,23 @@ export default function LectureBoard({ cohort, date, dateText, rows }: { cohort:
   }, [state]);
 
   const slots = SLOT_ORDER.filter((s) => rows.some((r) => r.slot === s));
-  const part = (slot: TimeSlot) => (
-    <div key={slot} className="space-y-2">
-      <p className="flex items-center gap-1.5 font-jua text-lg text-sky-ink">
+  // 시간대마다 접었다 펴요 (2026-12-15 Vella): 다 올린 시간대는 접힌 채로, 아직 남았거나 지금 수업 중인 시간대는 펼친 채로 시작해요.
+  const part = (slot: TimeSlot) => {
+    const mine = rows.filter((r) => r.slot === slot);
+    const done = mine.filter((r) => r.done && r.missing.length === 0).length;
+    const live = mine.some((r) => r.live);
+    return (
+    <details key={slot} open={live || done < mine.length} className="group rounded-2xl bg-[#f3f9fd] p-2.5">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 font-jua text-lg text-sky-ink [&::-webkit-details-marker]:hidden">
         <Icon name={slotIcon(slot)} size={20} />
         {TIME_SLOTS[slot]}
-      </p>
-      {rows.filter((r) => r.slot === slot).map((r) => (
+        {live && <span className="rounded-full bg-red-500 px-2 py-0.5 font-sans text-xs font-bold text-white">지금</span>}
+        <span className={`ml-auto rounded-full px-2 py-0.5 font-sans text-xs font-bold ${done === mine.length ? "bg-emerald-100 text-emerald-700" : "bg-white text-slate-500"}`}>{done === mine.length ? "다 올림" : `올림 ${done}/${mine.length}`}</span>
+        <span className="font-sans text-xs font-normal text-slate-400 group-open:hidden">펼치기</span>
+        <span className="hidden font-sans text-xs font-normal text-slate-400 group-open:inline">접기</span>
+      </summary>
+      <div className="mt-2 space-y-2">
+      {mine.map((r) => (
         <div key={r.id} className={`rounded-2xl border-2 px-3 py-2.5 ${r.live ? "border-red-300 bg-red-50/60" : r.done ? "border-emerald-200 bg-emerald-50/50" : "border-sky-main/60 bg-white"}`}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <span className="font-bold tabular-nums text-slate-500">{r.time}</span>
@@ -59,8 +69,10 @@ export default function LectureBoard({ cohort, date, dateText, rows }: { cohort:
           </details>
         </div>
       ))}
-    </div>
-  );
+      </div>
+    </details>
+    );
+  };
 
   return (
     <form ref={ref} onSubmit={keep(action)} className="card space-y-4">
@@ -73,7 +85,7 @@ export default function LectureBoard({ cohort, date, dateText, rows }: { cohort:
           수업 전에 올리면 그 반 학생의 [라이브 입장]이 바로 이 링크로 열리고, 끝나면 지난 강의가 돼요.
         </p>
       </div>
-      <div className={`grid gap-4 ${slots.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+      <div className={`grid items-start gap-3 ${slots.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {slots.map(part)}
       </div>
       {state.error && <p className="font-bold text-red-600">{state.error}</p>}

@@ -207,6 +207,9 @@ body:has(.tabbar) .site-foot { padding-bottom: 104px; }
    글자·카드·간격·사진이 함께 커져서 모양은 그대로예요. 노트북(1700px 미만)·휴대폰은 그대로.
    화면 폭(vw)·높이(vh)를 쓰는 곳은 var(--z)로 나눠서 써요 (안 그러면 배율만큼 넘쳐요). */
 :root { --z: 1; }
+/* 아이패드 세로(700~899px, 2026-12-15 Vella): 휴대폰 배치가 넓게 늘어나 글자·그림이 작아 보여서 통째로 1.2배 */
+@media (min-width: 700px) and (max-width: 899px) { :root { --z: 1.2; } }
+@media (min-width: 700px) and (max-width: 899px) { html, body { overflow-x: clip; } } /* 기울어진 성적 카드가 3~5px 옆으로 나가 가로 스크롤이 생기지 않게 */
 @media (min-width: 1700px) { :root { --z: 1.15; } }
 @media (min-width: 2000px) { :root { --z: 1.3; } }
 @media (min-width: 2400px) { :root { --z: 1.5; } }

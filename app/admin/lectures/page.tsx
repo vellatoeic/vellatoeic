@@ -64,14 +64,6 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
     <div className="space-y-6 pt-8">
       <AdminTabs active="lectures" />
 
-      <div className="card space-y-2 text-sm text-slate-600">
-        <p className="font-jua text-lg text-sky-ink">유튜브 업로드 방법</p>
-        <p>1. 유튜브에 강의를 올릴 때 공개 범위를 <b className="text-sky-deep">&apos;일부 공개&apos;</b>로 선택해요.</p>
-        <p>2. 영상 링크를 복사해서 아래 시간표 칸에 붙여넣으면 끝! 반·RC/LC·시간대·제목은 자동이에요.</p>
-        <p>3. 해당 기수에서 그 반을 신청하고 납부가 확인된 학생에게만 보여요.</p>
-        <p>4. 가장 최근에 올린 링크가 학생 강의실 &apos;라이브 바로가기&apos;에 바로 연결돼요. (오전반 학생은 오전반 링크, 저녁반 학생은 저녁반 링크)</p>
-      </div>
-
       <nav className="flex flex-wrap items-center gap-2 text-sm">
         {prevDay ? <a href={`/admin/lectures?d=${prevDay}`} className="btn-ghost !px-3 !py-1.5 inline-flex items-center gap-1"><Icon name="chevronLeft" size={14} />{dateLabel(prevDay)}</a> : <span />}
         <form className="flex items-center gap-2">
