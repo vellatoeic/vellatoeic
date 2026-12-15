@@ -8,6 +8,7 @@ import DeliveryList, { type Row } from "./DeliveryList";
 import DeskList, { type DeskRow } from "./DeskList";
 import { specialDay } from "@/lib/special";
 import { classCohortNow } from "@/lib/classCohort";
+import { bookCohorts } from "@/lib/signupMonthsServer";
 import { isActive } from "@/lib/access";
 import { adminReviveYbm } from "@/app/actions";
 import { regionLines, splitAddress } from "@/lib/address";
@@ -33,14 +34,17 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const cohort = await currentCohort();
   // 모집 기수 + 지금 수업 중인 기수 (모집 기수를 바꿔도 이번 달 택배가 빠지지 않게)
   const classNow = await classCohortNow();
-  const cohorts = new Set([cohort, classNow]);
+  const cohortList = await bookCohorts(cohort, classNow);
+  const cohorts = new Set(cohortList);
+  // 여러 달이 섞이면 반 앞에 수강 월을 붙여요 (예: 1월 · 시작반 …)
+  const klassOf = (a: (typeof allApps)[number]) => (cohortList.length > 1 ? `${Number(a.cohort.slice(5, 7))}월 · ` : "") + klassLabel(a);
   await cleanupYbmProofs().catch(() => {});
   await cleanupYbmOrders().catch(() => {});
   const allApps = await listApplications();
   const online = allApps.filter((a) => cohorts.has(a.cohort) && a.kind === "online" && isActive(a));
   // 학원 전달용 택배 명단 (2026-11-26 Vella): 그 달 수업 신청(= 전달 중순 ~ 그 달 2주차 접수) 중 택배로 받은 학원 불라방 학생,
   // 납부 완료·발송 완료만(미납·취소·환불 빼요), 신청 순서대로 '1. 이름: 부산 사하구' (주소는 시·구까지)
-  const reportMonths = [...new Set([shiftMonth(classNow, -1), classNow, cohort])].sort();
+  const reportMonths = [...new Set([shiftMonth(classNow, -1), ...cohortList])].sort();
   const report = reportMonths.includes(rawReport ?? "") ? rawReport! : classNow;
   const reportRows = allApps
     .filter((a) => a.cohort === report && a.kind === "online" && a.pickup === "delivery" && (a.status === "paid" || a.status === "shipped"))
@@ -51,10 +55,10 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const desk: DeskRow[] = online
     .filter((a) => a.pickup === "classroom")
     .sort((a, b) => `${a.pickup_date ?? "9999"} ${a.pickup_time ?? ""}`.localeCompare(`${b.pickup_date ?? "9999"} ${b.pickup_time ?? ""}`) || a.name.localeCompare(b.name, "ko"))
-    .map((a) => ({ id: a.id, name: a.name, depositor: a.depositor, klass: klassLabel(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
+    .map((a) => ({ id: a.id, name: a.name, depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
   const academy: Row[] = online
     .filter((a) => a.pickup === "delivery")
-    .map((a) => ({ id: a.id, name: a.name, klass: klassLabel(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
+    .map((a) => ({ id: a.id, name: a.name, klass: klassOf(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
   // YBM 인강 주문은 기수와 상관없이, 발송 전 주문과 최근 60일 안에 발송한 주문만 보여요.
   const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
   const ybm: Row[] = (await listYbmOrders())
@@ -75,7 +79,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6 pt-8">
       <AdminTabs active="delivery" />
       <div>
-        <p className="text-slate-500">{cohortLabel(cohort)}</p>
+        <p className="text-slate-500">{cohortList.map((c) => cohortLabel(c)).join(" · ")} 수업 신청</p>
         <h2 className="font-jua text-3xl text-sky-ink">불라방 교재 수령</h2>
         <p className="mt-1 text-sm text-slate-600">현장 수령 · 택배 수령으로 나눠 봐요. 현장 학생 교재는 [현장 명단]에 있어요.</p>
       </div>

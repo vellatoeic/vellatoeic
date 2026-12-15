@@ -1,3 +1,4 @@
+import { bookCohorts } from "@/lib/signupMonthsServer";
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { currentCohort, listApplications, listYbmOrders } from "@/lib/db";
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
   if (!(await isAdmin())) return new NextResponse("관리자 로그인이 필요해요.", { status: 401 });
   const cohort = await currentCohort();
   // 모집 기수 + 지금 수업 중인 기수 (모집 기수를 바꿔도 이번 달 택배가 빠지지 않게)
-  const cohorts = new Set([cohort, await classCohortNow()]);
+  const cohorts = new Set(await bookCohorts(cohort, await classCohortNow()));
   const apps = (await listApplications())
     .filter((a) => cohorts.has(a.cohort) && a.kind === "online" && a.pickup === "delivery" && isActive(a));
   const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();

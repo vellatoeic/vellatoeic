@@ -22,3 +22,11 @@ export async function autoRecruitCohort(today = todayKST()) {
   return (await signupMonths(today)).at(-1)?.cohort ?? thisMonth(today);
 }
 const thisMonth = (today: string) => today.slice(0, 7);
+
+// [불라방] 탭(택배·데스크 수령)·할 일 알림이 볼 기수: 모집 기수 + 수업 기수 + 지금 신청받는 달
+// (2026-12-15 Vella: 모집 기수 설정이 12월인 채로 1월 신청을 받아 1월 불라방 학생이 명단에 안 보였어요 → 신청받는 달은 설정과 상관없이 항상 포함)
+export async function bookCohorts(recruit: string, classNow: string): Promise<string[]> {
+  let open: string[] = [];
+  try { open = (await signupMonths()).map((m) => m.cohort); } catch { open = []; }
+  return [...new Set([recruit, classNow, ...open])].sort();
+}
