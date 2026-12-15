@@ -1,5 +1,6 @@
 "use client";
 
+import SayWord from "@/components/SayWord";
 import HomeworkUpload from "./HomeworkUpload";
 import SolveRequest from "./SolveRequest";
 import NaverAppLink from "@/components/NaverAppLink";
@@ -440,11 +441,13 @@ export default function StickerBoard({
                       {post.voca && (
                         <details className="mt-2 rounded-xl bg-white/80 ring-1 ring-[#ffe58a]">
                           <summary className="cursor-pointer list-none px-3 py-2.5 text-center font-jua text-sm text-[#1f5a80]">단어 테스트 답안 보기 <span className="font-body text-xs font-normal text-[#7aa3bd]">· VOCA Test {post.voca.no} · 테스트를 본 뒤에 눌러요</span></summary>
+                          <p className="px-3 pb-1 text-center text-[11px] text-[#7aa3bd]">[미국] · [영국]을 누르면 발음을 들을 수 있어요 (소리를 켜 주세요)</p>
                           <ol className="grid gap-x-3 px-3 pb-3 text-[13px] sm:grid-cols-2">
                             {post.voca.items.map(([word, meaning], n) => (
                               <li key={n} className="flex gap-2 border-t border-[#fff0b8] py-1.5">
                                 <span className="w-5 shrink-0 text-right font-jua text-[#b8922a]">{n + 1}</span>
                                 <span className="min-w-0 break-words"><b className="text-[#1f3d52]">{word}</b><span className="block text-[#6b6f76]">{meaning}</span></span>
+                                <SayWord word={word} />
                               </li>
                             ))}
                           </ol>
