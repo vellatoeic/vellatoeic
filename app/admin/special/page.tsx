@@ -43,10 +43,6 @@ function LectureFields({ event }: { event?: SpecialLecture }) {
           <span className="text-slate-600">신청 오픈 일시 <span className="text-slate-400">(비우면 공개하면 바로)</span></span>
           <input type="datetime-local" name="opens_at" defaultValue={event?.opens_at ? new Date(Date.parse(event.opens_at) + 9 * 3600 * 1000).toISOString().slice(0, 16) : ""} className="input" />
         </label>
-        <label className="block text-sm">
-          <span className="text-slate-600">다시 보기 마감일 <span className="text-slate-400">(비우면 실시간으로만 · 넣으면 그날까지 현장·불라방 신청자 모두 자료와 녹화본을 봐요)</span></span>
-          <input type="date" name="replay_until" defaultValue={event?.replay_until ?? ""} className="input" />
-        </label>
       </fieldset>
       <label>
         <span className="label">자료 안내 문구 <span className="font-normal text-slate-400">(불라방 신청자 자료 위에 카드로 보여요 · 줄바꿈 그대로 · 괄호로 감싼 줄은 빨간 작은 글씨)</span></span>
