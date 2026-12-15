@@ -1,7 +1,7 @@
 // ── 관리 화면 메뉴 묶음 (한곳에서 정해요) ──
 // 관리 화면 위쪽 탭(app/admin/AdminTabs.tsx)과 ☰ 강사 메뉴(components/SiteMenu.tsx)가 같은 묶음·같은 순서를 써요.
 // 2026-11-29 Vella: 탭 13개를 한 줄에 늘어놓지 않고, 하는 일 순서의 묶음으로 나눠요(지금 5개). 화면·기능은 그대로예요.
-export type AdminKey = "apps" | "roster" | "students" | "stamps" | "lectures" | "schedule" | "special" | "delivery" | "audio" | "faq" | "tests" | "notices" | "scores" | "qr" | "ops";
+export type AdminKey = "apps" | "roster" | "students" | "stamps" | "lectures" | "schedule" | "special" | "delivery" | "audio" | "faq" | "tests" | "notices" | "scores" | "qr" | "ops" | "cross";
 export type AdminItem = { key: AdminKey; href: string; icon: string; label: string };
 export type AdminGroup = { id: string; title: string; hint: string; items: AdminItem[] };
 
@@ -22,6 +22,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { key: "lectures", href: "/admin/lectures", icon: "live", label: "강의 관리" },
       { key: "tests", href: "/admin/tests", icon: "stopwatch", label: "오늘의 테스트" },
       { key: "qr", href: "/admin/qr", icon: "qr", label: "QR 출석" },
+      { key: "cross", href: "/admin/cross", icon: "calendar", label: "교차수강" },
     ],
   },
   {

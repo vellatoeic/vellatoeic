@@ -1,0 +1,70 @@
+// 교차수강 신청 (SQL 110): 방학 달 현장 학생 · 하루씩 · 전날까지 · 자리 있으면 확정
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
+
+const app = (id: string, o: Partial<CrossApp> = {}): CrossApp => ({ id, cohort: "2027-01", kind: "onsite", course: "start", track: "all", slot: "am", status: "paid", ...o });
+const all = () => undefined; // 수업일을 모르면 매일 오는 것으로 세요
+
+test("대상: 방학 달 · 현장 · 납부 완료만", () => {
+  assert.equal(crossEligible(app("a")), true);
+  assert.equal(crossEligible(app("a", { cohort: "2026-12" })), false);
+  assert.equal(crossEligible(app("a", { kind: "online" })), false);
+  assert.equal(crossEligible(app("a", { status: "pending" })), false);
+  assert.equal(crossEligible(app("a", { status: "refunded" })), false);
+});
+
+test("옮길 수 있는 시간대: 시작반은 오후·저녁, 문풀반·속성반은 저녁 수업이 없어 오후만", () => {
+  assert.deepEqual(crossSlots(app("a")), ["af", "pm"]);
+  assert.deepEqual(crossSlots(app("a", { course: "solve" })), ["af"]);
+  assert.deepEqual(crossSlots(app("a", { course: "intensive" })), ["af"]);
+  assert.deepEqual(crossSlots(app("a", { slot: "pm" })), ["am", "af"]);
+});
+
+test("듣는 칸: 종합 RC+LC · 단과는 그 과목 · 속성반 세 칸", () => {
+  assert.deepEqual(rowsFor(app("a"), "af").map((r) => r.id), ["af-start-rc", "af-lc"]);
+  assert.deepEqual(rowsFor(app("a", { track: "lc" }), "af").map((r) => r.id), ["af-lc"]);
+  assert.deepEqual(rowsFor(app("a", { course: "solve", track: "rc" }), "af").map((r) => r.id), ["af-solve-rc"]);
+  assert.equal(rowsFor(app("a", { course: "intensive" }), "am").length, 3);
+});
+
+test("앉는 인원: 옮겨 간 학생은 빼고 옮겨 온 학생은 더해요 · 격일반은 자기 수업일만", () => {
+  const apps = [app("a"), app("b"), app("c", { slot: "af" }), app("s", { course: "solve" }), app("alt", { track: "alt_mw" }), app("on", { kind: "online" })];
+  const days = (a: CrossApp) => (a.id === "alt" ? new Set(["2027-01-04"]) : undefined);
+  const none = seated("2027-01-05", "2027-01", apps, days, []);
+  assert.equal(none.get("am-start-rc"), 2); // a, b (격일반은 이날 수업 없음 · 불라방 제외)
+  assert.equal(none.get("am-lc"), 3); // a, b, s
+  assert.equal(none.get("af-start-rc"), 1);
+  const moves: CrossMove[] = [{ app_id: "a", day: "2027-01-05", slot: "af" }];
+  const moved = seated("2027-01-05", "2027-01", apps, days, moves);
+  assert.equal(moved.get("am-start-rc"), 1);
+  assert.equal(moved.get("af-start-rc"), 2);
+  assert.equal(moved.get("af-lc"), 2);
+  assert.equal(seated("2027-01-04", "2027-01", apps, days, []).get("am-start-rc"), 3); // 격일반 수업일
+});
+
+test("자리: 듣는 칸 모두에 한 자리씩 있어야 해요", () => {
+  const apps = [app("me"), app("x", { slot: "af" }), app("y", { slot: "af" }), app("z", { slot: "af", course: "solve" })];
+  assert.equal(hasSeat(apps[0], "2027-01-05", "af", apps, all, [], 4), true); // RC 2명 · LC 3명 → 둘 다 자리 있음
+  assert.equal(hasSeat(apps[0], "2027-01-05", "af", apps, all, [], 3), false); // LC 칸(x, y, z)이 다 참
+  assert.equal(hasSeat(apps[0], "2027-01-05", "pm", apps, all, [], 1), true); // 저녁은 비어 있음
+  // LC 칸은 문풀반 학생도 앉아서 먼저 차요: 정원 3 · LC에 x, y, z 3명 → 자리 없음
+  const lcOnly = app("lc", { track: "lc" });
+  assert.equal(hasSeat(lcOnly, "2027-01-05", "af", [...apps, lcOnly], all, [], 3), false);
+  // 이미 그 시간대로 신청한 학생이 다시 눌러도 자리를 두 번 세지 않아요
+  const mine: CrossMove[] = [{ app_id: "me", day: "2027-01-05", slot: "af" }];
+  assert.equal(hasSeat(apps[0], "2027-01-05", "af", apps, all, mine, 4), true);
+  // 다른 학생이 빠져나가면 자리가 생겨요
+  assert.equal(hasSeat(apps[0], "2027-01-05", "af", apps, all, [{ app_id: "x", day: "2027-01-05", slot: "am" }], 3), true);
+});
+
+test("신청 확인: 내 수업일 · 전날까지 · 내 반 수업이 있는 시간대", () => {
+  const days = ["2027-01-04", "2027-01-05", "2027-01-06"];
+  assert.equal(checkCross(app("a"), "2027-01-05", "af", days, "2027-01-04").ok, true);
+  assert.equal(checkCross(app("a"), "2027-01-05", "af", days, "2027-01-05").ok, false); // 당일은 안 돼요
+  assert.equal(checkCross(app("a"), "2027-01-09", "af", days, "2027-01-04").ok, false);
+  assert.equal(checkCross(app("a"), "2027-01-05", "am", days, "2027-01-04").ok, false); // 원래 시간대
+  assert.equal(checkCross(app("a", { course: "solve" }), "2027-01-05", "pm", days, "2027-01-04").ok, false);
+  assert.equal(checkCross(app("a", { kind: "online" }), "2027-01-05", "af", days, "2027-01-04").ok, false);
+  assert.equal(checkCross(undefined, "2027-01-05", "af", days, "2027-01-04").ok, false);
+});

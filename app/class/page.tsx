@@ -1,3 +1,4 @@
+import { crossEligible } from "@/lib/cross";
 import Link from "next/link";
 import { studentNudges, studentPopups } from "@/lib/studentNudges";
 import StudentPopups from "@/components/StudentPopups";
@@ -492,6 +493,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           ...(missionOpen && latestMission < MISSION_TOTAL ? [{ href: "/mission", icon: "clipboard", label: `첫 수업 미션 ${latestMission}/${MISSION_TOTAL}`, hot: true }] : []),
           ...(now(vocaEligible) ? [{ href: "/class/voca", icon: "reading", label: "단어 게임" }] : []),
           ...(now(studyEligible) ? [{ href: "/class/study", icon: "people", label: "스터디 인증" }] : []),
+          ...(paid.some((x) => crossEligible(x)) ? [{ href: "/class/cross", icon: "calendar", label: "교차수강 신청" }] : []),
           ...(!myNo ? [{ href: "/class/scores", icon: "trophy", label: "모의고사 성적" }] : []),
         ];
         if (tiles.length === 0) return null;

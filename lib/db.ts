@@ -239,6 +239,7 @@ type Mem = {
   missions: Mission[];
   audios: LcAudio[];
   files?: ClassFile[];
+  cross?: CrossRow[];
   faq: FaqItem[];
   questions: StudentQuestion[];
   depositEvents: DepositEvent[];
@@ -2609,4 +2610,28 @@ export async function addClassFile(f: Pick<ClassFile, "cohort" | "course" | "tit
 export async function deleteClassFile(id: string) {
   if (sb) { if (!isUuid(id)) return; const { error } = await sb.from("class_files").delete().eq("id", id); if (error) throw error; return; }
   mem.files = (mem.files ?? []).filter((f) => f.id !== id);
+}
+
+// ── 교차수강 신청 (SQL 110) ── 신청 하나 = 그날 하루 다른 시간대. 신청·날짜마다 하나.
+export type CrossRow = { id: string; app_id: string; cohort: string; day: string; slot: TimeSlot; created_at: string };
+export async function listCross(cohort: string, fromDay?: string): Promise<CrossRow[]> {
+  if (sb) {
+    return allRows<CrossRow>((from, to) => { let q = sb!.from("cross_requests").select("*").eq("cohort", cohort).order("created_at").range(from, to); if (fromDay) q = q.gte("day", fromDay); return q; });
+  }
+  return (mem.cross ?? []).filter((r) => r.cohort === cohort && (!fromDay || r.day >= fromDay));
+}
+export async function saveCross(r: Pick<CrossRow, "app_id" | "cohort" | "day" | "slot">): Promise<CrossRow> {
+  if (sb) {
+    const { data, error } = await sb.from("cross_requests").upsert({ ...r, created_at: new Date().toISOString() }, { onConflict: "app_id,day" }).select("*").single();
+    if (error) throw error;
+    return data as CrossRow;
+  }
+  mem.cross = (mem.cross ?? []).filter((x) => !(x.app_id === r.app_id && x.day === r.day));
+  const row = { ...r, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+  mem.cross.push(row);
+  return row;
+}
+export async function deleteCross(app_id: string, day: string) {
+  if (sb) { const { error } = await sb.from("cross_requests").delete().eq("app_id", app_id).eq("day", day); if (error) throw error; return; }
+  mem.cross = (mem.cross ?? []).filter((x) => !(x.app_id === app_id && x.day === day));
 }
