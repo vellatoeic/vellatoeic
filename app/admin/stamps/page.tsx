@@ -34,6 +34,8 @@ function mark(rec: Attendance | undefined, day: string, today: string) {
   return { t: "·", cls: "text-red-400", label: "결석" };
 }
 
+const shiftDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
 export default async function Stamps({ searchParams }: { searchParams: Promise<{ b?: string; d?: string; t?: string; q?: string; wc?: string; wb?: string; wt?: string; gc?: string; gq?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
@@ -131,8 +133,18 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       <AdminTabs active="stamps" />
       <TodayBoard />
 
+      {/* 화면 정리 (2026-12-16 Vella: 관리 화면이 복잡해요 → 매일 쓰는 것은 위, 가끔 쓰는 것은 접어서 아래). 바로가기 줄 */}
+      <nav className="flex flex-wrap gap-2 text-sm" aria-label="이 화면 바로가기">
+        <a href="#hw-post" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">숙제 올리기</a>
+        <Link href="/admin/homework" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">숙제 사진 검사</Link>
+        <a href="#board" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">반별 출석 · 숙제</a>
+        <a href="#watch" className={`rounded-full px-3 py-1.5 font-bold shadow-sm ${flagged.length ? "bg-red-50 text-red-600" : "bg-white text-slate-400"}`}>관리 필요 {flagged.length}명</a>
+        <a href="#gift" className="rounded-full bg-white px-3 py-1.5 font-bold text-slate-500 shadow-sm">선물</a>
+        <a href="#more" className="rounded-full bg-white px-3 py-1.5 font-bold text-slate-500 shadow-sm">학생 찾기 · 출결표</a>
+      </nav>
+
       {/* ── 그날 수업 보드: 반·시간대마다 누가 왔고 누가 숙제를 냈는지 ── */}
-      <section className="space-y-3">
+      <section id="board" className="scroll-mt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {prev ? <a href={`/admin/stamps?d=${prev}&b=${current?.key ?? ""}`} className="btn-ghost gap-1 !px-3 !py-2 text-sm"><Icon name="chevronLeft" size={14} />{dayLabel(prev)}</a> : <span className="w-16" />}
@@ -142,7 +154,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
         {/* 그날 숙제 글 (반별): 학생 스티커판에서 이 날짜를 누르면 보여요. 속성반은 두 글 모두 봐요. */}
-        <details className="rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && (x.body || x.photos?.length)).length === 0 && d <= today}>
+        <details id="hw-post" className="scroll-mt-4 rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && (x.body || x.photos?.length)).length === 0 && d <= today}>
           <summary className="cursor-pointer font-jua text-lg text-sky-ink">{specialDay(d)} 숙제 올리기 <span className="font-body text-sm font-normal text-slate-500">· {(["start", "solve"] as const).map((c) => `${COURSES[c].label} ${hwPosts.some((x) => x.day === d && x.course === c && (x.body || x.photos?.length)) ? "올림" : "아직"}`).join(" · ")}</span></summary>
           <CloseOnSubmitForm action={saveHomeworkPosts} className="mt-3 grid gap-3 lg:grid-cols-2">
             <input type="hidden" name="cohort" value={cohort} />
@@ -292,21 +304,23 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
         {classTabs.every((c) => !c.days.includes(d)) && <p className="card text-center text-slate-500">이 날은 수업이 없어요.</p>}
       </section>
 
-      {/* 🎁 스티커판 완성 선물 (기본: 수업 기수) */}
-      <GiftAdmin cohort={/^\d{4}-\d{2}$/.test(sp.gc ?? "") ? sp.gc! : cohort} q={sp.gq ?? ""} />
+      {/* 관리 필요 학생은 아래 #watch (접힌 채 · 숫자는 위 바로가기와 '오늘 한눈에'에) */}
 
-      <div className="card flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-jua text-xl text-sky-ink">출석 QR</p>
-          <p className="text-sm text-slate-500">QR 하나를 강의실에 붙이고 라이브에 띄워 주세요.<br />수업이 있는 날 찍으면 그날 출석으로 남아요(하루 한 번).</p>
-        </div>
-        <Link href="/admin/qr" target="_blank" className="btn !py-3">출석 QR 인쇄하기</Link>
-      </div>
+      {/* 스티커판 완성 선물: 종강 7일 전부터(또는 선물 기수·검색을 고르면) 펼쳐 둬요. 그 전에는 접힌 한 줄 */}
+      <details id="gift" className="group scroll-mt-4" open={!!sp.gc || !!sp.gq || (!!allDays.at(-1) && today >= shiftDays(allDays.at(-1)!, -7))}>
+        <summary className="card flex cursor-pointer list-none items-center justify-between !p-4 font-jua text-lg text-sky-ink [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1"><Icon name="gift" size={24} />스티커판 완성 선물</span>
+          <span className="font-body text-xs font-normal text-slate-400"><span className="group-open:hidden">펼치기 · 종강 주에는 자동으로 펼쳐져요</span><span className="hidden group-open:inline">접기</span></span>
+        </summary>
+        <div className="mt-3"><GiftAdmin cohort={/^\d{4}-\d{2}$/.test(sp.gc ?? "") ? sp.gc! : cohort} q={sp.gq ?? ""} /></div>
+      </details>
+
+      <p id="more" className="scroll-mt-4 px-1 pt-2 text-sm font-bold text-slate-400">가끔 쓰는 것 (눌러서 펼쳐요) · 출석 QR 인쇄는 위 [QR 출석] 탭에 있어요</p>
 
       {/* ── 학생 검색 ── */}
-      <section className="card space-y-3 !p-4">
-        <form className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="search" size={22} />학생 찾기</span>
+      <details className="card !p-4" open={!!q}>
+        <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="search" size={24} className="mr-1" />학생 찾기 <span className="font-body text-xs font-normal text-slate-400">· 이름으로 출석·숙제 요약 보기</span></summary>
+        <form className="mt-3 flex items-center gap-2">
           <input name="q" defaultValue={sp.q ?? ""} placeholder="이름 입력" className="input !w-44 !py-2" autoComplete="off" />
           <button className="btn !py-2 !text-sm">검색</button>
           {q && <a href="/admin/stamps" className="text-sm text-slate-400 underline">지우기</a>}
@@ -314,7 +328,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
         {q && (found.length === 0
           ? <p className="text-sm text-slate-500">&apos;{sp.q}&apos; 학생을 찾지 못했어요. (이번 기수 납부 완료 학생만 찾아요)</p>
           : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{found.map((a) => studentCard(a, summaryOf.get(a.id)))}</div>)}
-      </section>
+      </details>
 
       {/* ── 월간 출결표 (필요할 때만 펼쳐요) ── */}
       <details className="card !p-4">
@@ -431,7 +445,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
         <button className="btn-ghost !py-2">지난 기수 사진 지우기</button>
       </form>
       {/* ── 관리 필요 학생 (카테고리·반·시간대로 나눠 보기) ── */}
-      <details id="watch" className="card !p-4" open={flagged.length > 0 && !q}>
+      <details id="watch" className="card scroll-mt-4 !p-4" open={!!(sp.wc || sp.wb || sp.wt)}>
         <summary className="font-jua cursor-pointer text-lg text-sky-ink">
           <Icon name="siren" size={24} className="mr-1" />관리 필요 학생 <span className={flagged.length ? "text-red-500" : "text-slate-400"}>{flagged.length}명</span>
         </summary>
