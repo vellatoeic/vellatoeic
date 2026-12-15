@@ -8,7 +8,7 @@ import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
   type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, missionHasChat, HEARD_FROM, HEARD_ETC } from "@/lib/config";
 import {
-  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, saveLeadNote, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
+  createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, rotateHomeworkPhoto, saveLeadNote, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
   reviewPassesFor, saveReviewPass,
   getReceiptCheck, findReceiptTwins, updateReceiptChecks, listReceiptChecks, dropReceiptImage,
@@ -1574,6 +1574,20 @@ export async function removePhotoComment(id: string) {
   if (!(await isAdmin())) return;
   await dropHomeworkFeedback(id);
   revalidatePath("/class");
+}
+
+// 관리자: 돌아간 숙제 사진을 90도 돌려 저장 (검사 화면 [돌리기], 코멘트 위치도 함께 돌아가요)
+export async function rotatePhoto(appId: string, day: string, path: string, turn: 1 | -1): Promise<{ path: string; url: string } | { error: string }> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !path.startsWith(`${day.slice(0, 7)}/${appId}/`) || (turn !== 1 && turn !== -1)) return { error: "다시 시도해 주세요." };
+  try {
+    const res = await rotateHomeworkPhoto(appId, day, path, turn);
+    if (!res) return { error: "사진을 돌리지 못했어요. 새로 고침 후 다시 눌러 주세요." };
+    revalidatePath("/class");
+    return res;
+  } catch {
+    return { error: "사진을 돌리지 못했어요. 다시 눌러 주세요." };
+  }
 }
 
 // 관리자: 사진을 보고 넘김 → 검사 완료. 코멘트 없이 넘긴 숙제는 '참 잘했어요' 도장 (2026-12-02 Vella)

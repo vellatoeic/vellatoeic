@@ -2517,3 +2517,37 @@ export async function listAllLoginLinks(): Promise<LoginLink[]> {
   }
   return [...mem.loginLinks];
 }
+
+// ── 숙제 사진 돌리기 (2026-12-15 Vella: 돌아간 채 올라온 사진을 쌤이 검사 화면에서 바르게) ──
+// 사진 파일 자체를 90도 돌려 새 이름으로 저장하고(같은 이름으로 덮어쓰면 예전 그림이 한동안 남아 보일 수 있어요),
+// 제출 기록의 사진 경로와 그 사진에 단 코멘트 위치를 함께 바꿔요. turn: 1 = 오른쪽(시계 방향), -1 = 왼쪽.
+export const turnPoint = (x: number, y: number, turn: 1 | -1) => (turn === 1 ? { x: 1 - y, y: x } : { x: y, y: 1 - x });
+export async function rotateHomeworkPhoto(app_id: string, day: string, path: string, turn: 1 | -1): Promise<{ path: string; url: string } | null> {
+  if (!sb || !isUuid(app_id)) return null;
+  const { data: row, error: readError } = await sb.from("homework").select("photo_path, photos").eq("app_id", app_id).eq("day", day).maybeSingle();
+  if (readError) throw readError;
+  const photos: string[] = (row?.photos as string[] | null) ?? [];
+  if (!row || (!photos.includes(path) && row.photo_path !== path)) return null;
+  const file = await sb.storage.from(BUCKET).download(path);
+  if (file.error || !file.data) return null;
+  const sharp = (await import("sharp")).default;
+  const turned = await sharp(Buffer.from(await file.data.arrayBuffer())).rotate(turn === 1 ? 90 : 270).jpeg({ quality: 88 }).toBuffer();
+  const next = `${path.replace(/(-r[0-9a-z]+)?\.jpg$/i, "")}-r${Date.now().toString(36)}.jpg`;
+  const up = await sb.storage.from(BUCKET).upload(next, turned, { contentType: "image/jpeg", upsert: false });
+  if (up.error) throw up.error;
+  const patch = { photos: photos.map((x) => (x === path ? next : x)), ...(row.photo_path === path ? { photo_path: next } : {}) };
+  const { error } = await sb.from("homework").update(patch).eq("app_id", app_id).eq("day", day);
+  if (error) {
+    await sb.storage.from(BUCKET).remove([next]);
+    throw error;
+  }
+  // 코멘트 핀: 사진과 같이 돌려요
+  const { data: pins } = await sb.from("homework_feedback").select("id, x, y").eq("app_id", app_id).eq("photo_path", path);
+  for (const f of pins ?? []) {
+    await sb.from("homework_feedback").update({ photo_path: next, ...turnPoint(Number(f.x), Number(f.y), turn) }).eq("id", f.id);
+  }
+  await sb.storage.from(BUCKET).remove([path]);
+  forget("stamps");
+  const url = await photoUrl(next);
+  return url ? { path: next, url } : null;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { addPhotoComment, removePhotoComment, reviewHomework } from "@/app/actions";
+import { addPhotoComment, removePhotoComment, reviewHomework, rotatePhoto } from "@/app/actions";
 
 // 숙제 사진 검사 (2026-12-02 Vella: 게임하듯 한 장씩 넘겨 보고, 사진의 한 부분을 눌러 코멘트)
 // ← → 키 또는 큰 버튼으로 넘기고, 사진을 누르면 그 자리에 번호 핀 + 코멘트 칸이 생겨요. 학생은 자기 사진에서 같은 번호 핀과 코멘트를 봐요.
@@ -11,7 +11,7 @@ const QUICK = ["참 잘했어요!", "오답 이유를 한 줄 더 써 보기", "
 
 export default function Reviewer({ items: loaded, pins: initial }: { items: ReviewItem[]; pins: Record<string, Pin[]> }) {
   // 처음 불러온 목록을 끝까지 그대로 써요: 넘길 때마다 '검사함'으로 저장되는데, 그때 목록이 줄어들면 보던 순서가 밀려요.
-  const [items] = useState(loaded);
+  const [items, setItems] = useState(loaded);
   const [i, setI] = useState(0);
   const [pins, setPins] = useState(initial);
   const [draft, setDraft] = useState<{ x: number; y: number } | null>(null);
@@ -73,6 +73,20 @@ export default function Reviewer({ items: loaded, pins: initial }: { items: Revi
       setDraft(null); setText("");
     });
   }
+  // 돌아간 사진 바로 세우기: 파일 자체를 90도 돌려 저장해요(학생 화면에도 바르게 보여요). 코멘트 핀도 같이 돌아가요.
+  function turn(dir: 1 | -1) {
+    const cur = item;
+    setDraft(null); setError("");
+    start(async () => {
+      const res = await rotatePhoto(cur.appId, cur.day, cur.path, dir);
+      if ("error" in res) return setError(res.error);
+      setItems((all) => all.map((x) => (x.key === cur.key ? { ...x, path: res.path, url: res.url } : x)));
+      setPins((p) => {
+        const { [cur.path]: old = [], ...rest } = p;
+        return { ...rest, [res.path]: old.map((q) => (dir === 1 ? { ...q, x: 1 - q.y, y: q.x } : { ...q, x: q.y, y: 1 - q.x })) };
+      });
+    });
+  }
   function remove(id: string) {
     start(async () => {
       await removePhotoComment(id);
@@ -94,6 +108,13 @@ export default function Reviewer({ items: loaded, pins: initial }: { items: Revi
           <img src={item.url} alt={`${item.name} 숙제 사진`} className="block w-full select-none" draggable={false} />
           {mine.map((p, n) => <span key={p.id} className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-red-500 font-jua text-sm text-white shadow ring-2 ring-white" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>{n + 1}</span>)}
           {draft && <span className="absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full border-[3px] border-red-500 bg-white/60" style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }} />}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="text-slate-500">사진이 돌아가 있나요?</span>
+          <button type="button" onClick={() => turn(-1)} disabled={pending} className="btn-ghost !py-1.5 text-sm disabled:opacity-50">↺ 왼쪽으로 돌리기</button>
+          <button type="button" onClick={() => turn(1)} disabled={pending} className="btn-ghost !py-1.5 text-sm disabled:opacity-50">오른쪽으로 돌리기 ↻</button>
+          {pending && <span className="text-xs text-slate-400">저장 중…</span>}
+          {error && !draft && <span className="text-xs font-bold text-red-600">{error}</span>}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => go(-1)} disabled={i === 0} className="btn-ghost !py-3 disabled:opacity-40">← 이전</button>

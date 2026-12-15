@@ -171,3 +171,17 @@ test("속성반: 두 반 글의 LC 숙제는 한 번만 (첫 글에 남기고 �
   assert.deepEqual(hwSecs(singleLc(["RC\n1. a\n\nLC\n1. b", "RC\n1. c\n\nLC\n1. b"])[1]).map((x) => x.subject), ["RC"]);
   assert.deepEqual(singleLc(["RC\n1. a", solve]), ["RC\n1. a", solve]);
 });
+
+test("숙제 사진 돌리기: 코멘트 핀도 사진과 같은 방향으로 돌아가요", async () => {
+  const { turnPoint } = await import("@/lib/db");
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9;
+  // 왼쪽 위 근처 핀은 오른쪽으로 돌리면 오른쪽 위로, 왼쪽으로 돌리면 왼쪽 아래로
+  assert.ok(near(turnPoint(0.1, 0.2, 1), { x: 0.8, y: 0.1 }));
+  assert.ok(near(turnPoint(0.1, 0.2, -1), { x: 0.2, y: 0.9 }));
+  // 오른쪽 → 왼쪽은 제자리, 네 번 돌리면 제자리
+  const back = turnPoint(...(Object.values(turnPoint(0.3, 0.7, 1)) as [number, number]), -1);
+  assert.ok(near(back, { x: 0.3, y: 0.7 }));
+  let p = { x: 0.3, y: 0.7 };
+  for (let i = 0; i < 4; i++) p = turnPoint(p.x, p.y, 1);
+  assert.ok(near(p, { x: 0.3, y: 0.7 }));
+});
