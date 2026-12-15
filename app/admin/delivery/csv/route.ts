@@ -16,7 +16,9 @@ export async function GET(req: Request) {
   if (!(await isAdmin())) return new NextResponse("관리자 로그인이 필요해요.", { status: 401 });
   const cohort = await currentCohort();
   // 모집 기수 + 지금 수업 중인 기수 (모집 기수를 바꿔도 이번 달 택배가 빠지지 않게)
-  const cohorts = new Set(await bookCohorts(cohort, await classCohortNow()));
+  // m=YYYY-MM이면 그 달만 (불라방 탭의 수강 월 칩)
+  const m = new URL(req.url).searchParams.get("m") ?? "";
+  const cohorts = /^\d{4}-\d{2}$/.test(m) ? new Set([m]) : new Set(await bookCohorts(cohort, await classCohortNow()));
   const apps = (await listApplications())
     .filter((a) => cohorts.has(a.cohort) && a.kind === "online" && a.pickup === "delivery" && isActive(a));
   const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();

@@ -26,9 +26,9 @@ type Pick = keyof typeof PICKS;
 const SOURCES = { all: "전체", academy: "학원 불라방", ybm: "YBM 인강" } as const;
 type Source = keyof typeof SOURCES;
 
-export default async function DeliveryPage({ searchParams }: { searchParams: Promise<{ from?: string; pick?: string; report?: string }> }) {
+export default async function DeliveryPage({ searchParams }: { searchParams: Promise<{ from?: string; pick?: string; report?: string; m?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
-  const { from: raw, pick: rawPick, report: rawReport } = await searchParams;
+  const { from: raw, pick: rawPick, report: rawReport, m: rawMonth } = await searchParams;
   const from: Source = raw === "academy" || raw === "ybm" ? raw : "all";
   const pick: Pick = rawPick === "desk" || rawPick === "ship" ? rawPick : "all";
   const cohort = await currentCohort();
@@ -36,12 +36,19 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const classNow = await classCohortNow();
   const cohortList = await bookCohorts(cohort, classNow);
   const cohorts = new Set(cohortList);
+  const monthChips_ = [...new Set([shiftMonth(classNow, -1), ...cohortList])];
   // 여러 달이 섞이면 반 앞에 수강 월을 붙여요 (예: 1월 · 시작반 …)
-  const klassOf = (a: (typeof allApps)[number]) => (cohortList.length > 1 ? `${Number(a.cohort.slice(5, 7))}월 · ` : "") + klassLabel(a);
+  const klassOf = (a: (typeof allApps)[number]) => (cohortList.length > 1 && !monthChips_.includes(rawMonth ?? "") ? `${Number(a.cohort.slice(5, 7))}월 · ` : "") + klassLabel(a);
   await cleanupYbmProofs().catch(() => {});
   await cleanupYbmOrders().catch(() => {});
   const allApps = await listApplications();
-  const online = allApps.filter((a) => cohorts.has(a.cohort) && a.kind === "online" && isActive(a));
+  // 수강 월 칩 (2026-12-15 Vella: 달별로 조회): 지난달 + 모집·수업·신청받는 달. 고르지 않으면 지금 처리할 달 전체(지난달 제외).
+  const monthChips = [...new Set([shiftMonth(classNow, -1), ...cohortList])].sort();
+  const month = monthChips.includes(rawMonth ?? "") ? rawMonth! : "";
+  const inMonth = (c: string) => (month ? c === month : cohorts.has(c));
+  const onlineAll = allApps.filter((a) => a.kind === "online" && isActive(a));
+  const online = onlineAll.filter((a) => inMonth(a.cohort));
+  const keep: Record<string, string> = month ? { m: month } : {};
   // 학원 전달용 택배 명단 (2026-11-26 Vella): 그 달 수업 신청(= 전달 중순 ~ 그 달 2주차 접수) 중 택배로 받은 학원 불라방 학생,
   // 납부 완료·발송 완료만(미납·취소·환불 빼요), 신청 순서대로 '1. 이름: 부산 사하구' (주소는 시·구까지)
   const reportMonths = [...new Set([shiftMonth(classNow, -1), ...cohortList])].sort();
@@ -50,7 +57,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
     .filter((a) => a.cohort === report && a.kind === "online" && a.pickup === "delivery" && (a.status === "paid" || a.status === "shipped"))
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const reportText = regionLines(reportRows.map((a) => ({ name: a.name, address: a.address })));
-  const reportHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...(pick === "ship" ? { pick } : {}), report: m }).toString()}#report`;
+  const reportHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...keep, ...(pick === "ship" ? { pick } : {}), report: m }).toString()}#report`;
   // 현장 수령(데스크): 수령 희망 날짜·시간 순 (미정은 맨 뒤) → 같으면 이름순
   const desk: DeskRow[] = online
     .filter((a) => a.pickup === "classroom")
@@ -73,15 +80,24 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const total = { all: all.length, academy: academy.length, ybm: ybm.length };
   const deskCount = (status: DeskRow["status"]) => desk.filter((d) => d.status === status).length;
   const picks = { all: desk.length + all.length, desk: desk.length, ship: all.length };
-  const pickHref = (k: Pick) => (k === "all" ? "/admin/delivery" : `/admin/delivery?pick=${k}`);
+  const pickHref = (k: Pick) => `/admin/delivery?${new URLSearchParams({ ...keep, ...(k === "all" ? {} : { pick: k }) }).toString()}`;
+  const monthHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...(m ? { m } : {}), ...(pick === "all" ? {} : { pick }), ...(from === "all" ? {} : { from }) }).toString()}`;
+  const chipCls = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink hover:bg-[#d9eefb]"}`;
 
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="delivery" />
       <div>
-        <p className="text-slate-500">{cohortList.map((c) => cohortLabel(c)).join(" · ")} 수업 신청</p>
+        <p className="text-slate-500">{(month ? [month] : cohortList).map((c) => cohortLabel(c)).join(" · ")} 수업 신청</p>
         <h2 className="font-jua text-3xl text-sky-ink">불라방 교재 수령</h2>
         <p className="mt-1 text-sm text-slate-600">현장 수령 · 택배 수령으로 나눠 봐요. 현장 학생 교재는 [현장 명단]에 있어요.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-sm text-slate-500">수강 월</span>
+          <a href={monthHref("")} aria-current={!month ? "page" : undefined} className={chipCls(!month)}>지금 처리할 달 {onlineAll.filter((a) => cohorts.has(a.cohort)).length}</a>
+          {monthChips.map((m) => (
+            <a key={m} href={monthHref(m)} aria-current={month === m ? "page" : undefined} className={chipCls(month === m)}>{Number(m.slice(5, 7))}월 {onlineAll.filter((a) => a.cohort === m).length}</a>
+          ))}
+        </div>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="수령 방법">
         {(Object.keys(PICKS) as Pick[]).map((k) => (
@@ -111,7 +127,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       </div>
       <nav className="flex flex-wrap gap-2">
         {(Object.keys(SOURCES) as Source[]).map((k) => (
-          <a key={k} href={`/admin/delivery?${new URLSearchParams({ ...(pick === "ship" ? { pick } : {}), ...(k === "all" ? {} : { from: k }) }).toString()}`} aria-current={from === k ? "page" : undefined}
+          <a key={k} href={`/admin/delivery?${new URLSearchParams({ ...keep, ...(pick === "ship" ? { pick } : {}), ...(k === "all" ? {} : { from: k }) }).toString()}`} aria-current={from === k ? "page" : undefined}
             className={`rounded-full border-2 px-4 py-2 text-sm font-bold ${from === k ? "border-sky-deep bg-sky-deep text-white" : "border-sky-main bg-white text-sky-ink"}`}>
             {SOURCES[k]} {total[k]}
           </a>
@@ -119,7 +135,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       </nav>
       <section className="card !p-4 sm:!p-6">
         {delivery.length > 0 ? (
-          <DeliveryList rows={delivery} csv={from === "all" ? "/admin/delivery/csv" : `/admin/delivery/csv?from=${from}`} />
+          <DeliveryList rows={delivery} csv={`/admin/delivery/csv?${new URLSearchParams({ ...keep, ...(from === "all" ? {} : { from }) }).toString()}`} />
         ) : <p className="text-center text-slate-500">택배 신청자가 아직 없어요.</p>}
       </section>
 
