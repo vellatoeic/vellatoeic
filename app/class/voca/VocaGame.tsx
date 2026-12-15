@@ -7,7 +7,7 @@ import { stageQuestions, stagesOf, starsFor, vocaStoreKey, type VocaItem, type V
 // 단어 게임 (2026-12-09 Vella): DAY를 고르고 → 10단어 스테이지를 4지선다로 → 틀린 문제는 끝에 다시 → 별 1~3개.
 // 기록(스테이지별 별)은 이 기기에만 남겨요. 규칙은 lib/vocaGame.ts.
 type Day = { no: number; items: VocaItem[] };
-type Play = { day: number; stage: number; queue: VocaQuestion[]; total: number; done: number; mistakes: number; streak: number; wrong: VocaItem[]; picked: string | null };
+type Play = { day: number; stage: number; queue: VocaQuestion[]; total: number; done: number; mistakes: number; streak: number; wrong: VocaItem[]; picked: string | null; tried: string | null };
 
 const Stars = ({ n, size = 18 }: { n: number; size?: number }) => (
   <span className="inline-flex gap-0.5">{[1, 2, 3].map((i) => <Icon key={i} name="star" size={size} className={i <= n ? "" : "opacity-25 grayscale"} />)}</span>
@@ -32,7 +32,7 @@ export default function VocaGame({ cohort, days, today, readOnly }: { cohort: st
     if (!d || !list) return;
     const queue = stageQuestions(list, d.items, Date.now());
     setResult(null);
-    setPlay({ day, stage, queue, total: queue.length, done: 0, mistakes: 0, streak: 0, wrong: [], picked: null });
+    setPlay({ day, stage, queue, total: queue.length, done: 0, mistakes: 0, streak: 0, wrong: [], picked: null, tried: null });
     window.scrollTo({ top: 0 });
   };
 
@@ -40,13 +40,18 @@ export default function VocaGame({ cohort, days, today, readOnly }: { cohort: st
     if (!play || play.picked) return;
     const q = play.queue[0];
     const ok = opt === q.answer;
-    setPlay({
-      ...play,
-      picked: opt,
-      mistakes: play.mistakes + (ok ? 0 : 1),
-      streak: ok ? play.streak + 1 : 0,
-      wrong: ok || play.wrong.some(([w]) => w === q.word) ? play.wrong : [...play.wrong, [q.word, q.meaning]],
-    });
+    // 처음 틀리면 답을 바로 보여주지 않고 한 번 더 골라요 (2026-12-15 Vella). 틀린 횟수(별)는 문제마다 한 번만 세요.
+    if (!ok && !play.tried) {
+      setPlay({
+        ...play,
+        tried: opt,
+        mistakes: play.mistakes + 1,
+        streak: 0,
+        wrong: play.wrong.some(([w]) => w === q.word) ? play.wrong : [...play.wrong, [q.word, q.meaning]],
+      });
+      return;
+    }
+    setPlay({ ...play, picked: opt, streak: ok && !play.tried ? play.streak + 1 : 0 });
   };
 
   const next = () => {
@@ -67,7 +72,7 @@ export default function VocaGame({ cohort, days, today, readOnly }: { cohort: st
       setPlay(null);
       return;
     }
-    setPlay({ ...play, queue: again, done: play.done + (ok ? 1 : 0), picked: null });
+    setPlay({ ...play, queue: again, done: play.done + (ok ? 1 : 0), picked: null, tried: null });
   };
 
   // ── 문제 화면 ──
@@ -94,23 +99,28 @@ export default function VocaGame({ cohort, days, today, readOnly }: { cohort: st
             const isAnswer = opt === q.answer;
             const mine = opt === play.picked;
             const tone = !answered
-              ? "border-[#cfe6f5] bg-white text-sky-ink shadow-[0_4px_0_#cfe6f5] active:translate-y-1 active:shadow-none"
+              ? opt === play.tried
+                ? "border-[#ff9a9e] bg-[#fff1f1] text-[#c53a3f] line-through opacity-70"
+                : "border-[#cfe6f5] bg-white text-sky-ink shadow-[0_4px_0_#cfe6f5] active:translate-y-1 active:shadow-none"
               : isAnswer
                 ? "border-[#4cc38a] bg-[#e8f8ef] text-[#1c7a4f] shadow-[0_4px_0_#4cc38a]"
-                : mine
+                : mine || opt === play.tried
                   ? "border-[#ff9a9e] bg-[#fff1f1] text-[#c53a3f] shadow-[0_4px_0_#ff9a9e]"
                   : "border-slate-200 bg-white text-slate-400";
             return (
-              <button key={opt} type="button" disabled={answered} onClick={() => choose(opt)} className={`w-full rounded-2xl border-2 px-4 py-3.5 text-left text-[17px] font-bold break-keep transition ${tone}`}>
+              <button key={opt} type="button" disabled={answered || opt === play.tried} onClick={() => choose(opt)} className={`w-full rounded-2xl border-2 px-4 py-3.5 text-left text-[17px] font-bold break-keep transition ${tone}`}>
                 {opt}
               </button>
             );
           })}
         </div>
 
+        {!answered && play.tried && (
+          <p className="rounded-2xl bg-[#fff8dc] px-4 py-3 text-center font-jua text-lg text-[#8a6a00]">아쉬워요 · 한 번 더 골라 보세요!</p>
+        )}
         {answered && (
           <div className={`rounded-2xl px-4 py-3 ${ok ? "bg-[#e8f8ef]" : "bg-[#fff1f1]"}`}>
-            <p className={`font-jua text-lg ${ok ? "text-[#1c7a4f]" : "text-[#c53a3f]"}`}>{ok ? "정답이에요!" : "아쉬워요 · 조금 뒤에 다시 나와요"}</p>
+            <p className={`font-jua text-lg ${ok ? "text-[#1c7a4f]" : "text-[#c53a3f]"}`}>{ok ? (play.tried ? "두 번째에 맞혔어요!" : "정답이에요!") : "아쉬워요 · 조금 뒤에 다시 나와요"}</p>
             <p className="mt-0.5 text-sm text-slate-700"><b>{q.word}</b> · {q.meaning}</p>
             <button type="button" onClick={next} className="btn mt-3 block w-full">계속</button>
           </div>
