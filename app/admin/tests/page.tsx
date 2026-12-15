@@ -1,3 +1,6 @@
+import { safe } from "@/lib/safe";
+import { scheduleDays } from "@/lib/classCalendar";
+import { shiftMonth } from "@/lib/signupMonths";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
@@ -51,6 +54,12 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
 
   const [{ stats, plan, classDays }, { solveAllDays, overrides, doubles }] = await Promise.all([cohortTestStats(cohort, today), planFor(cohort)]);
   const autoPlan = testPlan(cohort, solveAllDays, [], doubles);
+  // ◀ ▶ 이전·다음 수업일 (2026-12-15 Vella: 출석·숙제처럼 버튼 하나로). 그 달 수업일 밖이면 앞뒤 달 수업일에서 찾아요.
+  const sortedDays = [...solveAllDays].sort();
+  const prevDay = sortedDays.filter((x) => x < d).at(-1)
+    ?? (await safe("tests.prevDays", () => scheduleDays(shiftMonth(cohort, -1), "solve-all"), [] as string[])).filter((x) => x < d).sort().at(-1) ?? null;
+  const nextDay = sortedDays.find((x) => x > d)
+    ?? (await safe("tests.nextDays", () => scheduleDays(shiftMonth(cohort, 1), "solve-all"), [] as string[])).filter((x) => x > d).sort()[0] ?? null;
   // 문풀반·속성반 시간대: 평달 오전·저녁 / 방학 시간표 달(1~2월) 오전·오후 (그 밖의 시간대는 학생이 있을 때만)
   const classSlots: TimeSlot[] = SLOT_ORDER.filter((sl) => (isVacation(cohort) ? sl !== "pm" : sl !== "af") || stats.some((x) => x.app.slot === sl));
   const inGroup = (s: StudentTestStat) => (g === "all" || s.klass === g) && (t === "all" || s.app.slot === t);
@@ -155,6 +164,11 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
           <h2 className="flex items-center gap-1 font-jua text-2xl text-sky-ink"><Icon name="stopwatch" size={30} />{specialDay(d)} 오늘의 테스트</h2>
         </div>
         <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1">
+            {prevDay ? <Link href={link({ d: prevDay })} aria-label="이전 수업일" title={specialDay(prevDay)} className="btn-ghost !px-3 !py-2 text-sm">◀ 이전</Link> : <span className="btn-ghost !px-3 !py-2 text-sm opacity-40">◀ 이전</span>}
+            {d !== today && <Link href={link({ d: today })} className="btn-ghost !px-3 !py-2 text-sm">오늘</Link>}
+            {nextDay ? <Link href={link({ d: nextDay })} aria-label="다음 수업일" title={specialDay(nextDay)} className="btn-ghost !px-3 !py-2 text-sm">다음 ▶</Link> : <span className="btn-ghost !px-3 !py-2 text-sm opacity-40">다음 ▶</span>}
+          </div>
           <form className="flex gap-1"><input type="date" name="d" defaultValue={d} className="input !w-auto !py-2" /><input type="hidden" name="g" value={g} /><input type="hidden" name="sort" value={sort} /><button className="btn-ghost !py-2 text-sm">날짜 보기</button></form>
           {classSlots.map((sl) => <Link key={sl} href={link({ tv: sl })} className="btn gap-1 !py-2 !text-sm"><Icon name={slotIcon(sl)} size={18} />{TIME_SLOTS[sl]} 수업용</Link>)}
           <Link href={link({ view: "students" })} className="btn-ghost !py-2 text-sm">학생별 기록</Link>
