@@ -1,3 +1,4 @@
+import { REVIEW_URL_KEY, reviewLink } from "@/lib/specialReview";
 import Icon from "@/components/Icon";
 import IconText from "@/components/IconText";
 import { activeStudentApps } from "@/lib/student";
@@ -225,7 +226,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
               <SocialButtons providers={login.providers} next="/special" />
             </div>
           )
-          : applyNow.length === 0 ? null : <SpecialForm needPin={!socialOnly} events={applyNow.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+          : applyNow.length === 0 ? null : <SpecialForm needPin={!socialOnly} reviewUrl={reviewLink(await getSetting(REVIEW_URL_KEY))} events={applyNow.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
       {!guestView && (loggedIn || !socialOnly) && notYet.map((event) => (
         <div key={event.id} className="card flex items-center gap-3 !p-4">
           <span className="min-w-0 flex-1">

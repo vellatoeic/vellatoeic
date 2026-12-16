@@ -14,3 +14,17 @@ export function judgeNaverReview(raw: string): { ok: true } | { ok: false; reaso
   if (!PLACE_WORDS.some((w) => upper.includes(w.toUpperCase()))) return { ok: false, reason: "벨라토익(YBM 서면) 후기인지 확인하지 못했어요. 학원 이름이 함께 보이도록 캡처해 주세요." };
   return { ok: true };
 }
+
+// 후기 쓰는 곳 바로가기(2026-12-16 Vella: 수강증 안내처럼 후기 쓰는 방법을 알려 주기 · 네이버 지도(플레이스) 리뷰). settings review_url에 Vella가 넣은 주소 — https + 네이버 주소만 버튼으로 써요.
+export const REVIEW_URL_KEY = "review_url";
+export const REVIEW_PLACE = "YBM어학원 부산서면"; // 네이버 플레이스에 나오는 이름 그대로
+export const REVIEW_BOOKING = "벨라토익 강사상담"; // 플레이스 [예약] 탭의 무료 예약 이름 (예약하면 리뷰를 쓸 수 있어요)
+export function reviewLink(raw: string | null | undefined): string {
+  try {
+    const u = new URL((raw ?? "").trim());
+    const h = u.hostname.toLowerCase();
+    return u.protocol === "https:" && (h === "naver.me" || h === "naver.com" || h.endsWith(".naver.com")) ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}

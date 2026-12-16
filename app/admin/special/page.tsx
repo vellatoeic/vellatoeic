@@ -1,3 +1,6 @@
+import { REVIEW_BOOKING, REVIEW_PLACE, REVIEW_URL_KEY, reviewLink } from "@/lib/specialReview";
+import { saveReviewUrl } from "@/app/specialReviewActions";
+import { getSetting } from "@/lib/db";
 import { reviewPassesOfLecture, reviewImageUrls, purgeReviewImages, REVIEW_KEEP_DAYS } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
@@ -128,9 +131,19 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
     materials: await listSpecialMaterials(event.id),
   })));
 
+  const reviewUrl = reviewLink(await getSetting(REVIEW_URL_KEY));
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="special" />
+      {/* 네이버 후기 쓰는 곳 주소: 학생 '네이버 후기 쓰는 방법' 안내의 [후기 쓰러 가기] 버튼 (2026-12-16 Vella) */}
+      <details className="card !p-4" open={!reviewUrl}>
+        <summary className="cursor-pointer font-jua text-lg text-sky-ink">네이버 후기 쓰는 곳 주소 <span className={`font-body text-sm font-normal ${reviewUrl ? "text-emerald-700" : "text-red-500"}`}>· {reviewUrl ? "넣었어요" : "아직 비어 있어요"}</span></summary>
+        <CloseOnSubmitForm action={saveReviewUrl} className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1"><span className="label">네이버 지도에서 학원 화면 [공유] → 주소 복사</span><input type="url" name="review_url" defaultValue={reviewUrl} placeholder="https://naver.me/..." className="input" /></label>
+          <button className="btn !py-2 !text-sm">저장</button>
+        </CloseOnSubmitForm>
+        <p className="mt-2 text-xs text-slate-500">후기가 필요한 특강의 학생 화면 &lsquo;네이버 후기 쓰는 방법&rsquo;에 [후기 쓰러 가기] 버튼으로 나와요. 비우면 버튼 없이 &lsquo;{REVIEW_PLACE} 검색 → [예약] 탭 {REVIEW_BOOKING}&rsquo; 안내만 보여요. 네이버 주소(naver.me · naver.com)만 저장돼요.{reviewUrl && <> <a href={reviewUrl} target="_blank" rel="noopener noreferrer" className="text-sky-deep underline">지금 주소 열어 보기</a></>}</p>
+      </details>
 
       {drafts.length > 0 && (
         <form action={publishSpecials} className="flex flex-wrap items-center gap-3 rounded-3xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 text-sm">

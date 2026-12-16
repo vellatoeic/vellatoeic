@@ -48,3 +48,15 @@ test("네이버 후기 판정: 후기 글자 + 학원 글자 + 충분한 글자 
   assert.equal(judgeNaverReview("오늘 점심은 김치찌개를 먹었고 저녁에는 친구와 영화를 보러 갔어요 정말 즐거운 하루였습니다").ok, false); // 후기 화면 아님
   assert.equal(judgeNaverReview("맛집 방문자 리뷰 사장님이 친절하고 음식이 정말 맛있어요 다음에 또 올게요 주차도 편해요").ok, false); // 다른 가게 후기
 });
+
+import { reviewLink } from "@/lib/specialReview";
+test("후기 쓰는 곳 주소: https 네이버 주소만 버튼으로", () => {
+  assert.equal(reviewLink("https://naver.me/abcd"), "https://naver.me/abcd");
+  assert.ok(reviewLink(" https://m.place.naver.com/place/123/review/visitor "));
+  assert.equal(reviewLink("http://naver.me/abcd"), "");
+  assert.equal(reviewLink("https://naver.com.evil.kr/x"), "");
+  assert.equal(reviewLink("https://evilnaver.com/x"), "");
+  assert.equal(reviewLink("javascript:alert(1)"), "");
+  assert.equal(reviewLink(""), "");
+  assert.equal(reviewLink(null), "");
+});

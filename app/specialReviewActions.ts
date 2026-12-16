@@ -50,3 +50,16 @@ export async function submitSpecialReview(fd: FormData): Promise<ReviewResult> {
   revalidatePath("/special");
   return { ok: true, message: "후기 고마워요! 이제 무료 특강을 신청할 수 있어요." };
 }
+
+// 관리 [특강 관리]: 네이버 후기 쓰는 곳 주소 저장(비우면 버튼 없이 검색 안내만). 네이버 주소가 아니면 저장하지 않아요.
+export async function saveReviewUrl(fd: FormData) {
+  const { isAdmin } = await import("@/lib/auth");
+  if (!(await isAdmin())) return;
+  const { setSetting } = await import("@/lib/db");
+  const { REVIEW_URL_KEY, reviewLink } = await import("@/lib/specialReview");
+  const raw = String(fd.get("review_url") ?? "").trim();
+  if (!raw) await setSetting(REVIEW_URL_KEY, "");
+  else if (reviewLink(raw)) await setSetting(REVIEW_URL_KEY, reviewLink(raw));
+  revalidatePath("/admin/special");
+  revalidatePath("/special");
+}

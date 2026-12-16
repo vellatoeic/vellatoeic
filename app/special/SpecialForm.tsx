@@ -13,7 +13,7 @@ import ReviewUpload from "./ReviewUpload";
 type Option = { id: string; round?: string; title: string; when: string; closed: boolean; badge: string | null; full?: boolean; deposit?: boolean; opens?: string | null; review?: boolean };
 
 // needPin=false: 구글·카카오만 방식 (로그인한 학생 신청으로 확인해서 3번 칸이 없어요)
-export default function SpecialForm({ events, needPin = true }: { events: Option[]; needPin?: boolean }) {
+export default function SpecialForm({ events, needPin = true, reviewUrl }: { events: Option[]; needPin?: boolean; reviewUrl?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(registerSpecialLecture, {});
   const [mode, setMode] = useState(""); // 신청 직후 제목: 불라방·보증금 없는 현장은 바로 확정, 보증금 있는 현장은 입금 후 확정
   const single = events.length === 1 && !events[0].closed ? events[0] : null; // 고를 특강이 하나면 고르는 칸 없이 바로
@@ -66,7 +66,7 @@ export default function SpecialForm({ events, needPin = true }: { events: Option
       </div>
       )}
 
-      {needReview && picked && <ReviewUpload eventId={picked.id} onPass={() => setPassed((x) => [...x, picked.id])} />}
+      {needReview && picked && <ReviewUpload eventId={picked.id} reviewUrl={reviewUrl} onPass={() => setPassed((x) => [...x, picked.id])} />}
       {picked?.review && passed.includes(picked.id) && <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700">후기 고마워요! 이제 무료 특강을 신청할 수 있어요</p>}
 
       {picked && <div>
