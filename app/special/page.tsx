@@ -1,3 +1,4 @@
+import ReviewHowTo from "./ReviewHowTo";
 import { REVIEW_URL_KEY, reviewLink } from "@/lib/specialReview";
 import Icon from "@/components/Icon";
 import IconText from "@/components/IconText";
@@ -227,6 +228,13 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
             </div>
           )
           : applyNow.length === 0 ? null : <SpecialForm needPin={!socialOnly} reviewUrl={reviewLink(await getSetting(REVIEW_URL_KEY))} events={applyNow.map((event) => ({ id: event.id, round: roundOf(event), title: event.title, when: specialWhen(event), closed: !open.includes(event), badge: deadlineBadge(event), full: fullOf(event.id), deposit: needsDeposit(event), opens: opensLabel(event), review: !!event.review_required && !passedIds.has(event.id) }))} />}
+      {/* 네이버 후기 쓰는 방법: 신청서의 후기 올리기 칸이 안 보이는 사람(로그인 전 · 이미 후기 확인·신청한 학생 · 아직 신청 전)에게도 보여요 (2026-12-16 Vella: 안내가 안 보여요) */}
+      {!guestView && upcoming.some((e) => e.review_required) && !(loggedIn && applyNow.some((e) => e.review_required && !passedIds.has(e.id))) && (
+        <div className="card space-y-2 !p-4">
+          <p className="font-jua text-lg text-sky-ink">후기를 남기면 무료 특강을 들을 수 있어요</p>
+          <ReviewHowTo url={reviewLink(await getSetting(REVIEW_URL_KEY))} open={!loggedIn} />
+        </div>
+      )}
       {!guestView && (loggedIn || !socialOnly) && notYet.map((event) => (
         <div key={event.id} className="card flex items-center gap-3 !p-4">
           <span className="min-w-0 flex-1">

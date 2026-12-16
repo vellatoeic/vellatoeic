@@ -1,5 +1,5 @@
 import { REVIEW_BOOKING, REVIEW_PLACE, REVIEW_URL_KEY, reviewLink } from "@/lib/specialReview";
-import { saveReviewUrl } from "@/app/specialReviewActions";
+import { saveReviewUrl } from "@/app/reviewUrlActions";
 import { getSetting } from "@/lib/db";
 import { reviewPassesOfLecture, reviewImageUrls, purgeReviewImages, REVIEW_KEEP_DAYS } from "@/lib/db";
 import { safe } from "@/lib/safe";

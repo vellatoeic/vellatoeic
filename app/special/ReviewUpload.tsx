@@ -54,7 +54,6 @@ export default function ReviewUpload({ eventId, onPass, reviewUrl }: { eventId: 
       <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="btn-ghost w-full !py-2">{busy ? "후기를 확인하고 있어요… (5~10초)" : "후기 캡처 올리기"}</button>
       {msg && <p className="text-sm font-bold text-red-600" aria-live="polite">{msg}</p>}
-      <p className="text-xs text-slate-500">올린 캡처는 선생님만 보고, 특강 3일 뒤 자동으로 지워요.</p>
     </div>
   );
 }
