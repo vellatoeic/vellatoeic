@@ -1,5 +1,6 @@
 "use server";
 
+import { recordingDue } from "@/lib/homeworkFormat";
 import { addClassFile, deleteClassFile, listClassFiles } from "@/lib/db";
 import { fileTarget } from "@/lib/classFiles";
 import { HW_PHOTO_MAX, fixBookNames, cleanPicks, requestItems } from "@/lib/homeworkFormat";
@@ -1551,7 +1552,9 @@ export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: stri
   } catch {
     return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
   }
-  await saveHomeworkPhotos(app.id, app.cohort, day, images, homeworkStampTime(day, savedDays) ?? undefined);
+  // 녹음 숙제가 있는 날은 사진 + 녹음 둘 다 내야 별 (SQL 111)
+  const needAudio = recordingDue(await listHomeworkPosts(app.cohort), app, day, await calendarDaysOf({ cohort: app.cohort, course: app.course, track: "all" }));
+  await saveHomeworkPhotos(app.id, app.cohort, day, images, homeworkStampTime(day, savedDays) ?? undefined, needAudio);
   revalidatePath("/class");
 }
 
@@ -1765,7 +1768,8 @@ export async function cycleHomework(fd: FormData) {
   const id = clean(fd.get("id"));
   const day = clean(fd.get("day"));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-  const rec = (await listStamps([id])).homework.find((x) => x.day === day);
+  const rec = (await listStamps([id], true)).homework.find((x) => x.day === day);
+  if (rec?.pending) { await setHomeworkStar(id, day); revalidatePath("/admin", "layout"); revalidatePath("/class"); return; } // 사진·녹음 중 하나만 낸 기록: 쌤이 누르면 별로 인정
   // 학생이 사진으로 낸 숙제(별)는 실수로 눌러도 지우지 않아요 (사진이 함께 지워지니까요)
   if (rec && isHomeworkStickerEligible(day, rec.created_at) && (rec.photos?.length ?? 0) > 0) { revalidatePath("/admin/stamps"); return; }
   if (rec && isHomeworkStickerEligible(day, rec.created_at)) await deleteHomeworkSticker(id, day);

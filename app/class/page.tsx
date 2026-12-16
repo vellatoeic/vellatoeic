@@ -106,7 +106,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const myDraw = cohort && giftApps.length ? await safe("getGiftDraw", () => getGiftDraw(cohort, studentKeyOf(giftApps)), null) : null;
   const giftDone = giftBoards.find((b) => b.eligible && b.status.complete);
   const showGift = !!myDraw || (!!giftDone && giftWindowOpen(giftDone.status.last, today));
-  const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id)), { attendance: [], homework: [] });
+  const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id), true), { attendance: [], homework: [] }); // 덜 낸 숙제(pending · 녹음 숙제 날)도 함께 — 별·진행 계산에는 done만 써요
   // 숙제 (SQL 55): 쌤이 올린 반별 숙제 글 + 내가 낸 사진 주소. 실패해도 강의실은 열려요.
   const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
   // 풀이 듣고 싶은 문제: 내가 보낸 번호 (SQL 68)
@@ -114,7 +114,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 단어 테스트 답안: 시작반 숙제 글에 '단어일기 DAY n' 테스트가 있으면 그 번호 답안을 같이 보여줘요 (시작반 · 속성반 학생에게만 읽어요)
   const vocaNos = paid.some((a) => a.course === "start" || a.course === "intensive") ? [...new Set([...hwPosts.values()].flat().filter((x) => x.course === "start").map((x) => vocaTestNo(x.body)).filter((n): n is number => n != null))] : [];
   const vocaKeys = new Map((await safe("vocaKeys", () => listVocaKeys("start", vocaNos), [])).map((k) => [k.test_no, k.items] as const));
-  const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => h.photos ?? []), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
+  const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => [...(h.photos ?? []), ...(h.audio_path ? [h.audio_path] : [])]), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
   const HW_LABEL = { start: "시작반 숙제", solve: "문풀반 숙제" } as const;
   // 답안 확인 링크 (반별 · 달마다, settings answer_url:기수:반). 속성반은 두 반 모두.
   const answersFor = async (a: (typeof paid)[number]) => {
@@ -386,7 +386,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         const nudges = studentNudges(
           studentDays(schedule.days, a.created_at).filter((d) => !schedule.holidays[d]),
           new Set(stamps.attendance.filter((x) => x.app_id === a.id).map((x) => x.day)),
-          new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          new Set(stamps.homework.filter((x) => x.app_id === a.id && !x.pending).map((x) => x.day)),
           today,
         );
         // 팝업: 중간 등록생 환영 · 1주일 넘게 결석 · 숙제 3번 연속 미제출 (2026-12-08 Vella)
@@ -396,7 +396,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           days: studentDays(schedule.days, a.created_at).filter((d) => !schedule.holidays[d]),
           opening: schedule.days.filter((d) => !schedule.holidays[d]).sort()[0] ?? "",
           attended: new Set(stamps.attendance.filter((x) => x.app_id === a.id).map((x) => x.day)),
-          homework: new Set(stamps.homework.filter((x) => x.app_id === a.id).map((x) => x.day)),
+          homework: new Set(stamps.homework.filter((x) => x.app_id === a.id && !x.pending).map((x) => x.day)),
           missionDone: latestMission >= MISSION_TOTAL,
           chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
           today,
@@ -579,7 +579,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 earlierDays={(() => { const mine = new Set(studentDays(schedule.days, a.created_at)); return schedule.days.filter((d) => !mine.has(d) && !schedule.holidays[d]); })()}
                 holidays={schedule.holidays}
                 attendance={stamps.attendance.filter((stamp) => stamp.app_id === a.id)}
-                homework={stamps.homework.filter((stamp) => stamp.app_id === a.id).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
+                audio={Object.fromEntries(stamps.homework.filter((h) => h.app_id === a.id && h.audio_path && hwUrls.get(h.audio_path)).map((h) => [h.day, { url: hwUrls.get(h.audio_path!)!, secs: h.audio_secs ?? 0 }]))}
+                waiting={Object.fromEntries(stamps.homework.filter((h) => h.app_id === a.id && h.pending).map((h) => [h.day, h.pending!]))}
+                homework={stamps.homework.filter((stamp) => stamp.app_id === a.id && !stamp.pending).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
                 cafeUrl={cafeUrl}
                 today={today}
                 welcome={missionCount(missionFor(a.id, missions), a.cohort) === missionTotal(a.cohort)}

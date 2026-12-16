@@ -224,7 +224,7 @@ export const isPreview = !sb;
 
 export type Stamp = { app_id: string; day: string };
 export type Attendance = Stamp & { late?: boolean };
-export type Homework = Stamp & { photo_path: string | null; created_at: string; photos?: string[]; reviewed_at?: string | null; stamp?: "good" | null }; // reviewed_at·stamp = 쌤이 사진을 본 시각 · '참 잘했어요' 도장 (SQL 61) // photos = 사이트로 낸 숙제 사진 경로 (SQL 55)
+export type Homework = Stamp & { photo_path: string | null; created_at: string; photos?: string[]; reviewed_at?: string | null; stamp?: "good" | null; audio_path?: string | null; audio_secs?: number | null; audio_at?: string | null; pending?: "audio" | "photo" | null }; // audio_* = 녹음 숙제 (SQL 111) · pending = 녹음 숙제가 있는 날 아직 덜 낸 것(audio = 사진만 냄 · photo = 녹음만 냄) — 별은 둘 다 내야 // reviewed_at·stamp = 쌤이 사진을 본 시각 · '참 잘했어요' 도장 (SQL 61) // photos = 사이트로 낸 숙제 사진 경로 (SQL 55)
 
 type Mem = {
   apps: Application[];
@@ -1524,22 +1524,22 @@ export async function addHomeworkSticker(app_id: string, day: string, createdAt?
 export async function setHomeworkStar(app_id: string, day: string) {
   const created_at = new Date(`${day}T12:00:00+09:00`).toISOString();
   if (sb) {
-    const { error } = await sb.from("homework").upsert({ app_id, day, created_at }, { onConflict: "app_id,day" });
+    const { error } = await sb.from("homework").upsert({ app_id, day, created_at, pending: null }, { onConflict: "app_id,day" });
     if (error) throw error;
     return;
   }
   const old = mem.homework.find((x) => x.app_id === app_id && x.day === day);
-  if (old) old.created_at = created_at;
+  if (old) { old.created_at = created_at; old.pending = null; }
   else mem.homework.push({ app_id, day, photo_path: null, created_at });
 }
 
 export async function deleteHomeworkSticker(app_id: string, day: string) {
   if (sb) {
-    const { data, error: selectError } = await sb.from("homework").select("photo_path, photos").eq("app_id", app_id).eq("day", day).maybeSingle();
+    const { data, error: selectError } = await sb.from("homework").select("photo_path, photos, audio_path").eq("app_id", app_id).eq("day", day).maybeSingle();
     if (selectError) throw selectError;
     const { error } = await sb.from("homework").delete().eq("app_id", app_id).eq("day", day);
     if (error) throw error;
-    const paths = [data?.photo_path as string | null, ...((data?.photos as string[] | null) ?? [])].filter((x): x is string => !!x);
+    const paths = [data?.photo_path as string | null, data?.audio_path as string | null, ...((data?.photos as string[] | null) ?? [])].filter((x): x is string => !!x);
     if (paths.length) {
       const { error: removeError } = await sb.storage.from(BUCKET).remove(paths);
       if (removeError) throw removeError;
@@ -1548,24 +1548,26 @@ export async function deleteHomeworkSticker(app_id: string, day: string) {
   }
   const row = mem.homework.find((x) => x.app_id === app_id && x.day === day);
   if (row?.photo_path) delete mem.photos[row.photo_path];
+  if (row?.audio_path) delete mem.photos[row.audio_path];
   for (const k of row?.photos ?? []) delete mem.photos[k];
   mem.homework = mem.homework.filter((x) => !(x.app_id === app_id && x.day === day));
 }
 
-export async function listStamps(appIds: string[]): Promise<{ attendance: Attendance[]; homework: Homework[] }> {
+// 숙제는 다 낸 기록만 돌려줘요(= 별·제출로 세는 것). 녹음 숙제가 있는 날 사진·녹음 중 하나만 낸 기록(pending)은 withPending을 줄 때만 함께 — 학생 숙제 칸 · 쌤 사진 검사 · 녹음 듣기용.
+export async function listStamps(appIds: string[], withPending = false): Promise<{ attendance: Attendance[]; homework: Homework[] }> {
   const ok = appIds.filter(isUuid);
   if (ok.length === 0) return { attendance: [], homework: [] };
   if (sb) {
     const db = sb;
     const [attendance, homework] = await Promise.all([
       inChunks(ok, (chunk) => allRows<Attendance>((from, to) => db.from("attendance").select("app_id, day, late").in("app_id", chunk).order("app_id").order("day").range(from, to))),
-      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at, photos, reviewed_at, stamp").in("app_id", chunk).order("app_id").order("day").range(from, to))),
+      inChunks(ok, (chunk) => allRows<Homework>((from, to) => db.from("homework").select("app_id, day, photo_path, created_at, photos, reviewed_at, stamp, audio_path, audio_secs, audio_at, pending").in("app_id", chunk).order("app_id").order("day").range(from, to))),
     ]);
-    return { attendance, homework };
+    return { attendance, homework: withPending ? homework : homework.filter((h) => !h.pending) };
   }
   return {
     attendance: mem.attendance.filter((x) => ok.includes(x.app_id)),
-    homework: mem.homework.filter((x) => ok.includes(x.app_id)),
+    homework: mem.homework.filter((x) => ok.includes(x.app_id) && (withPending || !x.pending)),
   };
 }
 
@@ -1609,11 +1611,12 @@ export async function photoUrls(paths: string[]): Promise<Map<string, string>> {
 
 // 숙제 사진 제출 (SQL 55): 사진을 보관함에 올리고 그날 숙제 기록에 경로를 적어요. 다시 내면 예전 사진은 지우고 바꿔요.
 // 제출 시각: 이미 낸 기록이 있으면 그 시각을 그대로(별을 잃지 않게), 없으면 createdAt(기한 안 보정) 또는 지금.
-export async function saveHomeworkPhotos(app_id: string, cohort: string, day: string, images: Buffer[], createdAt?: string) {
+// needAudio = 그날 녹음 숙제가 있는 학생(SQL 111): 녹음을 아직 안 냈으면 pending "audio"(별 없음), 녹음까지 냈으면 그때의 시각으로 별.
+export async function saveHomeworkPhotos(app_id: string, cohort: string, day: string, images: Buffer[], createdAt?: string, needAudio = false) {
   const stamp = Date.now().toString(36);
   const paths = images.map((_, i) => `${cohort}/${app_id}/${day}-${stamp}-${i + 1}.jpg`);
   if (sb) {
-    const { data: old } = await sb.from("homework").select("photo_path, photos, created_at").eq("app_id", app_id).eq("day", day).maybeSingle();
+    const { data: old } = await sb.from("homework").select("photo_path, photos, created_at, audio_path, pending").eq("app_id", app_id).eq("day", day).maybeSingle();
     for (let i = 0; i < images.length; i++) {
       const up = await sb.storage.from(BUCKET).upload(paths[i], images[i], { contentType: "image/jpeg", upsert: true });
       if (up.error) {
@@ -1621,7 +1624,8 @@ export async function saveHomeworkPhotos(app_id: string, cohort: string, day: st
         throw up.error;
       }
     }
-    const row = { app_id, day, photos: paths, photo_path: null, reviewed_at: null, stamp: null, created_at: (old?.created_at as string | undefined) ?? createdAt ?? new Date().toISOString() };
+    const done = old && !old.pending; // 이미 다 낸 기록이면 처음 낸 시각을 그대로
+    const row = { app_id, day, photos: paths, photo_path: null, reviewed_at: null, stamp: null, pending: needAudio && !old?.audio_path && !done ? "audio" : null, created_at: (done ? (old.created_at as string | undefined) : undefined) ?? createdAt ?? new Date().toISOString() };
     const { error } = await sb.from("homework").upsert(row, { onConflict: "app_id,day" });
     if (error) {
       await sb.storage.from(BUCKET).remove(paths);
@@ -1634,8 +1638,59 @@ export async function saveHomeworkPhotos(app_id: string, cohort: string, day: st
   const old = mem.homework.find((x) => x.app_id === app_id && x.day === day);
   for (const k of old?.photos ?? []) delete mem.photos[k];
   images.forEach((img, i) => { mem.photos[paths[i]] = `data:image/jpeg;base64,${img.toString("base64")}`; });
-  if (old) { old.photos = paths; old.reviewed_at = null; old.stamp = null; }
-  else mem.homework.push({ app_id, day, photo_path: null, photos: paths, created_at: createdAt ?? new Date().toISOString() });
+  if (old) { const done = !old.pending; old.photos = paths; old.reviewed_at = null; old.stamp = null; if (!done) { old.pending = needAudio && !old.audio_path ? "audio" : null; old.created_at = createdAt ?? new Date().toISOString(); } }
+  else mem.homework.push({ app_id, day, photo_path: null, photos: paths, pending: needAudio ? "audio" : null, created_at: createdAt ?? new Date().toISOString() });
+}
+
+// ── 녹음 숙제 (SQL 111, 2026-12-16 Vella: 사이트에서 바로 녹음 · 3분 이상 · 다시 제출 가능 · 사진 + 녹음 둘 다 내야 별) ──
+// 파일은 숙제 사진과 같은 비공개 보관함 '기수/신청id/날짜-rec-….확장자' → 달이 지나면 사진과 함께 지워져요(deletePhotosBefore).
+export const audioPathOf = (cohort: string, app_id: string, day: string, ext: string) => `${cohort}/${app_id}/${day}-rec-${Date.now().toString(36)}.${ext}`;
+// 큰 녹음은 서버를 거치지 않고 보관함으로 바로 올려요 (Vercel 한 번에 4MB 한도): 올릴 수 있는 1회용 주소
+export async function audioUploadUrl(path: string): Promise<string | null> {
+  if (!sb) return null;
+  const { data } = await sb.storage.from(BUCKET).createSignedUploadUrl(path);
+  return data?.signedUrl ?? null;
+}
+// 바로 올린 녹음 파일의 크기 (없으면 0)
+export async function audioFileSize(path: string): Promise<number> {
+  if (!sb) return mem.photos[path] ? 1 : 0;
+  const i = path.lastIndexOf("/");
+  const { data } = await sb.storage.from(BUCKET).list(path.slice(0, i), { search: path.slice(i + 1), limit: 5 });
+  const f = (data ?? []).find((x) => x.name === path.slice(i + 1));
+  return Number((f?.metadata as { size?: number } | null)?.size ?? 0);
+}
+export async function removeAudioFile(path: string) {
+  if (sb) await sb.storage.from(BUCKET).remove([path]);
+  else delete mem.photos[path];
+}
+// file을 주면 여기서 올리고, 안 주면 이미 path에 올라가 있는 것으로 봐요. 다시 내면 예전 녹음은 지워요.
+export async function saveHomeworkAudio(app_id: string, day: string, path: string, secs: number, file?: { data: Buffer; type: string }, createdAt?: string) {
+  const now = new Date().toISOString();
+  if (sb) {
+    const { data: old } = await sb.from("homework").select("photo_path, photos, created_at, audio_path, pending").eq("app_id", app_id).eq("day", day).maybeSingle();
+    if (file) {
+      const up = await sb.storage.from(BUCKET).upload(path, file.data, { contentType: file.type, upsert: true });
+      if (up.error) throw up.error;
+    }
+    const hasPhotos = !!old?.photo_path || ((old?.photos as string[] | null) ?? []).length > 0;
+    const done = old && !old.pending; // 이미 다 낸 기록(사진 + 녹음, 또는 쌤이 붙인 별)이면 처음 낸 시각을 그대로
+    const row = { app_id, day, audio_path: path, audio_secs: secs, audio_at: now, pending: done || hasPhotos ? null : "photo", created_at: (done ? (old.created_at as string | undefined) : undefined) ?? createdAt ?? now };
+    const { error } = await sb.from("homework").upsert(row, { onConflict: "app_id,day" });
+    if (error) {
+      await sb.storage.from(BUCKET).remove([path]);
+      throw error;
+    }
+    if (old?.audio_path && old.audio_path !== path) await sb.storage.from(BUCKET).remove([old.audio_path as string]);
+    return;
+  }
+  if (file) mem.photos[path] = `data:${file.type};base64,${file.data.toString("base64")}`;
+  const old = mem.homework.find((x) => x.app_id === app_id && x.day === day);
+  if (old) {
+    if (old.audio_path && old.audio_path !== path) delete mem.photos[old.audio_path];
+    const done = !old.pending;
+    Object.assign(old, { audio_path: path, audio_secs: secs, audio_at: now });
+    if (!done) { old.pending = (old.photos?.length ?? 0) > 0 ? null : "photo"; old.created_at = createdAt ?? now; }
+  } else mem.homework.push({ app_id, day, photo_path: null, photos: [], audio_path: path, audio_secs: secs, audio_at: now, pending: "photo", created_at: createdAt ?? now });
 }
 
 // ── 쌤이 올리는 숙제 글 (기수 · 반 · 수업일마다 하나, SQL 55) ──

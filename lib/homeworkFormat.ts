@@ -149,3 +149,21 @@ export function homeworkSourceDay(lessonDay: string, allDays: string[], alt: boo
   if (!alt) return lessonDay;
   return [...allDays].sort().find((d) => d > lessonDay) ?? null;
 }
+
+// 녹음 숙제 (SQL 111, 2026-12-16 Vella: 'LC에 녹음 숙제라고 적힌 부분'에 녹음 칸): LC 묶음의 항목(제목·설명)에 '녹음'이 있으면 그날은 녹음 숙제가 있는 날.
+// RC 단과는 LC 묶음을 안 보니 해당 없어요. 규칙: 사이트에서 바로 녹음 · 3분 이상 · 다시 제출 가능 · 사진 + 녹음 둘 다 내야 별.
+export const REC_MIN_SECS = 180; // 최소 3분
+export const REC_MAX_SECS = 600; // 10분이 되면 저절로 멈춰요
+export const REC_MIN_VOICE = 0.1; // 소리가 난 시간이 10%도 안 되면 빈 녹음으로 봐요
+export function hasRecording(body: string, track: string): boolean {
+  return sectionsForTrack(homeworkSections(body), track).some((sec) => sec.subject === "LC" && sec.items.some((it) => [it.title, ...it.notes].some((line) => line.includes("녹음"))));
+}
+// 그 학생이 그 수업일에 보는 숙제 글(반 · 격일반은 다음 수업일 글 · 속성반은 LC 한 번만)에 녹음 숙제가 있는지 — 강의실 화면(app/class/page.tsx postsFor)과 같은 규칙
+export function recordingDue(posts: { course: string; day: string; body: string }[], a: { course: string; track: string }, day: string, allDays: string[]): boolean {
+  const src = homeworkSourceDay(day, allDays, a.track.startsWith("alt"));
+  if (!src) return false;
+  const list = posts.filter((x) => x.day === src && (a.course === "intensive" || x.course === a.course)).sort((x, y) => (x.course === "start" ? 0 : 1) - (y.course === "start" ? 0 : 1));
+  const bodies = a.course === "intensive" && list.length > 1 ? singleLc(list.map((x) => x.body)) : list.map((x) => x.body);
+  return bodies.some((b) => hasRecording(b, a.track));
+}
+export const recLabel = (secs: number) => `${Math.floor(secs / 60)}분 ${String(Math.floor(secs % 60)).padStart(2, "0")}초`;

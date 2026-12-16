@@ -137,6 +137,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       <nav className="flex flex-wrap gap-2 text-sm" aria-label="이 화면 바로가기">
         <a href="#hw-post" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">숙제 올리기</a>
         <Link href="/admin/homework" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">숙제 사진 검사</Link>
+        <Link href={`/admin/recordings?d=${d}`} className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">녹음 숙제 듣기</Link>
         <a href="#board" className="rounded-full bg-white px-3 py-1.5 font-bold text-sky-ink shadow-sm">반별 출석 · 숙제</a>
         <a href="#watch" className={`rounded-full px-3 py-1.5 font-bold shadow-sm ${flagged.length ? "bg-red-50 text-red-600" : "bg-white text-slate-400"}`}>관리 필요 {flagged.length}명</a>
         <a href="#gift" className="rounded-full bg-white px-3 py-1.5 font-bold text-slate-500 shadow-sm">선물</a>

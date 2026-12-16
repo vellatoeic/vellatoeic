@@ -2,9 +2,10 @@
 
 import SayWord from "@/components/SayWord";
 import HomeworkUpload from "./HomeworkUpload";
+import HomeworkRecord from "./HomeworkRecord";
 import SolveRequest from "./SolveRequest";
 import NaverAppLink from "@/components/NaverAppLink";
-import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit, LC_NOTE } from "@/lib/homeworkFormat";
+import { homeworkSections, linkOf, sectionsForTrack, answerLabel, photoLimit, LC_NOTE, hasRecording, recLabel } from "@/lib/homeworkFormat";
 import IconText from "@/components/IconText";
 import Icon from "@/components/Icon";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
@@ -39,6 +40,8 @@ export default function StickerBoard({
   track = "all",
   answers = [],
   hwNotes = {},
+  audio = {},
+  waiting = {},
 }: {
   appId: string;
   name: string;
@@ -54,6 +57,8 @@ export default function StickerBoard({
   posts?: Record<string, { label: string; body: string; images?: string[]; voca?: { no: number; items: [string, string][] }; ask?: { course: string; day: string; items: { key: string; nos: number[] }[]; sent: Record<string, number[]> } }[]>; // 날짜 → 쌤이 올린 숙제 글
   photos?: Record<string, { url: string; pins: { id?: string; x: number; y: number; body: string; reply?: string | null }[] }[]>; // 날짜 → 내가 낸 숙제 사진 + 쌤 코멘트(사진 위 번호 핀)
   answers?: { label: string; url: string; course?: string }[]; // 답안 확인 링크 (반별 블로그 글, [출석·숙제]에서 저장)
+  audio?: Record<string, { url: string; secs: number }>; // 날짜 → 내가 낸 녹음 숙제 (SQL 111)
+  waiting?: Record<string, "audio" | "photo">; // 날짜 → 녹음 숙제가 있는 날 아직 덜 낸 것 (audio = 사진만 냄 · photo = 녹음만 냄) — 둘 다 내야 별
   hwNotes?: Record<string, string>; // 날짜 → 숙제 글이 아직 없을 때 안내 (격일반: 'DAY n 수업 후 공개됩니다')
   track?: string; // 수강 과정 (rc·lc 단과는 자기 과목 숙제만 보여요) // 날짜 → 내가 낸 숙제 사진 주소
   today: string;
@@ -94,8 +99,25 @@ export default function StickerBoard({
   const selectedHomework = homeworkByDay.get(homeworkTargetDay);
   const dayPosts = (posts[homeworkTargetDay] ?? []).filter((x) => sectionsForTrack(homeworkSections(x.body), track).length > 0 || x.images?.length);
   const dayPhotos = photos[homeworkTargetDay] ?? [];
+  const dayAudio = audio[homeworkTargetDay];
+  const dayWaiting = waiting[homeworkTargetDay];
+  const needAudio = dayPosts.some((x) => hasRecording(x.body, track)); // LC에 녹음 숙제가 있는 날: 사진 + 녹음 둘 다 내야 별
   // 답안 확인 버튼: 번호를 고르는 글이 있으면 그 글의 번호 동그라미 바로 아래에 (2026-12-04 Vella), 없으면 숙제 칸 위에
   const answersInPost = new Set(dayPosts.filter((x) => (x.ask?.items.length ?? 0) > 0).flatMap((x) => answers.filter((y) => y.course === x.ask!.course).map((y) => y.url)));
+  const cancelForm = (
+    <form action={cancelMyHomeworkDone}>
+      <input type="hidden" name="app_id" value={appId} />
+      <input type="hidden" name="day" value={homeworkTargetDay} />
+      <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">제출 취소</button>
+    </form>
+  );
+  const myAudio = dayAudio ? (
+    <div className="mt-2 rounded-xl bg-[#fff8dc] px-2 py-2">
+      <p className="text-xs font-bold text-[#a7741a]">내 녹음 · {recLabel(dayAudio.secs)}</p>
+      <audio controls preload="none" src={dayAudio.url} className="mx-auto mt-1 w-full max-w-[20rem]" />
+      {!readOnly && <div className="mt-1"><HomeworkRecord appId={appId} day={homeworkTargetDay} again /></div>}
+    </div>
+  ) : null;
   const answerBox = (list: { label: string; url: string }[]) => list.length === 0 ? null : (
     <div className="mb-2">
                   <div className="flex flex-wrap gap-1.5">
@@ -397,13 +419,11 @@ export default function StickerBoard({
                       </div>
                     )}
                     {dayPhotos.some((ph) => ph.pins.length > 0) && <p className="mt-1.5 font-jua text-sm text-red-500">쌤 코멘트가 달렸어요 · 사진을 눌러 확인해요</p>}
+                    {myAudio}
+                    {needAudio && !dayAudio && !firstLessonSelected && !readOnly && <div className="mt-2"><p className="mb-1 text-xs text-[#a7741a]">녹음 숙제도 낼 수 있어요</p><HomeworkRecord appId={appId} day={homeworkTargetDay} /></div>}
                     <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1">
                       {!firstLessonSelected && <HomeworkUpload appId={appId} day={homeworkTargetDay} again max={hwMax} />}
-                      <form action={cancelMyHomeworkDone}>
-                        <input type="hidden" name="app_id" value={appId} />
-                        <input type="hidden" name="day" value={homeworkTargetDay} />
-                        <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">제출 취소</button>
-                      </form>
+                      {cancelForm}
                     </div>
                   </div>
                 ) : firstLessonSelected ? (
@@ -413,6 +433,25 @@ export default function StickerBoard({
                     <button className="block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400]"><Icon name="homework" size={24} className="mr-1" />숙제 확인했어요 · 별 받기</button>
                     <p className="mt-1.5 text-center text-xs text-[#a7741a]">개강일은 확인만 해도 별 스티커를 받아요</p>
                   </form>
+                ) : needAudio || dayWaiting ? (
+                  // 녹음 숙제가 있는 날 (SQL 111): ① 숙제 사진 ② 녹음 — 둘 다 내야 별
+                  <div className="space-y-2 rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-3 text-[#a7741a]">
+                    <p className="text-center font-jua text-[15px]">오늘은 녹음 숙제가 있어요 · 사진과 녹음을 모두 내면 별을 받아요</p>
+                    <div className="rounded-xl bg-[#fffdf3] px-2 py-2.5 ring-1 ring-[#ffe58a]">
+                      <p className="mb-1.5 text-center text-sm font-bold">① 숙제 사진 {dayPhotos.length > 0 ? <span className="text-emerald-600">· 냈어요</span> : <span className="text-red-500">· 아직</span>}</p>
+                      {dayPhotos.length > 0 && (
+                        <div className="mb-1.5 flex justify-center gap-1.5">
+                          {dayPhotos.map((ph, n) => <button key={ph.url} type="button" onClick={() => setOpenPhoto(ph.url)}><img src={ph.url} alt={`내가 낸 숙제 사진 ${n + 1}`} className="h-14 w-14 rounded-xl object-cover ring-1 ring-[#ffe58a]" /></button>)}
+                        </div>
+                      )}
+                      <div className="flex justify-center"><HomeworkUpload appId={appId} day={homeworkTargetDay} again={dayPhotos.length > 0} max={hwMax} /></div>
+                    </div>
+                    <div className="rounded-xl bg-[#fffdf3] px-2 py-2.5 ring-1 ring-[#ffe58a]">
+                      <p className="mb-1.5 text-center text-sm font-bold">② 녹음 숙제 {dayAudio ? <span className="text-emerald-600">· 냈어요</span> : <span className="text-red-500">· 아직</span>}</p>
+                      {dayAudio ? myAudio : readOnly ? null : <HomeworkRecord appId={appId} day={homeworkTargetDay} />}
+                    </div>
+                    {dayWaiting && <div className="flex justify-center">{cancelForm}</div>}
+                  </div>
                 ) : (
                   <HomeworkUpload appId={appId} day={homeworkTargetDay} max={hwMax} />
                 )}

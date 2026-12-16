@@ -19,7 +19,7 @@ export default async function HomeworkReview({ searchParams }: { searchParams: P
   const cohort = await classCohortNow();
   const apps = (await listCohortApplications(cohort)).filter(canWatch);
   const byId = new Map(apps.map((a) => [a.id, a]));
-  const rows = (await listStamps(apps.map((a) => a.id))).homework.filter((h) => (h.photos?.length ?? 0) > 0 && byId.has(h.app_id));
+  const rows = (await listStamps(apps.map((a) => a.id), true)).homework.filter((h) => (h.photos?.length ?? 0) > 0 && byId.has(h.app_id));
   const days = [...new Set(rows.map((h) => h.day))].sort().reverse();
   const d = days.includes(sp.d ?? "") ? sp.d! : days[0] ?? "";
   const course = sp.c === "start" || sp.c === "solve" || sp.c === "intensive" ? sp.c : "";
