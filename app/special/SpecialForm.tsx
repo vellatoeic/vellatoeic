@@ -40,7 +40,6 @@ export default function SpecialForm({ events, needPin = true, reviewUrl }: { eve
           <input type="hidden" name="event_id" value={single.id} />
           <span className="flex flex-wrap items-center gap-x-2 text-sm text-sky-deep">{single.round && <span className="rounded-full bg-sky-deep px-2.5 py-0.5 font-jua text-xs text-white">{single.round}</span>}{single.when}{single.badge && <span className="rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{single.badge}</span>}</span>
           <b className="mt-0.5 block font-jua text-xl text-sky-ink"><IconText text={single.title} /></b>
-          {single.review && !passed.includes(single.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 남기면 무료 특강을 들을 수 있어요</span>}
           {single.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
         </div>
       ) : (
@@ -57,7 +56,7 @@ export default function SpecialForm({ events, needPin = true, reviewUrl }: { eve
                 {event.closed
                   ? <span className="mt-1 block text-sm font-bold text-slate-500">{event.opens ?? "신청이 마감됐어요"}</span>
                   : event.badge && <span className="mt-1 inline-block rounded-full bg-red-500 px-2 py-0.5 font-jua text-xs text-white">{event.badge}</span>}
-                {!event.closed && event.review && !passed.includes(event.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">네이버 후기를 남기면 무료 특강을 들을 수 있어요</span>}
+                {!event.closed && event.review && !passed.includes(event.id) && <span className="mt-1 block text-sm font-bold text-sky-deep">후기 남기고 무료 특강 듣자!</span>}
                 {!event.closed && event.full && <span className="mt-1 block text-sm font-bold text-amber-700">현장 자리가 다 찼어요 · 불라방으로 신청할 수 있어요</span>}
               </span>
             </label>

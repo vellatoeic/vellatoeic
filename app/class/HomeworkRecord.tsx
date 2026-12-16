@@ -9,7 +9,7 @@ import { REC_MAX_SECS, REC_MIN_SECS, REC_MIN_VOICE, recLabel } from "@/lib/homew
 import Icon from "@/components/Icon";
 
 const DIRECT_MAX = 3.5 * 1024 * 1024;
-const LOUD = 0.012; // 이보다 크면 '소리가 난 순간'
+const LOUD = 0.004; // 이보다 크면 '소리가 난 순간' — 울림·소음 지우기를 꺼서 소리가 작게 잡히는 기기가 있어 낮게 잡아요(완전히 조용한 녹음만 거르기)
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const pickType = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) ?? "";
 
@@ -29,7 +29,7 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
   const chunks = useRef<Blob[]>([]);
   const blob = useRef<Blob | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
-  const meter = useRef({ ms: 0, last: 0, total: 0, loud: 0 });
+  const meter = useRef({ ms: 0, last: 0, total: 0, loud: 0, peak: 0 });
   const lock = useRef<{ release: () => Promise<void> } | null>(null);
 
   function cleanup() {
@@ -50,7 +50,7 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setError("이 브라우저에서는 녹음할 수 없어요. 사파리나 크롬으로 열어 주세요.");
     let s: MediaStream;
     try {
-      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); // 쉐도잉: 틀어 둔 음원 소리도 함께 녹음되게 울림·소음 지우기를 꺼요 (2026-12-16 Vella)
     } catch {
       return setError("마이크를 쓸 수 없어요. 브라우저의 마이크 허용을 켜고 다시 눌러 주세요. (카카오톡 안에서 열었다면 사파리나 크롬으로 열어 주세요)");
     }
@@ -82,11 +82,11 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
       const c = new AC();
       ctx.current = c;
       an = c.createAnalyser();
-      an.fftSize = 1024;
+      an.fftSize = 8192; // 약 0.17초 구간 — 0.2초마다 재니 거의 빠짐없이 들어요(짧은 구간만 보면 소리를 놓쳐요)
       c.createMediaStreamSource(s).connect(an);
       data = new Float32Array(an.fftSize);
     } catch { /* 소리 막대 없이 녹음만 */ }
-    meter.current = { ms: 0, last: Date.now(), total: 0, loud: 0 };
+    meter.current = { ms: 0, last: Date.now(), total: 0, loud: 0, peak: 0 };
     try { lock.current = await (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* 화면 켜 두기를 못 쓰는 기기 */ }
     r.start(1000);
     setSecs(0);
@@ -99,6 +99,7 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
         let rms = 1; // 소리를 못 재는 기기는 검사에서 빼요
         if (an && data) { an.getFloatTimeDomainData(data); let sum = 0; for (const v of data) sum += v * v; rms = Math.sqrt(sum / data.length); }
         if (rms > LOUD) m.loud++;
+        if (rms > m.peak) m.peak = rms;
         setLevel(an ? Math.min(1, rms * 8) : 0.5);
         setSecs(Math.floor(m.ms / 1000));
         if (m.ms >= REC_MAX_SECS * 1000) finish();
@@ -111,7 +112,8 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
   function finish() { if (rec.current && rec.current.state !== "inactive") rec.current.stop(); }
   function reset() { try { if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); } } catch { /* 이미 멈춤 */ } cleanup(); blob.current = null; setUrl(""); setSecs(0); setPhase("idle"); setError(""); }
 
-  const voice = () => (meter.current.total > 0 ? meter.current.loud / meter.current.total : 0);
+  // 빈 녹음(마이크가 꺼진 녹음)만 걸러요: 소리가 난 순간이 1초(5번)만 있어도 통과 — 기기마다 소리가 작게 잡혀 억울하게 막히는 일이 없게
+  const voice = () => { const m = meter.current; const r = m.total > 0 ? m.loud / m.total : 0; return m.loud >= 5 ? Math.max(r, REC_MIN_VOICE) : r; };
   async function send() {
     const b = blob.current;
     if (!b) return;

@@ -155,7 +155,7 @@ export function homeworkSourceDay(lessonDay: string, allDays: string[], alt: boo
 export const REC_COUNT = 4; // 녹음은 늘 1번~4번 네 개 (2026-12-16 Vella: 나눠서 제출)
 export const REC_MIN_SECS = 30; // 녹음마다 최소 30초
 export const REC_MAX_SECS = 300; // 한 녹음이 5분이 되면 저절로 멈춰요
-export const REC_MIN_VOICE = 0.1; // 소리가 난 시간이 10%도 안 되면 빈 녹음으로 봐요
+export const REC_MIN_VOICE = 0.05; // 소리가 난 시간이 5%도 안 되면 빈 녹음으로 봐요 (억울하게 막히지 않게 느슨하게)
 export type RecAudio = { n: number; path: string; secs: number; at: string };
 // 녹음 숙제를 다 냈는지: 1번~4번이 모두 있어야 해요
 export const recordingsDone = (audios: { n: number }[] | null | undefined) => { const got = new Set((audios ?? []).map((x) => x.n)); for (let n = 1; n <= REC_COUNT; n++) if (!got.has(n)) return false; return true; };

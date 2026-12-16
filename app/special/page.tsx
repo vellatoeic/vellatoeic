@@ -231,7 +231,7 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
       {/* 네이버 후기 쓰는 방법: 신청서의 후기 올리기 칸이 안 보이는 사람(로그인 전 · 이미 후기 확인·신청한 학생 · 아직 신청 전)에게도 보여요 (2026-12-16 Vella: 안내가 안 보여요) */}
       {!guestView && upcoming.some((e) => e.review_required) && !(loggedIn && applyNow.some((e) => e.review_required && !passedIds.has(e.id))) && (
         <div className="card space-y-2 !p-4">
-          <p className="font-jua text-lg text-sky-ink">후기를 남기면 무료 특강을 들을 수 있어요</p>
+          <p className="font-jua text-lg text-sky-ink">후기 남기고 무료 특강 듣자!</p>
           <ReviewHowTo url={reviewLink(await getSetting(REVIEW_URL_KEY))} open={!loggedIn} />
         </div>
       )}

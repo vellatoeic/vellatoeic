@@ -140,6 +140,16 @@ export default function StickerBoard({
             )}
             <HomeworkRecord key={`${homeworkTargetDay}-${nextRec}`} appId={appId} day={homeworkTargetDay} n={nextRec} />
             <p className="text-xs text-[#a7741a]">{REC_COUNT}개 중 {dayAudio.length}개 냄 · 녹음마다 {REC_MIN_SECS}초 이상 · 녹음 중에는 화면을 끄지 마세요</p>
+            {/* 쉐도잉 녹음: 음원을 틀어 둔 채로 함께 녹음 (2026-12-16 Vella) — 길어지지 않게 접어 둬요 */}
+            <details className="rounded-xl bg-[#fff8dc] px-2.5 py-1.5 text-left text-xs leading-relaxed text-[#7a5a12]">
+              <summary className="cursor-pointer text-center font-bold text-[#a7741a]">음원을 틀어 놓고 함께 녹음해요 · 방법 보기</summary>
+              <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+                <li>LC 음원을 <b>스피커로</b> 틀어 놓고 따라 말하면서 녹음해요. 음원 소리와 내 목소리가 함께 녹음돼요.</li>
+                <li>음원은 <b>다른 기기</b>(노트북 · 태블릿 · 다른 휴대폰)로 트는 것이 가장 편해요.</li>
+                <li>같은 휴대폰으로 틀 때는 <b>[녹음 시작하기]를 먼저 누른 뒤</b> 음원을 재생해요. 녹음을 시작하면 음원이 멈추는 휴대폰이 있어요.</li>
+                <li>이어폰을 끼면 음원이 녹음되지 않아요.</li>
+              </ol>
+            </details>
           </>)}
     </div>
   );
@@ -364,7 +374,12 @@ export default function StickerBoard({
             {panelDay === lastDay && <p className="mt-3 text-center text-xs text-[#7aa3bd]">마지막 수업은 숙제 없이 출석만 해요.</p>}
             {homeworkTargetDay && (
               <div className="mt-4 border-t border-dashed border-[#cfe9f8] pt-3">
-                <p className="mb-2 font-jua text-sm text-[#5b88a6]">숙제</p>
+                {/* 숙제 글은 접었다 펼 수 있어요 (2026-12-16 Vella) — 다 낸 날은 접힌 채로, 아직이면 펼친 채로. 제출 칸은 늘 보여요 */}
+                <details key={homeworkTargetDay} open={!selectedHomework} className="group">
+                <summary className="mb-2 flex cursor-pointer list-none items-center justify-between font-jua text-sm text-[#5b88a6] [&::-webkit-details-marker]:hidden">
+                  <span>숙제</span>
+                  <span className="rounded-full bg-[#f2f9fd] px-2.5 py-0.5 font-body text-xs font-normal text-[#2b8fc7]"><span className="group-open:hidden">숙제 내용 펼치기</span><span className="hidden group-open:inline">접기</span></span>
+                </summary>
                 {/* 쌤이 올린 숙제 글 (반별 · 속성반은 두 반 모두) → 사진으로 제출 (2026-12-01: 카페 대신 사이트에서) */}
                 {dayPosts.length === 0
                   ? <p className="mb-2 rounded-[14px] bg-[#f2f9fd] px-3 py-3 text-center text-sm text-[#7aa3bd]">{hwNotes[homeworkTargetDay] ?? "숙제가 올라오면 여기에 보여요."}</p>
@@ -428,6 +443,7 @@ export default function StickerBoard({
                       ))}
                     </div>
                   ))}
+                </details>
                 {answerBox(answers.filter((x) => !answersInPost.has(x.url)))}
                 {selectedHomework ? (
                   <div className="rounded-2xl border-2 border-dashed border-[#e0b400] bg-white px-3 py-2.5 text-center text-[#a7741a]">
