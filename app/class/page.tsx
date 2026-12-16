@@ -114,7 +114,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 단어 테스트 답안: 시작반 숙제 글에 '단어일기 DAY n' 테스트가 있으면 그 번호 답안을 같이 보여줘요 (시작반 · 속성반 학생에게만 읽어요)
   const vocaNos = paid.some((a) => a.course === "start" || a.course === "intensive") ? [...new Set([...hwPosts.values()].flat().filter((x) => x.course === "start").map((x) => vocaTestNo(x.body)).filter((n): n is number => n != null))] : [];
   const vocaKeys = new Map((await safe("vocaKeys", () => listVocaKeys("start", vocaNos), [])).map((k) => [k.test_no, k.items] as const));
-  const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => [...(h.photos ?? []), ...(h.audio_path ? [h.audio_path] : [])]), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
+  const hwUrls = await safe("homeworkPhotos", () => photoUrls([...stamps.homework.flatMap((h) => [...(h.photos ?? []), ...(h.audios ?? []).map((x) => x.path)]), ...[...hwPosts.values()].flat().flatMap((x) => x.photos ?? [])]), new Map<string, string>());
   const HW_LABEL = { start: "시작반 숙제", solve: "문풀반 숙제" } as const;
   // 답안 확인 링크 (반별 · 달마다, settings answer_url:기수:반). 속성반은 두 반 모두.
   const answersFor = async (a: (typeof paid)[number]) => {
@@ -579,7 +579,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 earlierDays={(() => { const mine = new Set(studentDays(schedule.days, a.created_at)); return schedule.days.filter((d) => !mine.has(d) && !schedule.holidays[d]); })()}
                 holidays={schedule.holidays}
                 attendance={stamps.attendance.filter((stamp) => stamp.app_id === a.id)}
-                audio={Object.fromEntries(stamps.homework.filter((h) => h.app_id === a.id && h.audio_path && hwUrls.get(h.audio_path)).map((h) => [h.day, { url: hwUrls.get(h.audio_path!)!, secs: h.audio_secs ?? 0 }]))}
+                audio={Object.fromEntries(stamps.homework.filter((h) => h.app_id === a.id && h.audios?.length).map((h) => [h.day, (h.audios ?? []).flatMap((x) => { const url = hwUrls.get(x.path); return url ? [{ n: x.n, url, secs: x.secs }] : []; })]))}
                 waiting={Object.fromEntries(stamps.homework.filter((h) => h.app_id === a.id && h.pending).map((h) => [h.day, h.pending!]))}
                 homework={stamps.homework.filter((stamp) => stamp.app_id === a.id && !stamp.pending).map(({ day, created_at, stamp }) => ({ day, created_at, stamp: stamp ?? null }))}
                 cafeUrl={cafeUrl}

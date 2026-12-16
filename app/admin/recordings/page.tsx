@@ -5,7 +5,7 @@ import { isPreview, listCohortApplications, listHomeworkPosts, listStamps, photo
 import { classCohortNow } from "@/lib/classCohort";
 import { classDaysOf } from "@/lib/classCalendar";
 import { COURSES, TIME_SLOTS, TRACKS, cohortSlots } from "@/lib/config";
-import { recLabel, recordingDue } from "@/lib/homeworkFormat";
+import { REC_COUNT, recLabel, recordingDue, recordingsDone } from "@/lib/homeworkFormat";
 import { studentDays } from "@/lib/studentDays";
 import { dayLabelKo } from "@/lib/viewWindow";
 import AdminTabs from "../AdminTabs";
@@ -31,15 +31,17 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
     const all = await daysFor(a.course, "all");
     for (const d of mine) if (recordingDue(posts, a, d, all)) { if (!due.has(d)) due.set(d, new Set()); due.get(d)!.add(a.id); }
   }
-  const days = [...new Set([...due.keys(), ...rows.filter((h) => h.audio_path).map((h) => h.day)])].sort().reverse();
+  const days = [...new Set([...due.keys(), ...rows.filter((h) => h.audios?.length).map((h) => h.day)])].sort().reverse();
   const d = days.includes(sp.d ?? "") ? sp.d! : days[0] ?? "";
   const course = sp.c === "start" || sp.c === "solve" || sp.c === "intensive" ? sp.c : "";
   const byId = new Map(apps.map((a) => [a.id, a]));
-  const got = rows.filter((h) => h.day === d && h.audio_path && byId.has(h.app_id) && (!course || byId.get(h.app_id)!.course === course)).sort((x, y) => (y.audio_at ?? "").localeCompare(x.audio_at ?? ""));
-  const urls = await photoUrls(got.map((h) => h.audio_path!));
-  const gotIds = new Set(rows.filter((h) => h.day === d && h.audio_path).map((h) => h.app_id));
-  const missing = [...(due.get(d) ?? [])].map((id) => byId.get(id)!).filter((a) => !gotIds.has(a.id) && (!course || a.course === course)).sort((x, y) => x.name.localeCompare(y.name, "ko"));
-  const count = (c: string) => rows.filter((h) => h.day === d && h.audio_path && byId.has(h.app_id) && (!c || byId.get(h.app_id)!.course === c)).length;
+  const lastAt = (h: (typeof rows)[number]) => (h.audios ?? []).map((x) => x.at).sort().at(-1) ?? "";
+  const got = rows.filter((h) => h.day === d && h.audios?.length && byId.has(h.app_id) && (!course || byId.get(h.app_id)!.course === course)).sort((x, y) => lastAt(y).localeCompare(lastAt(x)));
+  const urls = await photoUrls(got.flatMap((h) => (h.audios ?? []).map((x) => x.path)));
+  const doneIds = new Set(rows.filter((h) => h.day === d && recordingsDone(h.audios)).map((h) => h.app_id));
+  const partOf = new Map(rows.filter((h) => h.day === d).map((h) => [h.app_id, h.audios?.length ?? 0]));
+  const missing = [...(due.get(d) ?? [])].map((id) => byId.get(id)!).filter((a) => !doneIds.has(a.id) && (!course || a.course === course)).sort((x, y) => x.name.localeCompare(y.name, "ko"));
+  const count = (c: string) => rows.filter((h) => h.day === d && h.audios?.length && byId.has(h.app_id) && (!c || byId.get(h.app_id)!.course === c)).length;
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
   const slots = cohortSlots(cohort);
   const klass = (a: (typeof apps)[number]) => `${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""}`;
@@ -52,7 +54,7 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
         <h2 className="font-jua text-2xl text-sky-ink">녹음 숙제</h2>
         <Link href={d ? `/admin/stamps?d=${d}` : "/admin/stamps"} className="text-sm text-sky-deep underline">← 출석·숙제로</Link>
       </div>
-      <p className="text-sm text-slate-500">숙제 글의 LC에 &lsquo;녹음&rsquo;이 적힌 날이에요. 사이트가 3분 이상인지 · 빈 녹음이 아닌지만 검사해요(내용·발음은 못 봐요). 녹음 숙제가 있는 날은 사진 + 녹음을 모두 내야 별이 붙어요. 녹음은 달이 지나면 숙제 사진과 함께 지워져요.</p>
+      <p className="text-sm text-slate-500">숙제 글의 LC에 &lsquo;녹음&rsquo;이 적힌 날이에요. 학생은 1번~{REC_COUNT}번으로 나눠 내요. 사이트가 녹음마다 30초 이상인지 · 빈 녹음이 아닌지만 검사해요(내용·발음은 못 봐요). 녹음 숙제가 있는 날은 사진 + 녹음 {REC_COUNT}개를 모두 내야 별이 붙어요. 녹음은 달이 지나면 숙제 사진과 함께 지워져요.</p>
       {days.length === 0 ? <p className="card text-center text-slate-500">아직 녹음 숙제가 없어요. 숙제 글의 LC 항목에 &lsquo;녹음&rsquo;이라고 쓰면 학생 숙제 칸에 녹음 칸이 생겨요.</p> : (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -62,7 +64,7 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
             {([["", "전체"], ["start", "시작반"], ["solve", "문풀반"], ["intensive", "속성반"]] as const).map(([c, label]) => <Link key={c} href={`/admin/recordings?d=${d}${c ? `&c=${c}` : ""}`} className={chip(c === course)}>{label} {count(c)}</Link>)}
           </div>
           <section className="card space-y-3 !p-4">
-            <h3 className="font-jua text-xl text-sky-ink">{dayLabelKo(d)} 녹음 낸 학생 {got.length}명 <span className="text-sm font-normal text-slate-500">· 최근에 낸 순서</span></h3>
+            <h3 className="font-jua text-xl text-sky-ink">{dayLabelKo(d)} 녹음 낸 학생 {got.length}명 <span className="text-sm font-normal text-emerald-700">(다 낸 학생 {got.filter((h) => recordingsDone(h.audios)).length}명)</span> <span className="text-sm font-normal text-slate-500">· 최근에 낸 순서</span></h3>
             {got.length === 0 ? <p className="text-sm text-slate-500">아직 낸 학생이 없어요.</p> : slots.concat([null as never]).map((sl) => {
               const list = got.filter((h) => (byId.get(h.app_id)!.slot ?? null) === sl);
               if (list.length === 0) return null;
@@ -70,13 +72,22 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
                 <div key={String(sl)}>
                   <p className="mb-1 text-sm font-bold text-slate-500">{sl ? TIME_SLOTS[sl] : "시간 미정"} {list.length}명</p>
                   <ul className="divide-y divide-sky-soft">
-                    {list.map((h) => { const a = byId.get(h.app_id)!; const u = urls.get(h.audio_path!); return (
-                      <li key={h.app_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                        <Link href={`/admin/students/${a.id}`} className="w-20 shrink-0 font-bold text-sky-ink underline underline-offset-2">{a.name}</Link>
-                        <span className="w-44 shrink-0 text-xs text-slate-500">{klass(a)}</span>
-                        <span className="w-20 shrink-0 tabular-nums font-bold text-sky-ink">{recLabel(h.audio_secs ?? 0)}</span>
-                        {u ? <audio controls preload="none" src={u} className="h-9 min-w-0 flex-1 basis-56" /> : <span className="flex-1 text-xs text-slate-400">파일을 찾지 못했어요</span>}
-                        <span className="text-xs text-slate-400">{time(h.audio_at)}{h.pending === "photo" && <b className="ml-1 text-amber-600">· 사진 아직</b>}</span>
+                    {list.map((h) => { const a = byId.get(h.app_id)!; const n = h.audios?.length ?? 0; return (
+                      <li key={h.app_id} className="py-2.5 text-sm">
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <Link href={`/admin/students/${a.id}`} className="font-bold text-sky-ink underline underline-offset-2">{a.name}</Link>
+                          <span className="text-xs text-slate-500">{klass(a)}</span>
+                          <b className={recordingsDone(h.audios) ? "text-emerald-700" : "text-amber-600"}>{n}/{REC_COUNT}</b>
+                          <span className="text-xs text-slate-400">{time(lastAt(h))}{h.pending === "photo" && <b className="ml-1 text-amber-600">· 사진 아직</b>}</span>
+                        </p>
+                        <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                          {(h.audios ?? []).map((x) => { const u = urls.get(x.path); return (
+                            <div key={x.n} className="flex items-center gap-2 rounded-xl bg-sky-soft/60 px-2 py-1">
+                              <span className="w-20 shrink-0 text-xs font-bold tabular-nums text-sky-ink">{x.n}번 · {recLabel(x.secs)}</span>
+                              {u ? <audio controls preload="none" src={u} className="h-8 min-w-0 flex-1" /> : <span className="text-xs text-slate-400">파일을 찾지 못했어요</span>}
+                            </div>
+                          ); })}
+                        </div>
                       </li>
                     ); })}
                   </ul>
@@ -85,9 +96,9 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
             })}
           </section>
           <details className="card !p-4" open={missing.length > 0 && missing.length <= 12}>
-            <summary className="cursor-pointer font-jua text-lg text-sky-ink">녹음을 안 낸 학생 <span className={missing.length ? "text-red-500" : "text-slate-400"}>{missing.length}명</span></summary>
+            <summary className="cursor-pointer font-jua text-lg text-sky-ink">녹음을 다 안 낸 학생 <span className={missing.length ? "text-red-500" : "text-slate-400"}>{missing.length}명</span></summary>
             {missing.length === 0 ? <p className="mt-2 text-sm text-slate-500">모두 냈어요.</p> : (
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{missing.map((a, i) => <span key={a.id}>{i > 0 && ", "}<Link href={`/admin/students/${a.id}`} className="underline decoration-sky-main underline-offset-2">{a.name}</Link><span className="text-xs text-slate-400"> {COURSES[a.course].label}{a.slot ? `·${TIME_SLOTS[a.slot]}` : ""}</span></span>)}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{missing.map((a, i) => <span key={a.id}>{i > 0 && ", "}<Link href={`/admin/students/${a.id}`} className="underline decoration-sky-main underline-offset-2">{a.name}</Link><span className="text-xs text-slate-400"> {COURSES[a.course].label}{a.slot ? `·${TIME_SLOTS[a.slot]}` : ""}{partOf.get(a.id) ? ` ${partOf.get(a.id)}/${REC_COUNT}` : ""}</span></span>)}</p>
             )}
           </details>
         </>

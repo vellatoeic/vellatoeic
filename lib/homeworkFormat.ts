@@ -151,10 +151,14 @@ export function homeworkSourceDay(lessonDay: string, allDays: string[], alt: boo
 }
 
 // 녹음 숙제 (SQL 111, 2026-12-16 Vella: 'LC에 녹음 숙제라고 적힌 부분'에 녹음 칸): LC 묶음의 항목(제목·설명)에 '녹음'이 있으면 그날은 녹음 숙제가 있는 날.
-// RC 단과는 LC 묶음을 안 보니 해당 없어요. 규칙: 사이트에서 바로 녹음 · 3분 이상 · 다시 제출 가능 · 사진 + 녹음 둘 다 내야 별.
-export const REC_MIN_SECS = 180; // 최소 3분
-export const REC_MAX_SECS = 600; // 10분이 되면 저절로 멈춰요
+// RC 단과는 LC 묶음을 안 보니 해당 없어요. 규칙: 사이트에서 바로 녹음 · 1번~4번으로 나눠 · 녹음마다 30초 이상 · 다시 제출 가능 · 사진 + 녹음 4개를 모두 내야 별.
+export const REC_COUNT = 4; // 녹음은 늘 1번~4번 네 개 (2026-12-16 Vella: 나눠서 제출)
+export const REC_MIN_SECS = 30; // 녹음마다 최소 30초
+export const REC_MAX_SECS = 300; // 한 녹음이 5분이 되면 저절로 멈춰요
 export const REC_MIN_VOICE = 0.1; // 소리가 난 시간이 10%도 안 되면 빈 녹음으로 봐요
+export type RecAudio = { n: number; path: string; secs: number; at: string };
+// 녹음 숙제를 다 냈는지: 1번~4번이 모두 있어야 해요
+export const recordingsDone = (audios: { n: number }[] | null | undefined) => { const got = new Set((audios ?? []).map((x) => x.n)); for (let n = 1; n <= REC_COUNT; n++) if (!got.has(n)) return false; return true; };
 export function hasRecording(body: string, track: string): boolean {
   return sectionsForTrack(homeworkSections(body), track).some((sec) => sec.subject === "LC" && sec.items.some((it) => [it.title, ...it.notes].some((line) => line.includes("녹음"))));
 }
@@ -166,4 +170,4 @@ export function recordingDue(posts: { course: string; day: string; body: string 
   const bodies = a.course === "intensive" && list.length > 1 ? singleLc(list.map((x) => x.body)) : list.map((x) => x.body);
   return bodies.some((b) => hasRecording(b, a.track));
 }
-export const recLabel = (secs: number) => `${Math.floor(secs / 60)}분 ${String(Math.floor(secs % 60)).padStart(2, "0")}초`;
+export const recLabel = (secs: number) => (secs < 60 ? `${Math.floor(secs)}초` : `${Math.floor(secs / 60)}분 ${String(Math.floor(secs % 60)).padStart(2, "0")}초`);

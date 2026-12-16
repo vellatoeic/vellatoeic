@@ -1,6 +1,6 @@
 "use client";
 
-// 녹음 숙제 (SQL 111, 2026-12-16 Vella): 사이트에서 바로 녹음 → 3분 이상이어야 제출 · 10분이 되면 저절로 멈춤 · 소리가 거의 없으면 다시 · 낸 뒤에도 다시 녹음해 바꿀 수 있어요.
+// 녹음 숙제 (SQL 111 · 114, 2026-12-16 Vella): 사이트에서 바로 녹음 · 1번~4번 칸마다 하나씩 → 30초 이상이어야 제출 · 5분이 되면 저절로 멈춤 · 소리가 거의 없으면 다시 · 낸 뒤에도 다시 녹음해 바꿀 수 있어요.
 // 녹음은 휴대폰 안에서만 만들어지고 [제출하기]를 눌러야 올라가요. 작은 파일은 서버 동작으로, 큰 파일은 보관함에 바로 올려요.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -15,7 +15,7 @@ const pickType = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "au
 
 type Phase = "idle" | "rec" | "paused" | "done" | "sending";
 
-export default function HomeworkRecord({ appId, day, again = false }: { appId: string; day: string; again?: boolean }) {
+export default function HomeworkRecord({ appId, day, n, again = false }: { appId: string; day: string; n: number; again?: boolean }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [secs, setSecs] = useState(0);
@@ -115,7 +115,7 @@ export default function HomeworkRecord({ appId, day, again = false }: { appId: s
   async function send() {
     const b = blob.current;
     if (!b) return;
-    if (secs < REC_MIN_SECS) return setError(`녹음은 ${REC_MIN_SECS / 60}분 이상이어야 해요.`);
+    if (secs < REC_MIN_SECS) return setError(`녹음은 ${REC_MIN_SECS}초 이상이어야 해요.`);
     if (voice() < REC_MIN_VOICE) return setError("소리가 거의 녹음되지 않았어요. 마이크를 확인하고 다시 녹음해 주세요.");
     setError("");
     setPhase("sending");
@@ -123,15 +123,15 @@ export default function HomeworkRecord({ appId, day, again = false }: { appId: s
       let res: { error?: string; ok?: true };
       if (b.size <= DIRECT_MAX) {
         const fd = new FormData();
-        fd.set("app_id", appId); fd.set("day", day); fd.set("secs", String(secs)); fd.set("voice", String(voice()));
+        fd.set("app_id", appId); fd.set("day", day); fd.set("n", String(n)); fd.set("secs", String(secs)); fd.set("voice", String(voice()));
         fd.set("audio", new File([b], "rec", { type: b.type }));
         res = await submitHomeworkAudio(fd);
       } else {
-        const up = await startAudioUpload(appId, day, b.type, secs, voice());
+        const up = await startAudioUpload(appId, day, n, b.type, secs, voice());
         if ("error" in up) res = up;
         else {
           const put = await fetch(up.url, { method: "PUT", headers: { "content-type": b.type.split(";")[0], "x-upsert": "true" }, body: b });
-          res = put.ok ? await finishAudioUpload(appId, day, up.path, secs, voice()) : { error: "녹음을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요." };
+          res = put.ok ? await finishAudioUpload(appId, day, n, up.path, secs, voice()) : { error: "녹음을 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요." };
         }
       }
       if (res.error) { setError(res.error); setPhase("done"); return; }
@@ -146,14 +146,14 @@ export default function HomeworkRecord({ appId, day, again = false }: { appId: s
 
   if (again && !open) return <button type="button" onClick={() => setOpen(true)} className="rounded-full px-3 py-1 text-xs text-[#a7741a]/80 underline underline-offset-2">다시 녹음하기</button>;
   const left = REC_MIN_SECS - secs;
-  const big = "block w-full rounded-2xl bg-[#ffd23f] px-3 py-[13px] text-center font-jua text-lg text-[#5a3b00] shadow-[0_4px_0_#e0b400] disabled:opacity-60";
+  const big = "block w-full rounded-2xl bg-[#ffd23f] px-3 py-2.5 text-center font-jua text-base text-[#5a3b00] shadow-[0_3px_0_#e0b400] disabled:opacity-60";
   const small = "rounded-full bg-white px-3.5 py-2 text-sm font-bold text-[#a7741a] ring-1 ring-[#ffe58a]";
   return (
     <div className="w-full text-center">
       {phase === "idle" && (
         <>
-          <button type="button" onClick={begin} className={big}><Icon name="headphones" size={22} className="mr-1" />{again ? "다시 녹음 시작" : "녹음 시작하기"}</button>
-          <p className="mt-1.5 text-xs text-[#a7741a]">{REC_MIN_SECS / 60}분 이상 녹음해요 · 녹음 중에는 화면을 끄거나 다른 앱으로 나가지 마세요{again ? " · 새로 내면 전에 낸 녹음은 바뀌어요" : ""}</p>
+          <button type="button" onClick={begin} className={big}><Icon name="headphones" size={20} className="mr-1" />{again ? `${n}번 다시 녹음 시작` : `${n}번 녹음 시작하기`}</button>
+          {again && <p className="mt-1.5 text-xs text-[#a7741a]">새로 내면 전에 낸 {n}번 녹음은 바뀌어요</p>}
           {again && <button type="button" onClick={() => setOpen(false)} className="mt-1 text-xs text-slate-400 underline">닫기</button>}
         </>
       )}
@@ -161,7 +161,7 @@ export default function HomeworkRecord({ appId, day, again = false }: { appId: s
         <div className="rounded-2xl bg-[#fff8dc] px-3 py-3 ring-1 ring-[#ffe58a]">
           <p className="font-jua text-3xl tabular-nums text-[#5a3b00]">{phase === "rec" && <span className="mr-2 inline-block h-3 w-3 animate-pulse rounded-full bg-red-500 align-middle" />}{clock(secs)}</p>
           <div className="mx-auto mt-2 h-2 w-full max-w-[14rem] overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-[#e0b400] transition-[width] duration-150" style={{ width: `${Math.round(level * 100)}%` }} /></div>
-          <p className="mt-1.5 text-xs text-[#a7741a]">{phase === "paused" ? "잠깐 멈췄어요" : left > 0 ? `${clock(left)} 더 녹음하면 제출할 수 있어요` : `제출할 수 있어요 · ${REC_MAX_SECS / 60}분이 되면 저절로 멈춰요`}</p>
+          <p className="mt-1.5 text-xs text-[#a7741a]">{phase === "paused" ? "잠깐 멈췄어요" : left > 0 ? `${clock(left)} 더 녹음하면 끝낼 수 있어요` : `끝낼 수 있어요 · ${REC_MAX_SECS / 60}분이 되면 저절로 멈춰요`}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
             {phase === "rec" ? <button type="button" onClick={pause} className={small}>잠깐 멈춤</button> : <button type="button" onClick={resume} className={small}>이어서 녹음</button>}
             <button type="button" onClick={finish} disabled={left > 0} className="rounded-full bg-[#5a3b00] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">녹음 끝내기</button>
@@ -171,10 +171,10 @@ export default function HomeworkRecord({ appId, day, again = false }: { appId: s
       )}
       {(phase === "done" || phase === "sending") && (
         <div className="rounded-2xl bg-[#fff8dc] px-3 py-3 ring-1 ring-[#ffe58a]">
-          <p className="font-jua text-[15px] text-[#5a3b00]">녹음 {recLabel(secs)} · 들어 보고 제출해요</p>
+          <p className="font-jua text-[15px] text-[#5a3b00]">{n}번 녹음 {recLabel(secs)} · 들어 보고 제출해요</p>
           {url && <audio controls preload="metadata" src={url} className="mx-auto mt-2 w-full max-w-[20rem]" />}
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={send} disabled={phase === "sending"} className="rounded-full bg-[#5a3b00] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{phase === "sending" ? "올리는 중…" : "이 녹음 제출하기"}</button>
+            <button type="button" onClick={send} disabled={phase === "sending"} className="rounded-full bg-[#5a3b00] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{phase === "sending" ? "올리는 중…" : `${n}번 녹음 제출하기`}</button>
             <button type="button" onClick={reset} disabled={phase === "sending"} className={small}>처음부터 다시</button>
           </div>
           <p className="mt-1.5 text-xs text-[#a7741a]">[제출하기]를 눌러야 올라가요. 화면을 닫으면 녹음이 사라져요.</p>
