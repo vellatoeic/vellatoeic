@@ -1,5 +1,6 @@
 import Icon from "@/components/Icon";
 import Link from "next/link";
+import CardSearch from "./CardSearch";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, cohortSlots, dayLabel, isTimeSlot, isVacation, slotIcon, slotTag, todayKST, type CourseId, type TimeSlot, type Track } from "@/lib/config";
 import { getSetting, listCohortApplications, listHomeworkPosts, listHomeworkRequests, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
@@ -125,7 +126,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       const picks = rows.map((r) => r.picks);
       // 번호마다 누른 학생 (이름순)
       const who = (key: string, no: number) => rows.filter((r) => (r.picks[key] ?? []).includes(no)).map((r) => ({ id: r.app_id, name: nameOf.get(r.app_id) ?? "?" })).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-      return { label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks).map((it) => ({ ...it, rows: it.rows.map((r) => ({ ...r, who: who(it.key, r.no) })) })) };
+      return { sl, course: c, label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks).map((it) => ({ ...it, rows: it.rows.map((r) => ({ ...r, who: who(it.key, r.no) })) })) };
     });
   });
   // 그날 보드는 탭으로 (2026-12-16 Vella: 모든 반·시간대가 한꺼번에 펼쳐지면 정신없어요 · 학생이 늘어도 한 번에 한 묶음만) — 시간대 탭 → 반 탭
@@ -168,6 +169,27 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           </div>
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
+        {boardSlots.length > 0 && (
+          <div className="space-y-2 rounded-3xl bg-white p-3 shadow-sm">
+            {/* 시간대 탭: 큰 탭 · 출석 숫자 */}
+            <div className="flex flex-wrap gap-2">
+              {boardSlots.map((k) => { const n = boardSum((g) => slotKey(g.sl) === k); const sl = (k === "none" ? null : k) as SlotKey; return (
+                <a key={k} href={boardHref(k, "")} aria-current={k === bSlot ? "page" : undefined} className={`flex min-w-[8.5rem] flex-1 items-center justify-between gap-2 rounded-2xl px-4 py-2.5 ${k === bSlot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
+                  <span className="inline-flex items-center gap-1 font-jua text-lg"><Icon name={slotIcon(sl)} size={20} />{SLOT_NAME(sl)}</span>
+                  <span className="text-right text-xs leading-tight"><b className="text-sm">{n.total}명</b><br />출석 {n.came} · 숙제 {n.did}</span>
+                </a>
+              ); })}
+            </div>
+            {/* 반 탭 */}
+            {boardCourses.length > 1 && (
+              <div className="flex flex-wrap gap-1.5 text-sm">
+                {(["", ...boardCourses] as ("" | CourseId)[]).map((co) => { const n = boardSum((g) => slotKey(g.sl) === bSlot && (!co || g.course === co)); return (
+                  <a key={co || "all"} href={boardHref(bSlot, co)} aria-current={co === bCourse ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 font-bold ${co === bCourse ? "bg-sky-ink text-white" : "bg-slate-100 text-slate-600"}`}>{co ? COURSES[co].label : "전체"} <span className="font-normal opacity-80">{n.came}/{n.total}</span></a>
+                ); })}
+              </div>
+            )}
+          </div>
+        )}
         {/* 그날 숙제 글 (반별): 학생 스티커판에서 이 날짜를 누르면 보여요. 속성반은 두 글 모두 봐요. */}
         <details id="hw-post" className="scroll-mt-4 rounded-3xl bg-white p-4 shadow-sm" open={hwPosts.filter((x) => x.day === d && (x.body || x.photos?.length)).length === 0 && d <= today}>
           <summary className="cursor-pointer font-jua text-lg text-sky-ink">{specialDay(d)} 숙제 올리기 <span className="font-body text-sm font-normal text-slate-500">· {(["start", "solve"] as const).map((c) => `${COURSES[c].label} ${hwPosts.some((x) => x.day === d && x.course === c && (x.body || x.photos?.length)) ? "올림" : "아직"}`).join(" · ")}</span></summary>
@@ -206,7 +228,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           <section className="rounded-3xl bg-white p-4 shadow-sm">
             <h2 className="font-jua text-lg text-sky-ink">풀이 요청 <span className="font-body text-sm font-normal text-slate-500">· {specialDay(d)} 숙제 · 학생이 누른 번호 (번호 순서 · 3명 이상은 진하게)</span></h2>
             <div className="mt-2 grid gap-3 lg:grid-cols-2">
-              {solveAsk.map((g) => (
+              {solveAsk.filter((g) => g.sl === bSlot && (!bCourse || bCourse === "intensive" || g.course === bCourse)).map((g) => (
                 <div key={g.label} className="rounded-2xl bg-sky-soft/60 p-3">
                   <p className="font-bold text-sky-ink">{g.label} <span className="text-sm font-normal text-slate-500">· {g.people}명 요청</span></p>
                   {g.items.map((it) => (
@@ -245,28 +267,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           <span><b className="block font-jua text-lg text-sky-ink">숙제 사진 검사</b><span className="text-sm text-slate-500">학생이 낸 사진을 한 장씩 넘겨 보고, 사진을 눌러 코멘트를 달아요</span></span>
           <span className="shrink-0 font-bold text-sky-deep">{homework.filter((h) => h.day === d && (h.photos?.length ?? 0) > 0).length}명 제출 →</span>
         </Link>
-        <p className="text-xs text-slate-500">시간대 탭 → 반 탭을 골라 한 묶음씩 봐요. [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
-        {boardSlots.length > 0 && (
-          <div className="space-y-2 rounded-3xl bg-white p-3 shadow-sm">
-            {/* 시간대 탭: 큰 탭 · 출석 숫자 */}
-            <div className="flex flex-wrap gap-2">
-              {boardSlots.map((k) => { const n = boardSum((g) => slotKey(g.sl) === k); const sl = (k === "none" ? null : k) as SlotKey; return (
-                <a key={k} href={boardHref(k, "")} aria-current={k === bSlot ? "page" : undefined} className={`flex min-w-[8.5rem] flex-1 items-center justify-between gap-2 rounded-2xl px-4 py-2.5 ${k === bSlot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
-                  <span className="inline-flex items-center gap-1 font-jua text-lg"><Icon name={slotIcon(sl)} size={20} />{SLOT_NAME(sl)}</span>
-                  <span className="text-right text-xs leading-tight"><b className="text-sm">{n.total}명</b><br />출석 {n.came} · 숙제 {n.did}</span>
-                </a>
-              ); })}
-            </div>
-            {/* 반 탭 */}
-            {boardCourses.length > 1 && (
-              <div className="flex flex-wrap gap-1.5 text-sm">
-                {(["", ...boardCourses] as ("" | CourseId)[]).map((co) => { const n = boardSum((g) => slotKey(g.sl) === bSlot && (!co || g.course === co)); return (
-                  <a key={co || "all"} href={boardHref(bSlot, co)} aria-current={co === bCourse ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 font-bold ${co === bCourse ? "bg-sky-ink text-white" : "bg-slate-100 text-slate-600"}`}>{co ? COURSES[co].label : "전체"} <span className="font-normal opacity-80">{n.came}/{n.total}</span></a>
-                ); })}
-              </div>
-            )}
-          </div>
-        )}
+        <p className="text-xs text-slate-500">시간대 탭 → 반 탭을 골라 한 묶음씩 봐요(풀이 요청도 같은 탭을 따라가요). [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {classTabs.filter((c) => c.days.includes(d) && (!bCourse || c.course === bCourse)).flatMap((c) => slotsOf(c.students).filter((sl) => slotKey(sl) === bSlot).map((sl) => {
             // 중간 등록생은 첫 수업일 전 날짜 보드에 나오지 않아요
@@ -279,7 +280,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
             const chip = (a: Application, kind: "in" | "out") => {
               const r = rec(a.id, d);
               return (
-                <form key={a.id} action={cycleAttendance} className="inline">
+                <form key={a.id} action={cycleAttendance} className="inline" data-name={a.name}>
                   <input type="hidden" name="id" value={a.id} />
                   <input type="hidden" name="day" value={d} />
                   <button title={kind === "in" ? "누르면 지각/결석으로 바꿔요" : "누르면 출석 처리돼요"}
@@ -295,32 +296,33 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                   <p className="font-jua text-lg text-sky-ink">{c.title} · <Icon name={slotIcon(sl)} size={20} className="mr-0.5" />{SLOT_NAME(sl)}</p>
                   <p className="shrink-0 text-sm text-slate-500">{group.length}명</p>
                 </div>
+                <CardSearch count={group.length} />
                 <div>
                   <p className="mb-1.5 text-sm font-bold text-sky-ink"><Icon name="cloud" size={18} className="mr-1" />출석 {came.length} / {group.length}{came.some((a) => rec(a.id, d)?.late) ? ` · 지각 ${came.filter((a) => rec(a.id, d)?.late).length}` : ""}</p>
-                  {/* 이름은 숫자 뒤에 접어 둬요 (2026-12-02 Vella: 하나하나 나열하면 조잡해요). 안 온 학생이 6명 이하면 펼친 채로 */}
-                  {notYet.length > 0 && (
-                    <details className="group" open={came.length > 0 && notYet.length <= 6}>
-                      <summary className="cursor-pointer list-none text-sm font-bold text-red-500 [&::-webkit-details-marker]:hidden">{came.length === 0 && d >= today ? `수업 전 · ${notYet.length}명` : `${d < today ? "결석" : "아직 안 옴"} ${notYet.length}명`} <span className="text-xs font-normal text-sky-deep group-open:hidden">이름 보기</span></summary>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">{notYet.map((a) => chip(a, "out"))}</div>
+                  {/* 온 학생이 위주 (2026-12-16 Vella: 안 온 학생을 보여줄 필요는 없어요) — 출석한 이름이 먼저, 아직 안 온 학생은 접힌 한 줄(눌러서 출석 처리할 때만 펼쳐요) */}
+                  {came.length > 0 && (
+                    <details className="group" open={came.length <= 40}>
+                      <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">출석한 {came.length}명 <span className="text-sky-deep group-open:hidden">이름 보기</span><span className="hidden group-open:inline">· 이름을 누르면 지각 → 결석</span></summary>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">{came.map((a) => chip(a, "in"))}</div>
                     </details>
                   )}
-                  {came.length > 0 && (
-                    <details className="group mt-1">
-                      <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">출석한 {came.length}명 <span className="text-sky-deep group-open:hidden">이름 보기 · 지각·결석으로 고치기</span></summary>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">{came.map((a) => chip(a, "in"))}</div>
+                  {notYet.length > 0 && (
+                    <details className="group mt-1.5">
+                      <summary className="cursor-pointer list-none text-xs text-slate-400 [&::-webkit-details-marker]:hidden">{came.length === 0 && d >= today ? "수업 전" : "출석 기록 없음"} {notYet.length}명 <span className="text-sky-deep group-open:hidden">· 직접 출석 처리하기</span></summary>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">{notYet.map((a) => chip(a, "out"))}</div>
                     </details>
                   )}
                 </div>
                 <div className="border-t border-sky-soft pt-2">
                   <p className="mb-1.5 text-sm font-bold text-amber-600"><Icon name="star" size={18} className="mr-1" />숙제 {did.length} / {group.length}</p>
                   <details className="group">
-                  <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">안 낸 학생 {notDid.length}명 <span className="text-sky-deep group-open:hidden">이름 보기 · 별 붙이기 · 사진 보기</span></summary>
+                  <summary className="cursor-pointer list-none text-xs text-slate-500 [&::-webkit-details-marker]:hidden">낸 학생 {did.length}명 <span className="text-sky-deep group-open:hidden">이름 보기 · 사진 보기 · 별 붙이기</span></summary>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {[...notDid, ...did].map((a) => {
+                    {[...did, ...notDid].map((a) => {
                       const h = hw(a.id, d);
                       const star = !!h && isHomeworkStickerEligible(d, h.created_at);
                       return (
-                        <form key={a.id} action={cycleHomework} className="inline">
+                        <form key={a.id} action={cycleHomework} className="inline" data-name={a.name}>
                           <input type="hidden" name="id" value={a.id} />
                           <input type="hidden" name="day" value={d} />
                           <button className={`rounded-full px-3 py-1.5 text-sm font-bold ${star ? "bg-amber-100 text-amber-700" : h ? "bg-amber-50 text-amber-600 ring-1 ring-amber-200" : "bg-white text-slate-400 ring-1 ring-slate-200"}`}>
