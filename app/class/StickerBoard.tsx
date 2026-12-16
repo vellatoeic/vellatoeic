@@ -74,6 +74,7 @@ export default function StickerBoard({
   const lessonDays = useMemo(() => new Set(scheduleDays), [scheduleDays]);
   const earlySet = useMemo(() => new Set(earlierDays), [earlierDays]);
   const attendanceByDay = useMemo(() => new Map(attendance.map((item) => [item.day, item])), [attendance]);
+  const [recPick, setRecPick] = useState<number | null>(null); // 녹음 숙제: 고른 번호 (순서 없이 낼 수 있어요)
   const homeworkByDay = useMemo(() => new Map(homework.map((item) => [item.day, item])), [homework]);
   // 마지막 수업일은 숙제 없이 출석만 해요
   const homeworkAssignments = useMemo(() => {
@@ -113,7 +114,8 @@ export default function StickerBoard({
     </form>
   );
   // 녹음 1번~4번 (스크롤이 길어지지 않게, 2026-12-16 Vella): 낸 번호는 한 줄(눌러서 듣기·다시 녹음), 안 낸 번호는 '다음 번호' 하나만 녹음 버튼 — 보기 전용이면 버튼 없음
-  const nextRec = Array.from({ length: REC_COUNT }, (_, i) => i + 1).find((n) => !dayAudio.some((x) => x.n === n));
+  const leftRecs = Array.from({ length: REC_COUNT }, (_, i) => i + 1).filter((n) => !dayAudio.some((x) => x.n === n));
+  const nextRec = recPick != null && leftRecs.includes(recPick) ? recPick : leftRecs[0]; // 순서 없이: 안 낸 번호 칩에서 고른 번호 (기본은 가장 앞 번호)
   const recSlots = (
     <div className="space-y-1.5">
       {dayAudio.length > 0 && (
@@ -130,8 +132,14 @@ export default function StickerBoard({
       {nextRec && (readOnly
         ? <p className="text-xs text-slate-400">{nextRec}번부터 아직 안 냈어요</p>
         : <>
-            <HomeworkRecord key={nextRec} appId={appId} day={homeworkTargetDay} n={nextRec} />
-            <p className="text-xs text-[#a7741a]">{REC_COUNT}개 중 {nextRec}번째 · 녹음마다 {REC_MIN_SECS}초 이상 · 녹음 중에는 화면을 끄지 마세요</p>
+            {leftRecs.length > 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-[#a7741a]">
+                <span>녹음할 번호</span>
+                {leftRecs.map((n) => <button key={n} type="button" onClick={() => setRecPick(n)} aria-pressed={n === nextRec} className={`h-8 min-w-8 rounded-full px-2 font-bold ${n === nextRec ? "bg-[#5a3b00] text-white" : "bg-white text-[#a7741a] ring-1 ring-[#ffe58a]"}`}>{n}번</button>)}
+              </div>
+            )}
+            <HomeworkRecord key={`${homeworkTargetDay}-${nextRec}`} appId={appId} day={homeworkTargetDay} n={nextRec} />
+            <p className="text-xs text-[#a7741a]">{REC_COUNT}개 중 {dayAudio.length}개 냄 · 녹음마다 {REC_MIN_SECS}초 이상 · 녹음 중에는 화면을 끄지 마세요</p>
           </>)}
     </div>
   );
