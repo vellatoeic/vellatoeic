@@ -6,7 +6,7 @@ import { BOOKS, COURSES, TIME_SLOTS, isTimeSlot, TRACKS, dayLabel, todayKST, typ
 import { getStudentProfiles, listStamps, listCohortApplications } from "@/lib/db";
 import CopyText from "./CopyText";
 import { classCohortNow } from "@/lib/classCohort";
-import { classDaysOf } from "@/lib/classCalendar";
+import { classDaysOf, scheduleDays } from "@/lib/classCalendar";
 import { studentDays } from "@/lib/studentDays";
 import { safe } from "@/lib/safe";
 import { buildTodayBoard, type BoardStudent, type BookCount, type TodayBoard as Board } from "@/lib/todayBoard";
@@ -74,6 +74,8 @@ const total = (list: BookCount[]) => list.reduce((n, x) => n + Object.values(x.c
 
 export default async function TodayBoard() {
   const b = await safe("todayBoard", load, null);
+  // 교재 줄 학생은 개강 뒤 DAY 10까지만 맨 위에 (2026-12-16 Vella: 그 뒤로는 중요하지 않은데 계속 맨 위에 보여요) → DAY 10이 지나면 맨 아래로 내리고 접어 둬요
+  const booksLate = await safe("todayBoard.booksLate", async () => { const today = todayKST(); const days = await scheduleDays(await classCohortNow(today), "start-all"); return days.length >= 10 && today > days[9]; }, false);
   if (!b) return null;
   const started = b.todayBySlot.filter((x) => x.started);
   const absent = started.reduce((n, x) => n + x.absent.length, 0);
@@ -96,10 +98,10 @@ export default async function TodayBoard() {
   return (
     <section aria-label="오늘 한눈에" className="grid items-start gap-3 lg:grid-cols-3">
       {/* ① 교재를 아직 못 받은 현장 학생 */}
-      <details className="group rounded-3xl bg-white p-5 shadow-sm lg:col-span-2" open={b.give.length > 0}>
+      <details className={`group rounded-3xl bg-white shadow-sm ${booksLate ? "order-last p-4 lg:col-span-3" : "p-5 lg:col-span-2"}`} open={!booksLate && b.give.length > 0}>
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <p className="text-sm font-bold text-slate-500">교재 줄 학생 <span className="font-normal">· 아직 교재를 못 받은 현장 학생 (첫 수업 · 결석 · 2회차부터 나오는 격일반)</span></p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><b className={`${big} ${b.give.length > 0 ? "text-amber-600" : "text-emerald-600"}`}>{b.give.length}</b><span className="text-slate-600">명{b.give.length > 0 ? ` · 오늘 ${giveToday.length} · 다음 수업 ${giveNext.length}${giveLater.length ? ` · 그 뒤 ${giveLater.length}` : ""}` : " · 모두 받았어요"}</span>{b.give.length > 0 && <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><b className={`${booksLate ? "font-jua text-2xl leading-none" : big} ${b.give.length > 0 ? "text-amber-600" : "text-emerald-600"}`}>{b.give.length}</b><span className="text-slate-600">명{b.give.length > 0 ? ` · 오늘 ${giveToday.length} · 다음 수업 ${giveNext.length}${giveLater.length ? ` · 그 뒤 ${giveLater.length}` : ""}` : " · 모두 받았어요"}</span>{b.give.length > 0 && <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>}</p>
           {total(b.booksToday) > 0 && <p className="mt-1.5 text-sm text-slate-700"><b className="text-sky-ink">오늘 챙길 교재 {total(b.booksToday)}권</b> · {bookLine(b.booksToday)}</p>}
           {total(b.booksNext) > 0 && <p className="mt-0.5 text-sm text-slate-700"><b className="text-sky-ink">{b.next ? dayLabel(b.next) : "다음 수업"} 챙길 교재 {total(b.booksNext)}권</b> · {bookLine(b.booksNext)}</p>}
         </summary>

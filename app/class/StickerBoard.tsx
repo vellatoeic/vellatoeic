@@ -112,21 +112,27 @@ export default function StickerBoard({
       <button className="rounded-full px-3 py-1 text-xs text-[#a7741a]/70 underline underline-offset-2">제출 취소</button>
     </form>
   );
-  // 녹음 1번~4번 칸: 낸 번호는 듣기 + 다시 녹음, 안 낸 번호는 녹음 버튼 (보기 전용이면 버튼 없음)
+  // 녹음 1번~4번 (스크롤이 길어지지 않게, 2026-12-16 Vella): 낸 번호는 한 줄(눌러서 듣기·다시 녹음), 안 낸 번호는 '다음 번호' 하나만 녹음 버튼 — 보기 전용이면 버튼 없음
+  const nextRec = Array.from({ length: REC_COUNT }, (_, i) => i + 1).find((n) => !dayAudio.some((x) => x.n === n));
   const recSlots = (
     <div className="space-y-1.5">
-      {Array.from({ length: REC_COUNT }, (_, i) => i + 1).map((n) => { const mine = dayAudio.find((x) => x.n === n); return (
-        <div key={n} className="rounded-xl bg-[#fff8dc] px-2 py-2">
-          {mine ? (
-            <>
-              <p className="text-xs font-bold text-[#a7741a]">{n}번 녹음 <span className="text-emerald-600">· 냈어요</span> · {recLabel(mine.secs)}</p>
-              <audio controls preload="none" src={mine.url} className="mx-auto mt-1 h-9 w-full max-w-[20rem]" />
-              {!readOnly && <div className="mt-0.5"><HomeworkRecord appId={appId} day={homeworkTargetDay} n={n} again /></div>}
-            </>
-          ) : readOnly ? <p className="text-xs text-slate-400">{n}번 녹음 · 아직</p> : <HomeworkRecord appId={appId} day={homeworkTargetDay} n={n} />}
+      {dayAudio.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {[...dayAudio].sort((x, y) => x.n - y.n).map((mine) => (
+            <details key={mine.n} className="group rounded-xl bg-[#fff8dc] px-2.5 py-1.5 open:w-full">
+              <summary className="cursor-pointer list-none text-xs font-bold text-[#a7741a] [&::-webkit-details-marker]:hidden">{mine.n}번 <span className="text-emerald-600">냈어요</span> · {recLabel(mine.secs)} <span className="font-normal underline underline-offset-2 group-open:hidden">듣기</span></summary>
+              <audio controls preload="none" src={mine.url} className="mx-auto mt-1.5 h-9 w-full max-w-[20rem]" />
+              {!readOnly && <div className="mt-0.5"><HomeworkRecord appId={appId} day={homeworkTargetDay} n={mine.n} again /></div>}
+            </details>
+          ))}
         </div>
-      ); })}
-      {!readOnly && !audioDone && <p className="text-xs text-[#a7741a]">녹음마다 {REC_MIN_SECS}초 이상 · 녹음 중에는 화면을 끄거나 다른 앱으로 나가지 마세요</p>}
+      )}
+      {nextRec && (readOnly
+        ? <p className="text-xs text-slate-400">{nextRec}번부터 아직 안 냈어요</p>
+        : <>
+            <HomeworkRecord key={nextRec} appId={appId} day={homeworkTargetDay} n={nextRec} />
+            <p className="text-xs text-[#a7741a]">{REC_COUNT}개 중 {nextRec}번째 · 녹음마다 {REC_MIN_SECS}초 이상 · 녹음 중에는 화면을 끄지 마세요</p>
+          </>)}
     </div>
   );
   const answerBox = (list: { label: string; url: string }[]) => list.length === 0 ? null : (
