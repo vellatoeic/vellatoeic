@@ -151,7 +151,8 @@ export type LcAudio = {
   book: "lc1" | "lc2"; // LC 교재에 따라 음원이 달라요
   title: string;
   storage_path: string | null; // 예전 방식(보관함 파일). 새 음원은 비어 있어요.
-  link_url?: string | null; // 구글 드라이브 공유 링크 (지금 방식)
+  link_url?: string | null; // 구글 드라이브 공유 링크 (예전 방식 — 2026-12-16부터 새 음원은 보관함 파일)
+  file_name?: string | null; // 올린 파일의 원래 이름 (확장자용, SQL 116)
   size_bytes: number;
   sort_order: number;
   created_at: string;
@@ -1076,10 +1077,42 @@ export async function deleteAudios(list: LcAudio[]) {
 
 // 짧게 만료되는 다운로드 주소 (링크 공유 방지)
 export async function audioDownloadUrl(path: string, fileName: string): Promise<string | null> {
-  if (!sb) return null;
-  const { data, error } = await sb.storage.from(AUDIO_BUCKET).createSignedUrl(path, 60, { download: fileName });
+  if (!sb) return mem.photos[path] ? `/demo-file?p=${encodeURIComponent(path)}` : null;
+  const { data, error } = await sb.storage.from(AUDIO_BUCKET).createSignedUrl(path, 60 * 5, { download: fileName }); // 5분짜리 주소 (남에게 줘도 곧 닫혀요)
   if (error) throw error;
   return data?.signedUrl ?? null;
+}
+
+// ── 직접 올리기 (SQL 116, 2026-12-16 Vella: 자료 · 음원을 드라이브 링크 대신 비공개 보관함에) ──
+// 큰 파일은 서버를 거치지 않고(Vercel 한 번에 4MB 한도) 관리자 브라우저에서 보관함으로 바로: 올릴 수 있는 1회용 주소
+export async function fileUploadUrl(path: string): Promise<string | null> {
+  if (!sb) return null;
+  const { data, error } = await sb.storage.from(AUDIO_BUCKET).createSignedUploadUrl(path);
+  if (error) throw error;
+  return data?.signedUrl ?? null;
+}
+// 올라간 파일의 크기 (없으면 0)
+export async function storedFileSize(path: string): Promise<number> {
+  if (!sb) return mem.photos[path] ? 1 : 0;
+  const i = path.lastIndexOf("/");
+  const { data } = await sb.storage.from(AUDIO_BUCKET).list(path.slice(0, i), { search: path.slice(i + 1), limit: 5 });
+  const f = (data ?? []).find((x) => x.name === path.slice(i + 1));
+  return Number((f?.metadata as { size?: number } | null)?.size ?? 0);
+}
+export async function removeStoredFiles(paths: string[]) {
+  if (paths.length === 0) return;
+  if (sb) { const { error } = await sb.storage.from(AUDIO_BUCKET).remove(paths); if (error) throw error; }
+  else for (const p of paths) delete mem.photos[p];
+}
+export async function createAudioFile(audio: Pick<LcAudio, "cohort" | "book" | "title" | "sort_order" | "size_bytes"> & { storage_path: string; file_name: string }) {
+  if (sb) { const { error } = await sb.from("lc_audios").insert({ ...audio, link_url: null }); if (error) throw error; return; }
+  mem.audios.push({ ...audio, link_url: null, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+}
+// 보관함에 쓰는 용량 (자료 + 음원 기록 기준)
+export async function uploadUsage(): Promise<{ files: number; bytes: number }> {
+  const a = await listAudios(), f = await listClassFiles();
+  const rows = [...a.filter((x) => x.storage_path), ...f.filter((x) => x.storage_path)];
+  return { files: rows.length, bytes: rows.reduce((n, x) => n + Number(x.size_bytes ?? 0), 0) };
 }
 
 // ── 첫 수업 미션 ─────────────────────────────────
@@ -2664,11 +2697,13 @@ export async function getClassFile(id: string): Promise<ClassFile | null> {
   }
   return (mem.files ?? []).find((f) => f.id === id) ?? null;
 }
-export async function addClassFile(f: Pick<ClassFile, "cohort" | "course" | "title" | "link_url" | "sort_order">) {
+export async function addClassFile(f: Pick<ClassFile, "cohort" | "course" | "title" | "link_url" | "sort_order"> & Partial<Pick<ClassFile, "storage_path" | "file_name" | "size_bytes">>) {
   if (sb) { const { error } = await sb.from("class_files").insert(f); if (error) throw error; return; }
   (mem.files ??= []).push({ ...f, id: crypto.randomUUID(), created_at: new Date().toISOString() });
 }
 export async function deleteClassFile(id: string) {
+  const old = await getClassFile(id);
+  if (old?.storage_path) await removeStoredFiles([old.storage_path]); // 보관함 파일도 함께 지워요
   if (sb) { if (!isUuid(id)) return; const { error } = await sb.from("class_files").delete().eq("id", id); if (error) throw error; return; }
   mem.files = (mem.files ?? []).filter((f) => f.id !== id);
 }

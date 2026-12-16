@@ -2,7 +2,9 @@
 import { canWatch } from "@/lib/access";
 import { canViewNow } from "@/lib/viewWindow";
 
-export type ClassFile = { id: string; cohort: string; course: string | null; title: string; link_url: string; sort_order: number; created_at: string };
+// storage_path가 있으면 사이트 비공개 보관함 파일(SQL 116, 2026-12-16 Vella: 드라이브 링크 대신 직접 올리기), 없으면 예전 드라이브 링크(link_url)
+export type ClassFile = { id: string; cohort: string; course: string | null; title: string; link_url: string; storage_path?: string | null; file_name?: string | null; size_bytes?: number; sort_order: number; created_at: string };
+
 export const FILE_TARGETS = [["", "모든 반"], ["start", "시작반"], ["solve", "문풀반"]] as const;
 export const fileTarget = (v: string | null | undefined) => (v === "start" || v === "solve" ? v : null);
 

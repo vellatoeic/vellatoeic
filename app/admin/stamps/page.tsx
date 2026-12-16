@@ -236,7 +236,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                       <p className="text-sm font-bold text-slate-600">{it.key}</p>
                       {it.rows.length === 0 ? <p className="text-sm text-slate-400">아직 요청이 없어요</p> : (
                         <p className="mt-1 flex flex-wrap gap-1.5">
-                          {it.rows.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 text-sm ${r.count >= 3 ? "bg-sky-deep font-bold text-white" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}>{r.no}번 <b>{r.count}</b></span>)}
+                          {it.rows.map((r) => <span key={r.no} className={`rounded-full px-2.5 py-1 text-sm ${r.count >= 3 ? "bg-sky-deep text-white" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}><b>{r.no}번</b> <span className="text-xs font-normal opacity-60">{r.count}명</span></span>)}
                         </p>
                       )}
                       {it.rows.length > 0 && (

@@ -33,3 +33,28 @@ test("반 자료: 같은 반만, 속성반은 두 반 모두", () => {
   assert.equal(fileFor(app("2026-12", "intensive"), start), true);
   assert.equal(fileFor(app("2026-12", "solve"), all), true);
 });
+
+test("직접 올리기 규칙: 파일 종류 · 크기 · 내려받는 이름 · 보관함 경로 (SQL 116)", async () => {
+  const { uploadOk, downloadName, uploadPath, uploadPathOk, extOf, sizeLabel, UPLOAD_MAX } = await import("../lib/uploadRules");
+  assert.equal(extOf("PART 1.MP3"), "mp3");
+  assert.equal(uploadOk("PART 1.mp3", 5_000_000), true);
+  assert.equal(uploadOk("자료.pdf", UPLOAD_MAX), true);
+  assert.equal(uploadOk("자료.pdf", UPLOAD_MAX + 1), false);
+  assert.equal(uploadOk("자료.pdf", 0), false);
+  assert.equal(uploadOk("run.exe", 10), false);
+  assert.equal(uploadOk("page.html", 10), false);
+  assert.equal(uploadOk("이름없음", 10), false);
+  assert.equal(downloadName("PART 1", "abc.mp3"), "PART 1.mp3");
+  assert.equal(downloadName("정리 자료.pdf", "x.pdf"), "정리 자료.pdf");
+  assert.equal(downloadName("a/b:c", "x.zip"), "a b c.zip");
+  assert.equal(downloadName("", null), "자료");
+  const p = uploadPath("files", "2027-01", "pdf", "0b9d6c1e-4f6e-4c57-9d5c-2f0c8f4f1a11");
+  assert.equal(p, "files/2027-01/0b9d6c1e-4f6e-4c57-9d5c-2f0c8f4f1a11.pdf");
+  assert.equal(uploadPathOk("files", "2027-01", p), true);
+  // 다른 종류 · 다른 달 · 다른 폴더로 빠져나가는 경로는 받지 않아요
+  assert.equal(uploadPathOk("audio", "2027-01", p), false);
+  assert.equal(uploadPathOk("files", "2027-02", p), false);
+  assert.equal(uploadPathOk("files", "2027-01", "files/2027-01/../../homework/x.jpg"), false);
+  assert.equal(sizeLabel(157 * 1024), "157KB");
+  assert.equal(sizeLabel(12.34 * 1024 * 1024), "12.3MB");
+});

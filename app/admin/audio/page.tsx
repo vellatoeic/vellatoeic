@@ -1,15 +1,15 @@
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
-import { currentCohort, isPreview, listAudios, listClassFiles, roundFor } from "@/lib/db";
+import { currentCohort, isPreview, listAudios, listClassFiles, roundFor, uploadUsage } from "@/lib/db";
 import { BOOKS, cohortLabel, todayKST } from "@/lib/config";
 import { AUDIO_BOOKS, audioExpiresOn } from "@/lib/audio";
-import { addAudioLink, addClassFileLink, cleanupExpiredAudios, moveAudio, removeAudio, removeClassFile } from "@/app/actions";
+import { cleanupExpiredAudios, moveAudio, removeAudio, removeClassFile } from "@/app/actions";
 import { FILE_TARGETS, fileTarget } from "@/lib/classFiles";
-import { isDriveLink } from "@/lib/materialLink";
+import { sizeLabel } from "@/lib/uploadRules";
+import UploadForm from "./UploadForm";
 import AdminTabs from "../AdminTabs";
 import LoginForm from "../LoginForm";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
-import LinkForm from "../LinkForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "자료실 · LC 음원 · vella_toeic", robots: { index: false } };
@@ -27,6 +27,8 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
   const list = all.filter((a) => a.cohort === cohort && a.book === book);
   const today = todayKST();
   const files = await listClassFiles([cohort]);
+  const used = await uploadUsage().catch(() => ({ files: 0, bytes: 0 }));
+  const driveLeft = all.filter((a) => !a.storage_path && a.link_url).length + (await listClassFiles()).filter((f) => !f.storage_path).length; // 아직 드라이브 링크인 것
 
   const usage = [...new Set(all.map((a) => a.cohort))].sort().reverse().map((co) => ({ cohort: co, count: all.filter((a) => a.cohort === co).length }));
   const expired = (await Promise.all([...new Set(all.map((a) => a.cohort))].map(async (co) => {
@@ -57,19 +59,19 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
       {/* 자료실 자료 (SQL 109, 2026-12-16 Vella): 그 달 납부 완료 수강생에게만 자료실(/class/files)에서 열려요 */}
       <section className="card space-y-3">
         <h2 className="font-jua text-2xl text-sky-ink">{cohortLabel(cohort)} 자료실 자료 <span className="text-base text-slate-400">· {files.length}개</span></h2>
-        <p className="text-sm text-slate-600">제목과 구글 드라이브 링크를 넣으면 <b className="text-sky-ink">그 달 수강생(납부 완료 · 개강일부터 다음 달 개강 전날까지)</b>에게만 자료실에 보여요. 비수강생·지난달 학생에게는 &apos;수강생만 볼 수 있어요&apos; 안내가 나와요.</p>
+        <p className="text-sm text-slate-600">제목을 쓰고 파일을 올리면 <b className="text-sky-ink">그 달 수강생(납부 완료 · 개강일부터 다음 달 개강 전날까지)</b>에게만 자료실에 보여요. 비수강생·지난달 학생에게는 &apos;수강생만 볼 수 있어요&apos; 안내가 나와요.</p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-slate-500">누구에게:</span>
           {FILE_TARGETS.map(([v, label]) => <a key={v || "all"} href={`/admin/audio?c=${cohort}&k=${book}&w=${v}`} className={tab(target === v)}>{label}</a>)}
           <span className="text-xs text-slate-400">(속성반은 시작반·문풀반 자료를 모두 봐요)</span>
         </div>
-        <LinkForm action={addClassFileLink} hidden={{ cohort, course: target }} titlePlaceholder="제목 (예: PART 5 정리 자료)" />
+        <UploadForm key={`f-${cohort}-${target}`} kind="files" cohort={cohort} course={target} titlePlaceholder="제목 (예: PART 5 정리 자료)" />
         {files.length === 0 ? <p className="text-sm text-slate-500">아직 올린 자료가 없어요.</p> : (
           <ol className="divide-y divide-sky-soft">
             {files.map((f, i) => (
               <li key={f.id} className="flex items-center gap-2 py-2">
                 <span className="font-jua w-7 shrink-0 text-center text-sky-deep">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate"><a href={f.link_url} target="_blank" rel="noreferrer" className="underline decoration-sky-main underline-offset-2"><Icon name="link" size={16} className="mr-1" />{f.title}</a></span>
+                <span className="min-w-0 flex-1 truncate"><a href={`/class/files/${f.id}`} target="_blank" rel="noreferrer" className="underline decoration-sky-main underline-offset-2"><Icon name="link" size={16} className="mr-1" />{f.title}</a>{f.storage_path ? <span className="ml-1 text-xs text-slate-400">{sizeLabel(Number(f.size_bytes ?? 0))}</span> : <span className="ml-1 text-xs font-bold text-amber-600">드라이브 링크 · 파일로 다시 올리고 삭제해 주세요</span>}</span>
                 <span className="shrink-0 rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-sky-ink">{FILE_TARGETS.find(([v]) => v === (f.course ?? ""))?.[1] ?? "모든 반"}</span>
                 <details className="relative text-sm">
                   <summary className="cursor-pointer list-none text-red-400">삭제</summary>
@@ -86,18 +88,16 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
 
       <section className="card space-y-4">
         <h2 className="font-jua text-2xl text-sky-ink">{cohortLabel(cohort)} {BOOKS[book]} 음원 <span className="text-base text-slate-400">· {list.length}개</span></h2>
-        <p className="rounded-2xl bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800"><Icon name="pin" size={18} className="mr-1" />음원은 구글 드라이브 링크로만 등록 (공유: 링크가 있는 모든 사용자)</p>
-        <LinkForm action={addAudioLink} hidden={{ cohort, book }} titlePlaceholder="제목 (예: PART 1)" />
+        <p className="rounded-2xl bg-sky-soft px-4 py-2.5 text-sm font-bold text-sky-ink"><Icon name="pin" size={18} className="mr-1" />음원 파일을 직접 올려요 (mp3 · zip 등 · 하나에 200MB까지). 구글 드라이브 링크는 더 받지 않아요.</p>
+        <UploadForm key={`a-${cohort}-${book}`} kind="audio" cohort={cohort} book={book} titlePlaceholder="제목 (예: PART 1)" />
         {list.length === 0 ? <p className="text-sm text-slate-500">아직 등록한 음원이 없어요.</p> : (
           <ol className="divide-y divide-sky-soft">
             {list.map((a, i) => (
               <li key={a.id} className="flex items-center gap-2 py-2">
                 <span className="font-jua w-7 shrink-0 text-center text-sky-deep">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">
-                  {a.link_url
-                    ? <a href={a.link_url} target="_blank" rel="noreferrer" className="underline decoration-sky-main underline-offset-2"><Icon name="link" size={16} className="mr-1" />{a.title}</a>
-                    : <>{a.title} <span className="text-xs font-bold text-amber-600">예전 파일 (이사 후 없음 → 링크로 다시 등록하고 삭제해 주세요)</span></>}
-                  {a.link_url && !isDriveLink(a.link_url) && <span className="ml-1 text-xs text-amber-600">구글 드라이브 링크가 아니에요</span>}
+                  <a href={`/class/audio/${a.id}`} target="_blank" rel="noreferrer" className="underline decoration-sky-main underline-offset-2"><Icon name="link" size={16} className="mr-1" />{a.title}</a>
+                  {a.storage_path ? <span className="ml-1 text-xs text-slate-400">{sizeLabel(Number(a.size_bytes ?? 0))}</span> : <span className="ml-1 text-xs font-bold text-amber-600">드라이브 링크 · 파일로 다시 올리고 삭제해 주세요</span>}
                 </span>
                 <form action={moveAudio} className="flex gap-1">
                   <input type="hidden" name="id" value={a.id} />
@@ -119,7 +119,8 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
 
       <section className="card space-y-3">
         <h3 className="font-jua text-xl text-sky-ink">기수별 음원</h3>
-        <p className="text-sm text-slate-600">음원 파일은 구글 드라이브에 있어요. 사이트에는 제목과 링크만 저장해요.</p>
+        <p className="text-sm text-slate-600">올린 자료 · 음원 <b className="text-sky-ink">{used.files}개 · {sizeLabel(used.bytes)}</b> (보관함 100GB 중). 파일은 비공개 보관함에 있고, 수강생이 누를 때마다 5분짜리 주소로만 열려요.</p>
+        {driveLeft > 0 && <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">아직 구글 드라이브 링크인 것이 {driveLeft}개 있어요. 파일로 다시 올린 뒤 예전 것을 삭제하고, 드라이브에서 그 파일의 공유를 꺼 주세요.</p>}
         <p className="text-xs text-slate-500">학생은 반 첫 수업일(또는 납부일)부터 종강일까지 받아요. 종강 7일 전 이후에 납부한 학생은 납부일부터 7일. 모든 학생 기간이 끝나고 7일 뒤 목록이 자동 정리돼요.</p>
         {usage.length > 0 && (
           <ul className="text-sm text-slate-600">
