@@ -51,11 +51,20 @@ function Table({ apps }: { apps: Application[] }) {
   );
 }
 
-export default async function Roster() {
+export default async function Roster({ searchParams }: { searchParams: Promise<{ t?: string; co?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const cohort = await currentCohort();
   const apps = (await listCohortApplications(cohort)).filter(isActive);
   const onsite = apps.filter((a) => a.kind === "onsite");
+  // 화면은 탭으로 한 묶음씩 (2026-12-16 Vella) — 시간대 탭 → 반 탭. 인쇄는 탭과 상관없이 예전처럼 전체/시간대별로 다 나와요(숨긴 칸은 화면에서만 숨김)
+  const sp = await searchParams;
+  const slotKeys: string[] = ([...SLOTS, null] as (TimeSlot | null)[]).filter((sl) => onsite.some((a) => (a.slot ?? null) === sl)).map((sl) => sl ?? "none");
+  const tSel = sp.t === "all" || slotKeys.includes(sp.t ?? "") ? sp.t! : slotKeys[0] ?? "all";
+  const inTab = onsite.filter((a) => tSel === "all" || (a.slot ?? "none") === tSel);
+  const courseKeys = (Object.keys(COURSES) as CourseId[]).filter((x) => inTab.some((a) => a.course === x));
+  const coSel = courseKeys.includes(sp.co as CourseId) ? sp.co! : "all";
+  const tabHref = (t: string, co: string) => `/admin/roster?t=${t}${co !== "all" ? `&co=${co}` : ""}`;
+  const off = "hidden print:block"; // 고르지 않은 칸: 화면에서만 숨겨요
 
   return (
     <div className="space-y-6 pt-8">
@@ -72,6 +81,23 @@ export default async function Roster() {
         </div>
       </div>
 
+      {slotKeys.length > 0 && (
+        <div className="space-y-2 print:hidden">
+          <div className="flex flex-wrap gap-2">
+            {[...slotKeys, "all"].map((k) => { const n = onsite.filter((a) => k === "all" || (a.slot ?? "none") === k).length; return (
+              <a key={k} href={tabHref(k, "all")} aria-current={k === tSel ? "page" : undefined} className={`min-w-[7rem] flex-1 rounded-2xl px-3 py-3 text-center font-jua text-lg ${k === tSel ? "bg-sky-deep text-white shadow" : "bg-white text-sky-ink ring-1 ring-sky-main"}`}>
+                {k !== "all" && <Icon name={slotIcon(k === "none" ? null : (k as TimeSlot))} size={20} className="mr-1" />}{k === "all" ? "전체" : slotTag(k === "none" ? null : (k as TimeSlot))} <span className="text-base">{n}명</span>
+              </a>
+            ); })}
+          </div>
+          {courseKeys.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 text-sm">
+              {["all", ...courseKeys].map((v) => <a key={v} href={tabHref(tSel, v)} aria-current={v === coSel ? "page" : undefined} className={`rounded-full px-4 py-2 font-bold ${v === coSel ? "bg-sky-ink text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{v === "all" ? "모든 반" : COURSES[v as CourseId].label} <span className="font-normal opacity-80">{inTab.filter((a) => v === "all" || a.course === v).length}</span></a>)}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="card" data-slot-part="other">
         <p className="font-jua text-lg text-sky-ink">준비할 교재 전체 (현장 · 납부 완료 기준)</p>
         <p className="mt-1 text-slate-700">{bookCount(onsite.filter((a) => a.status !== "pending")).join(" · ") || "아직 없어요"}</p>
@@ -86,7 +112,7 @@ export default async function Roster() {
         if (inSlot.length === 0) return null;
         const paid = inSlot.filter((a) => a.status !== "pending");
         return (
-          <div key={slot ?? "none"} data-slot-part={slot ?? "none"} className="space-y-4">
+          <div key={slot ?? "none"} data-slot-part={slot ?? "none"} className={`space-y-4 ${tSel === "all" || tSel === (slot ?? "none") ? "" : off}`}>
             <div className={`rounded-3xl p-5 break-inside-avoid ${slot ? "bg-sky-soft" : "bg-amber-50"}`}>
               <h2 className={`flex items-center gap-2 font-jua text-3xl ${slot ? "text-sky-ink" : "text-amber-700"}`}><Icon name={slotIcon(slot)} size={32} />{slotTag(slot)} <span className="text-xl">({inSlot.length}명)</span></h2>
               <p className="mt-1 font-bold text-slate-700"><Icon name="book" size={18} className="mr-1" />{bookCount(paid).join(" · ") || "납부 완료 학생이 아직 없어요"}</p>
@@ -97,7 +123,7 @@ export default async function Roster() {
                 const list = inSlot.filter((a) => a.course === co && a.track === t);
                 if (list.length === 0) return null;
                 return (
-                  <section key={`${co}${t}`} className="card break-inside-avoid">
+                  <section key={`${co}${t}`} className={`card break-inside-avoid ${coSel === "all" || coSel === co ? "" : off}`}>
                     <h3 className="font-jua text-xl text-sky-ink">
                       {COURSES[co].label} {TRACKS[t]} <span className="text-base text-slate-400">· {list.length}명</span>
                     </h3>

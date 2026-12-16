@@ -33,7 +33,7 @@ import TodayBoard from "./TodayBoard";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
-type Filters = { k: string; p: string; b: string; t: string; q: string; c: string; ra: string; mv: string; linked: string; r: string };
+type Filters = { co: string; k: string; p: string; b: string; t: string; q: string; c: string; ra: string; mv: string; linked: string; r: string };
 
 const KIND_FILTERS = [["all", "전체"], ["onsite", "현장"], ["online", "불라방"]] as const;
 const PAY_FILTERS = [["all", "전체"], ["pending", "미납"], ["paid", "납부 완료"], ["refunded", "환불"], ["cancelled", "취소"]] as const;
@@ -222,7 +222,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   await autoCleanupAudios().catch(() => 0); // 기간이 끝나고 7일 지난 LC 음원 자동 정리
 
   const now = await currentCohort();
-  const { k = "all", p = "all", b = "all", t = "all", q = "", c = now, ra = "", mv = "", linked = "", r = "all" } = await searchParams;
+  const { co = "all", k = "all", p = "all", b = "all", t = "all", q = "", c = now, ra = "", mv = "", linked = "", r = "all" } = await searchParams;
   // 30분 자동 취소(timeout)는 관리 화면 어디에도 안 보여요. 관리자 취소(admin)는 '취소' 필터에서만.
   const everything = (await listApplications()).filter(visibleToAdmin);
   // 단톡방은 달마다 새로 열어요: 준비할 달(이번 달 개강 전이면 이번 달, 아니면 다음 달)과 그 앞달 두 칸
@@ -277,7 +277,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
     if (q && !`${a.name} ${a.depositor} ${a.phone ?? ""}`.includes(q)) return false;
     return true;
   });
-  const list = t === "all" ? beforeSlot : beforeSlot.filter((a) => a.slot === t);
+  // 반 탭 (2026-12-16 Vella: 신청 관리도 탭으로 — 시간대 탭 아래에서 반을 골라 한 묶음씩)
+  const bySlot = t === "all" ? beforeSlot : beforeSlot.filter((a) => a.slot === t);
+  const list = co === "all" ? bySlot : bySlot.filter((a) => a.course === co);
+  const courseTabs = (Object.keys(COURSES) as CourseId[]).filter((x) => bySlot.some((a) => a.course === x));
   // 시간대 탭: 오후반은 방학 시간표 달이거나 오후반 학생이 있을 때만 보여요
   const slotTabs = ([["am", "오전반"], ["af", "오후반"], ["pm", "저녁반"], ["all", "전체"]] as const).filter(([v]) => v !== "af" || isVacation(c) || beforeSlot.some((a) => a.slot === "af"));
 
@@ -287,7 +290,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   const listRounds = new Map(await Promise.all([...new Set(list.map((a) => a.cohort))].map(async (co) => [co, await roundFor(co)] as const)));
   const link = (patch: Partial<Filters>) => {
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries({ c, k, p, b, t, q, r, ...patch })) {
+    for (const [key, value] of Object.entries({ c, co, k, p, b, t, q, r, ...patch })) {
       if (value && (value !== "all" || key === "c")) params.set(key, value);
     }
     return `/admin?${params}`;
@@ -593,6 +596,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
           </a>
         ))}
       </div>
+      {courseTabs.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 text-sm">
+          {(["all", ...courseTabs] as string[]).map((v) => (
+            <a key={v} href={link({ co: v })} aria-current={co === v ? "page" : undefined} className={`rounded-full px-4 py-2 font-bold ${co === v ? "bg-sky-ink text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{v === "all" ? "모든 반" : COURSES[v as CourseId].label} <span className="font-normal opacity-80">{v === "all" ? bySlot.length : bySlot.filter((a) => a.course === v).length}</span></a>
+          ))}
+        </div>
+      )}
 
       {list.length === 0 && <p className="card text-center text-slate-500">해당하는 신청이 없어요.</p>}
 
