@@ -186,14 +186,15 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
       {specs.length === 0 && <p className="card text-center text-slate-500">이 날짜에는 테스트가 없어요. (DAY 1이거나 문풀반 종합 수업일이 아니에요)</p>}
 
       {/* 오전반 → 저녁반 순서로 묶고, 그 안에 단어 TEST · RC TEST를 나란히 (2026-12-09 Vella: 단어-RC가 아니라 오전반 단어+RC / 저녁반 단어+RC) */}
-      {specs.length > 0 && slotsShown.map((sl) => (
-        <details key={String(sl)} open className="group/slot card space-y-4">
+      {/* 2026-12-16 Vella: 시간대를 위아래로 넘기며 보지 않게 — 오전반 · 저녁반을 세로 칸으로 나란히 세우고, 칸 안에 단어 TEST → RC TEST를 위아래로 */}
+      {specs.length > 0 && <div className={`grid items-start gap-4 ${slotsShown.length >= 3 ? "lg:grid-cols-3" : slotsShown.length === 2 ? "lg:grid-cols-2" : ""}`}>{slotsShown.map((sl) => (
+        <details key={String(sl)} open className="group/slot card min-w-0 space-y-4">
           {/* 제목 줄을 누르면 그 시간대(단어+RC)가 통째로 접혀요 */}
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-1 font-jua text-2xl text-sky-ink"><Icon name={slotIcon(sl)} size={28} />{slotName(sl)}</span>
             <span className="rounded-full bg-sky-soft px-3 py-1 text-sm font-bold text-sky-deep"><span className="group-open/slot:hidden">펼치기</span><span className="hidden group-open/slot:inline">접기</span></span>
           </summary>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className={`grid items-start gap-4 ${slotsShown.length === 1 ? "lg:grid-cols-2" : ""}`}>
             {specs.map((spec) => {
               const { expected, results, missing, avg } = view(spec, sl);
               const rank = wrongRank(results.map((x) => x.r));
@@ -233,7 +234,7 @@ export default async function TestsAdmin({ searchParams }: { searchParams: Promi
             })}
           </div>
         </details>
-      ))}
+      ))}</div>}
 
       {/* 스터디 인증: 그날 올라온 것만 테스트 아래에 함께 (2026-12-09 Vella) */}
       <div id="study" className="space-y-3">
