@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "녹음 숙제 · vella_toeic", robots: { index: false } };
 
 // 녹음 숙제 듣기 (SQL 111, 2026-12-16 Vella: 코멘트 없이 시작 · 사이트가 길이(3분 이상)와 빈 녹음을 검사하고, 쌤은 듣고 싶은 녹음만 골라 들어요)
-export default async function Recordings({ searchParams }: { searchParams: Promise<{ d?: string; c?: string }> }) {
+export default async function Recordings({ searchParams }: { searchParams: Promise<{ d?: string; c?: string; t?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
   const cohort = await classCohortNow();
@@ -34,16 +34,19 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
   const days = [...new Set([...due.keys(), ...rows.filter((h) => h.audios?.length).map((h) => h.day)])].sort().reverse();
   const d = days.includes(sp.d ?? "") ? sp.d! : days[0] ?? "";
   const course = sp.c === "start" || sp.c === "solve" || sp.c === "intensive" ? sp.c : "";
+  const slots = cohortSlots(cohort);
+  const slot = slots.find((x) => x === sp.t) ?? ""; // 시간대 탭 (2026-12-16 Vella: 학생이 늘어도 한 묶음씩 보게)
+  const inTab = (id: string, c: string = course, t: string = slot) => { const a = byId.get(id); return !!a && (!c || a.course === c) && (!t || a.slot === t); };
   const byId = new Map(apps.map((a) => [a.id, a]));
   const lastAt = (h: (typeof rows)[number]) => (h.audios ?? []).map((x) => x.at).sort().at(-1) ?? "";
-  const got = rows.filter((h) => h.day === d && h.audios?.length && byId.has(h.app_id) && (!course || byId.get(h.app_id)!.course === course)).sort((x, y) => lastAt(y).localeCompare(lastAt(x)));
+  const got = rows.filter((h) => h.day === d && h.audios?.length && inTab(h.app_id)).sort((x, y) => lastAt(y).localeCompare(lastAt(x)));
   const urls = await photoUrls(got.flatMap((h) => (h.audios ?? []).map((x) => x.path)));
   const doneIds = new Set(rows.filter((h) => h.day === d && recordingsDone(h.audios)).map((h) => h.app_id));
   const partOf = new Map(rows.filter((h) => h.day === d).map((h) => [h.app_id, h.audios?.length ?? 0]));
-  const missing = [...(due.get(d) ?? [])].map((id) => byId.get(id)!).filter((a) => !doneIds.has(a.id) && (!course || a.course === course)).sort((x, y) => x.name.localeCompare(y.name, "ko"));
-  const count = (c: string) => rows.filter((h) => h.day === d && h.audios?.length && byId.has(h.app_id) && (!c || byId.get(h.app_id)!.course === c)).length;
+  const missing = [...(due.get(d) ?? [])].map((id) => byId.get(id)!).filter((a) => !doneIds.has(a.id) && inTab(a.id)).sort((x, y) => x.name.localeCompare(y.name, "ko"));
+  const count = (c: string, t: string = slot) => rows.filter((h) => h.day === d && h.audios?.length && inTab(h.app_id, c, t)).length;
+  const href = (day: string, c: string, t: string) => `/admin/recordings?d=${day}${c ? `&c=${c}` : ""}${t ? `&t=${t}` : ""}`;
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
-  const slots = cohortSlots(cohort);
   const klass = (a: (typeof apps)[number]) => `${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""}`;
   const time = (iso?: string | null) => iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
 
@@ -58,10 +61,12 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
       {days.length === 0 ? <p className="card text-center text-slate-500">아직 녹음 숙제가 없어요. 숙제 글의 LC 항목에 &lsquo;녹음&rsquo;이라고 쓰면 학생 숙제 칸에 녹음 칸이 생겨요.</p> : (
         <>
           <div className="flex flex-wrap gap-1.5">
-            {days.map((x) => <Link key={x} href={`/admin/recordings?d=${x}${course ? `&c=${course}` : ""}`} className={chip(x === d)}>{dayLabelKo(x)}</Link>)}
+            {days.map((x) => <Link key={x} href={href(x, course, slot)} className={chip(x === d)}>{dayLabelKo(x)}</Link>)}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {([["", "전체"], ["start", "시작반"], ["solve", "문풀반"], ["intensive", "속성반"]] as const).map(([c, label]) => <Link key={c} href={`/admin/recordings?d=${d}${c ? `&c=${c}` : ""}`} className={chip(c === course)}>{label} {count(c)}</Link>)}
+            {([["", "전체"], ["start", "시작반"], ["solve", "문풀반"], ["intensive", "속성반"]] as const).map(([c, label]) => <Link key={c} href={href(d, c, slot)} className={chip(c === course)}>{label} {count(c)}</Link>)}
+            <span className="mx-1 self-center text-slate-300">|</span>
+            {(["", ...slots] as string[]).map((t) => <Link key={t || "all"} href={href(d, course, t)} className={chip(t === slot)}>{t ? TIME_SLOTS[t as keyof typeof TIME_SLOTS] : "모든 시간"} {count(course, t)}</Link>)}
           </div>
           <section className="card space-y-3 !p-4">
             <h3 className="font-jua text-xl text-sky-ink">{dayLabelKo(d)} 녹음 낸 학생 {got.length}명 <span className="text-sm font-normal text-emerald-700">(다 낸 학생 {got.filter((h) => recordingsDone(h.audios)).length}명)</span> <span className="text-sm font-normal text-slate-500">· 최근에 낸 순서</span></h3>

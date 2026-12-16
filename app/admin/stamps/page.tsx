@@ -36,7 +36,7 @@ function mark(rec: Attendance | undefined, day: string, today: string) {
 
 const shiftDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
-export default async function Stamps({ searchParams }: { searchParams: Promise<{ b?: string; d?: string; t?: string; q?: string; wc?: string; wb?: string; wt?: string; gc?: string; gq?: string }> }) {
+export default async function Stamps({ searchParams }: { searchParams: Promise<{ bs?: string; bc?: string; b?: string; d?: string; t?: string; q?: string; wc?: string; wb?: string; wt?: string; gc?: string; gq?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const sp = await searchParams;
   const cohort = await classCohortNow(); // 수업 기수(날짜 기준)
@@ -128,6 +128,20 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       return { label: `${COURSES[c].label} · ${name}`, people: picks.filter((p) => Object.values(p).some((v) => v.length)).length, items: tallyRequests(items, picks).map((it) => ({ ...it, rows: it.rows.map((r) => ({ ...r, who: who(it.key, r.no) })) })) };
     });
   });
+  // 그날 보드는 탭으로 (2026-12-16 Vella: 모든 반·시간대가 한꺼번에 펼쳐지면 정신없어요 · 학생이 늘어도 한 번에 한 묶음만) — 시간대 탭 → 반 탭
+  const boardGroups = classTabs.filter((c) => c.days.includes(d)).flatMap((c) => slotsOf(c.students).map((sl) => {
+    const group = c.students.filter((a) => (a.slot ?? null) === sl && (studentStartDay(c.days, a.created_at) ?? "9999") <= d);
+    return { course: c.course, sl, total: group.length, came: group.filter((a) => rec(a.id, d)).length, did: group.filter((a) => hw(a.id, d)).length };
+  })).filter((g) => g.total > 0);
+  const slotKey = (sl: SlotKey) => sl ?? "none";
+  const boardSlots: string[] = [...new Set(boardGroups.map((g) => slotKey(g.sl)))];
+  const kstHour = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();
+  const nowSlot = kstHour < 13 ? "am" : kstHour < 17 && boardSlots.includes("af") ? "af" : kstHour < 17 ? "am" : "pm"; // 오늘이면 지금 수업하는 시간대가 먼저
+  const bSlot = boardSlots.includes(sp.bs ?? "") ? sp.bs! : d === today && boardSlots.includes(nowSlot) ? nowSlot : boardSlots[0] ?? "am";
+  const boardCourses = (Object.keys(COURSES) as CourseId[]).filter((co) => boardGroups.some((g) => slotKey(g.sl) === bSlot && g.course === co));
+  const bCourse = boardCourses.includes(sp.bc as CourseId) ? (sp.bc as CourseId) : "";
+  const boardSum = (f: (g: (typeof boardGroups)[number]) => boolean) => boardGroups.filter(f).reduce((n, g) => ({ total: n.total + g.total, came: n.came + g.came, did: n.did + g.did }), { total: 0, came: 0, did: 0 });
+  const boardHref = (bs: string, bc: string, day = d) => `/admin/stamps?d=${day}&bs=${bs}${bc ? `&bc=${bc}` : ""}&b=${current?.key ?? ""}#board`;
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="stamps" />
@@ -148,9 +162,9 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
       <section id="board" className="scroll-mt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {prev ? <a href={`/admin/stamps?d=${prev}&b=${current?.key ?? ""}`} className="btn-ghost gap-1 !px-3 !py-2 text-sm"><Icon name="chevronLeft" size={14} />{dayLabel(prev)}</a> : <span className="w-16" />}
+            {prev ? <a href={boardHref(bSlot, bCourse, prev)} className="btn-ghost gap-1 !px-3 !py-2 text-sm"><Icon name="chevronLeft" size={14} />{dayLabel(prev)}</a> : <span className="w-16" />}
             <h2 className="font-jua text-2xl text-sky-ink">{specialDay(d)} 수업 {d === today && <span className="text-base text-sky-deep">· 오늘</span>}</h2>
-            {next ? <a href={`/admin/stamps?d=${next}&b=${current?.key ?? ""}`} className="btn-ghost gap-1 !px-3 !py-2 text-sm">{dayLabel(next)}<Icon name="chevronRight" size={14} /></a> : null}
+            {next ? <a href={boardHref(bSlot, bCourse, next)} className="btn-ghost gap-1 !px-3 !py-2 text-sm">{dayLabel(next)}<Icon name="chevronRight" size={14} /></a> : null}
           </div>
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
@@ -231,9 +245,30 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           <span><b className="block font-jua text-lg text-sky-ink">숙제 사진 검사</b><span className="text-sm text-slate-500">학생이 낸 사진을 한 장씩 넘겨 보고, 사진을 눌러 코멘트를 달아요</span></span>
           <span className="shrink-0 font-bold text-sky-deep">{homework.filter((h) => h.day === d && (h.photos?.length ?? 0) > 0).length}명 제출 →</span>
         </Link>
-        <p className="text-xs text-slate-500">반마다 숫자만 보여요. [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
+        <p className="text-xs text-slate-500">시간대 탭 → 반 탭을 골라 한 묶음씩 봐요. [이름 보기]를 눌러 이름을 누르면 출석 처리돼요 (한 번 더 누르면 ◐ 지각, 또 누르면 결석). 학생별 스티커판·숙제 현황은 <Link href="/admin/students" className="font-bold text-sky-deep underline">학생 명단</Link>에서 이름을 눌러 보세요.</p>
+        {boardSlots.length > 0 && (
+          <div className="space-y-2 rounded-3xl bg-white p-3 shadow-sm">
+            {/* 시간대 탭: 큰 탭 · 출석 숫자 */}
+            <div className="flex flex-wrap gap-2">
+              {boardSlots.map((k) => { const n = boardSum((g) => slotKey(g.sl) === k); const sl = (k === "none" ? null : k) as SlotKey; return (
+                <a key={k} href={boardHref(k, "")} aria-current={k === bSlot ? "page" : undefined} className={`flex min-w-[8.5rem] flex-1 items-center justify-between gap-2 rounded-2xl px-4 py-2.5 ${k === bSlot ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink"}`}>
+                  <span className="inline-flex items-center gap-1 font-jua text-lg"><Icon name={slotIcon(sl)} size={20} />{SLOT_NAME(sl)}</span>
+                  <span className="text-right text-xs leading-tight"><b className="text-sm">{n.total}명</b><br />출석 {n.came} · 숙제 {n.did}</span>
+                </a>
+              ); })}
+            </div>
+            {/* 반 탭 */}
+            {boardCourses.length > 1 && (
+              <div className="flex flex-wrap gap-1.5 text-sm">
+                {(["", ...boardCourses] as ("" | CourseId)[]).map((co) => { const n = boardSum((g) => slotKey(g.sl) === bSlot && (!co || g.course === co)); return (
+                  <a key={co || "all"} href={boardHref(bSlot, co)} aria-current={co === bCourse ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 font-bold ${co === bCourse ? "bg-sky-ink text-white" : "bg-slate-100 text-slate-600"}`}>{co ? COURSES[co].label : "전체"} <span className="font-normal opacity-80">{n.came}/{n.total}</span></a>
+                ); })}
+              </div>
+            )}
+          </div>
+        )}
         <div className="grid gap-4 lg:grid-cols-2">
-          {classTabs.filter((c) => c.days.includes(d)).flatMap((c) => slotsOf(c.students).map((sl) => {
+          {classTabs.filter((c) => c.days.includes(d) && (!bCourse || c.course === bCourse)).flatMap((c) => slotsOf(c.students).filter((sl) => slotKey(sl) === bSlot).map((sl) => {
             // 중간 등록생은 첫 수업일 전 날짜 보드에 나오지 않아요
             const group = c.students.filter((a) => (a.slot ?? null) === sl && (studentStartDay(c.days, a.created_at) ?? "9999") <= d);
             if (group.length === 0) return null;
