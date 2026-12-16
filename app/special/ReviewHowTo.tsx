@@ -15,7 +15,7 @@ export default function ReviewHowTo({ url, open = true }: { url?: string; open?:
       <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_13rem] sm:items-start">
         <ol className="space-y-2.5 text-[15px] leading-relaxed text-slate-700">
           <li className="flex gap-2.5"><b className={num}>1</b><span>{url ? <>아래 <b>[후기 쓰러 가기]</b>를 누르거나, </> : null}네이버에서 <b>{REVIEW_PLACE}</b>을 검색해 학원 화면(플레이스)을 열어요.</span></li>
-          <li className="flex gap-2.5"><b className={num}>2</b><span><b>[예약]</b> 탭에서 <b>&lsquo;{REVIEW_BOOKING}&rsquo;</b>(무료)을 예약해요. <span className="text-sm text-slate-500">수강료 결제 영수증이 있으면 예약 없이 영수증 인증으로 바로 쓸 수 있어요.</span></span></li>
+          <li className="flex gap-2.5"><b className={num}>2</b><span><b>[예약]</b> 탭에서 <b>&lsquo;{REVIEW_BOOKING}&rsquo;</b>(무료)을 예약해요. <b>학원에서 예약을 확정해 주면</b> 리뷰를 쓸 수 있어요. <span className="text-sm text-slate-500">수강료 결제 영수증이 있으면 예약 없이 영수증 인증으로 바로 쓸 수 있어요.</span></span></li>
           <li className="flex gap-2.5"><b className={num}>3</b><span><b>[리뷰]</b> 탭에서 리뷰를 써요. <b>&lsquo;벨라토익&rsquo;</b>을 넣어 수업을 들으며 느낀 점을 솔직하게 적어 주세요.</span></li>
           <li className="flex gap-2.5"><b className={num}>4</b><span><b>학원 이름과 내가 쓴 후기 글</b>이 한 화면에 보이게 <b>캡처</b>해요.</span></li>
           <li className="flex gap-2.5"><b className={num}>5</b><span>아래 <b>[후기 캡처 올리기]</b>로 올리면 5~10초 뒤 바로 신청이 열려요.</span></li>
@@ -31,11 +31,12 @@ export default function ReviewHowTo({ url, open = true }: { url?: string; open?:
               벨라토익 수업 듣고 문법이 정리됐어요. 숙제 검사 덕분에 매일 공부했어요…
             </div>
           </div>
-          <figcaption className="mt-1 text-center text-[11px] text-slate-400">예시 화면 ([예약] 탭에서 예약 → 리뷰 쓰기)</figcaption>
+          <figcaption className="mt-1 text-center text-[11px] text-slate-400">예시 화면 ([예약] 탭에서 예약 → 확정되면 리뷰 쓰기)</figcaption>
         </figure>
       </div>
       {url && <a href={url} target="_blank" rel="noopener noreferrer" className="btn mt-3 w-full !py-2.5">후기 쓰러 가기 ↗</a>}
       <ul className="mt-3 space-y-1 border-t border-sky-main/40 pt-3 text-xs leading-relaxed text-slate-500">
+        <li>· 예약 확정까지 시간이 걸릴 수 있어요. 특강 신청 마감 전에 여유 있게 예약해 주세요.</li>
         <li>· 내가 직접 쓴 후기만 올려 주세요. 같은 캡처를 다른 학생이 올리면 확인되지 않아요.</li>
         <li>· 캡처를 자르거나 꾸미면 자동 확인이 안 될 수 있어요. 글자가 또렷하게 보이면 돼요.</li>
         <li>· 후기를 썼는데 계속 확인이 안 되면 벨라쌤에게 말해 주세요. 직접 열어 드려요.</li>
