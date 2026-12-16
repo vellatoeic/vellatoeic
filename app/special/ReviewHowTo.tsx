@@ -14,11 +14,9 @@ export default function ReviewHowTo({ url, open = true }: { url?: string; open?:
       </summary>
       <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_13rem] sm:items-start">
         <ol className="space-y-2.5 text-[15px] leading-relaxed text-slate-700">
-          <li className="flex gap-2.5"><b className={num}>1</b><span>{url ? <>아래 <b>[후기 쓰러 가기]</b>를 누르거나, </> : null}네이버에서 <b>{REVIEW_PLACE}</b>을 검색해 학원 화면(플레이스)을 열어요.</span></li>
-          <li className="flex gap-2.5"><b className={num}>2</b><span><b>[예약]</b> 탭에서 <b>&lsquo;{REVIEW_BOOKING}&rsquo;</b>(무료)을 예약해요. <b>학원에서 예약을 확정해 주면</b> 리뷰를 쓸 수 있어요. <span className="text-sm text-slate-500">수강료 결제 영수증이 있으면 예약 없이 영수증 인증으로 바로 쓸 수 있어요.</span></span></li>
-          <li className="flex gap-2.5"><b className={num}>3</b><span><b>[리뷰]</b> 탭에서 리뷰를 써요. <b>&lsquo;벨라토익&rsquo;</b>을 넣어 수업을 들으며 느낀 점을 솔직하게 적어 주세요.</span></li>
-          <li className="flex gap-2.5"><b className={num}>4</b><span><b>학원 이름과 내가 쓴 후기 글</b>이 한 화면에 보이게 <b>캡처</b>해요.</span></li>
-          <li className="flex gap-2.5"><b className={num}>5</b><span>아래 <b>[후기 캡처 올리기]</b>로 올리면 5~10초 뒤 바로 신청이 열려요. <span className="text-sm text-slate-500">(로그인하면 특강 신청서에 버튼이 보여요)</span></span></li>
+          <li className="flex gap-2.5"><b className={num}>1</b><span>네이버 <b>{REVIEW_PLACE}</b> 화면의 <b>[예약]</b> 탭에서 <b>&lsquo;{REVIEW_BOOKING}&rsquo;</b>(무료)을 예약해요. <b>학원에서 예약을 확정해 주면</b> 리뷰를 쓸 수 있어요. <span className="text-sm text-slate-500">수강료 결제 영수증이 있으면 예약 없이 영수증 인증으로 바로 쓸 수 있어요.</span></span></li>
+          <li className="flex gap-2.5"><b className={num}>2</b><span><b>[리뷰]</b> 탭에서 <b>&lsquo;벨라토익&rsquo;을 넣어 열공하는 사진과 함께</b> 수업을 들으며 느낀 점을 솔직하게 써 주세요.</span></li>
+          <li className="flex gap-2.5"><b className={num}>3</b><span><b>학원 이름과 내가 쓴 후기 글</b>이 한 화면에 보이게 <b>캡처</b>해서 아래 <b>[후기 캡처 올리기]</b>로 올리면 5~10초 뒤 바로 신청이 열려요. <span className="text-sm text-slate-500">(로그인하면 특강 신청서에 버튼이 보여요)</span></span></li>
         </ol>
         <figure className="mx-auto w-full max-w-[13rem]" aria-label="후기 화면 예시">
           <div className="overflow-hidden rounded-2xl bg-white p-3 text-slate-700 shadow-md ring-1 ring-sky-main/40">
