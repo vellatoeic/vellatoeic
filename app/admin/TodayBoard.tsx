@@ -166,13 +166,13 @@ export default async function TodayBoard() {
             <p className="text-sm font-bold text-slate-500">오늘 {dayLabel(b.today)} 출석</p>
             {!b.hasClassToday ? <p className="mt-1 font-jua text-xl text-slate-400">수업이 없는 날</p>
               : started.length === 0 ? <p className="mt-1 font-jua text-xl text-slate-400">수업 전이에요</p>
-              : <p className="mt-1 flex items-baseline gap-2"><b className={`${big} ${absent > 0 ? "text-red-500" : "text-emerald-600"}`}>{absent}</b><span className="text-slate-600">명 안 옴</span><span className="text-xs text-sky-deep group-open:hidden">이름 보기</span></p>}
+              : <p className="mt-1 flex items-baseline gap-2"><b className={`${big} text-sky-deep`}>{started.reduce((n, x) => n + x.came, 0)}</b><span className="text-slate-600">명 출석 <span className="text-slate-400">/ {started.reduce((n, x) => n + x.total, 0)}명</span></span><span className="text-xs text-slate-400 group-open:hidden">{absent > 0 ? `출석 기록 없는 ${absent}명 보기` : ""}</span></p>}
             {b.todayBySlot.length > 0 && <p className="mt-1 text-xs text-slate-500">{b.todayBySlot.map((x) => `${slotName(x.slot)} ${x.started ? `${x.came}/${x.total}` : `수업 전(${x.total}명)`}`).join(" · ")}</p>}
           </summary>
           <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
             {started.map((x) => (
               <div key={String(x.slot)}>
-                <p className="mb-1 text-xs font-bold text-slate-500">{slotName(x.slot)} 안 온 학생 {x.absent.length}명</p>
+                <p className="mb-1 text-xs font-bold text-slate-500">{slotName(x.slot)} 출석 기록 없는 학생 {x.absent.length}명</p>
                 <GroupList rows={x.absent.map((s) => ({ s }))} empty="모두 출석했어요" />
               </div>
             ))}
