@@ -165,7 +165,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
               <li className={d.tests.todayDone === d.tests.today ? "ok" : ""}>
                 <Icon name={d.tests.todayDone === d.tests.today ? "check" : "stopwatch"} size={26} />
                 <span>오늘의 테스트 {d.tests.todayDone}/{d.tests.today} 제출 · 23:59까지</span>
-                <Link href="/class" className="sd-link">내기</Link>
+                <Link href="/class#tests" className="sd-link">내기</Link>
               </li>
             )}
           </ul>
@@ -179,7 +179,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       {/* 카드 묶음 */}
       <div className="sd-grid">
         {d.tests && (
-          <Link href={d.tests.missed > 0 ? "/class/tests" : "/class"} className="sd-card sd-mini">
+          <Link href={d.tests.missed > 0 ? "/class/tests" : "/class#tests"} className="sd-card sd-mini">
             <Icon name="stopwatch" size={40} />
             <b>데일리 테스트</b>
             <small>{d.tests.missed > 0 ? `밀린 테스트 ${d.tests.missed}개` : d.tests.today > 0 ? `오늘 ${d.tests.todayDone}/${d.tests.today} 제출` : "밀린 테스트 없음"}</small>

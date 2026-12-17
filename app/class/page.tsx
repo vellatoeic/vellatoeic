@@ -431,10 +431,11 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {/* 특강 신청 카드는 뺐어요 (2026-12-01 Vella): 신청·확인은 특강 화면(/special)에서만 */}
 
       {testApp && myTests && (myTests.today.length > 0 || myTests.missed.length > 0 || myTests.next.length > 0) && (
-        <section className="space-y-2 rounded-3xl border-2 border-[#ffd23f] bg-[#fffbea] p-4">
+        <section id="tests" className="scroll-mt-24 space-y-2 rounded-3xl border-2 border-[#ffd23f] bg-[#fffbea] p-4">
           {myTests.today.length > 0 && (
             // 접힌 채로 시작해요 (2026-12-15 Vella: 스크롤 줄이기). 아직 안 낸 테스트가 있으면 빨간 '아직 안 냈어요'로 알려요.
-            <details className="group">
+            // 2026-12-17 Vella: 강의실에서 바로 낼 수 있게 — 안 낸 테스트가 있으면 펼친 채로, 다 내면 접혀요.
+            <details className="group" open={myTests.today.some((t) => !t.result)}>
               <summary className="flex cursor-pointer list-none items-center justify-between font-jua text-xl text-sky-ink">
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Icon name="stopwatch" size={26} />오늘의 테스트 <span className="text-sm text-slate-500">· 제출 {myTests.today.filter((t) => t.result).length}/{myTests.today.length}</span></span>
                 {myTests.today.some((t) => !t.result)
