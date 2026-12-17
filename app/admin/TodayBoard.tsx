@@ -73,7 +73,8 @@ const bookLine = (list: BookCount[]) => list.map((x) => `${slotName(x.slot)} ${(
 const total = (list: BookCount[]) => list.reduce((n, x) => n + Object.values(x.counts).reduce((m, y) => m + (y ?? 0), 0), 0);
 
 // books = false: [출석·숙제]에서는 교재 줄 학생 칸을 빼요 (2026-12-17 Vella: 매일 수업 화면에는 필요 없어요 · 신청 관리 첫 화면에만)
-export default async function TodayBoard({ books = true }: { books?: boolean }) {
+// part: [출석·숙제]에서는 "top"(오늘 출석만)을 맨 위에, "extra"(수업 요약 · 더 챙길 학생)를 화면 맨 아래에 따로 둬요 (2026-12-17 Vella)
+export default async function TodayBoard({ books = true, part = "all" }: { books?: boolean; part?: "all" | "top" | "extra" }) {
   const b = await safe("todayBoard", load, null);
   // 교재 줄 학생은 개강 뒤 DAY 10까지만 맨 위에 (2026-12-16 Vella: 그 뒤로는 중요하지 않은데 계속 맨 위에 보여요) → DAY 10이 지나면 맨 아래로 내리고 접어 둬요
   const booksLate = await safe("todayBoard.booksLate", async () => { const today = todayKST(); const days = await scheduleDays(await classCohortNow(today), "start-all"); return days.length >= 10 && today > days[9]; }, false);
@@ -99,7 +100,7 @@ export default async function TodayBoard({ books = true }: { books?: boolean }) 
   return (
     <section aria-label="오늘 한눈에" className="grid items-start gap-3 lg:grid-cols-3">
       {/* ① 교재를 아직 못 받은 현장 학생 */}
-      {books && <details className={`group rounded-3xl bg-white shadow-sm ${booksLate ? "order-last p-4 lg:col-span-3" : "p-5 lg:col-span-2"}`} open={!booksLate && b.give.length > 0}>
+      {books && part !== "extra" && <details className={`group rounded-3xl bg-white shadow-sm ${booksLate ? "order-last p-4 lg:col-span-3" : "p-5 lg:col-span-2"}`} open={!booksLate && b.give.length > 0}>
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <p className="text-sm font-bold text-slate-500">교재 줄 학생 <span className="font-normal">· 아직 교재를 못 받은 현장 학생 (첫 수업 · 결석 · 2회차부터 나오는 격일반)</span></p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><b className={`${booksLate ? "font-jua text-2xl leading-none" : big} ${b.give.length > 0 ? "text-amber-600" : "text-emerald-600"}`}>{b.give.length}</b><span className="text-slate-600">명{b.give.length > 0 ? ` · 오늘 ${giveToday.length} · 다음 수업 ${giveNext.length}${giveLater.length ? ` · 그 뒤 ${giveLater.length}` : ""}` : " · 모두 받았어요"}</span>{b.give.length > 0 && <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>}</p>
@@ -138,7 +139,7 @@ export default async function TodayBoard({ books = true }: { books?: boolean }) 
       </details>}
 
       {/* 수업 요약: 가장 최근 수업의 결석 · 기한이 지난 숙제 미제출 — 이름·연락처를 한 번에 복사 */}
-      {b.recap.day && (b.recap.absent.length > 0 || b.recap.hwMissing.length > 0) && (
+      {part !== "top" && b.recap.day && (b.recap.absent.length > 0 || b.recap.hwMissing.length > 0) && (
         <details className="group order-last rounded-3xl bg-white p-5 shadow-sm lg:col-span-3">
           <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
             <span className="text-sm font-bold text-slate-500">수업 요약 · {dayLabel(b.recap.day)}</span>
@@ -160,9 +161,9 @@ export default async function TodayBoard({ books = true }: { books?: boolean }) 
         </details>
       )}
 
-      <div className="space-y-3">
+      <div className={`space-y-3 ${part === "extra" ? "lg:col-span-3" : ""}`}>
         {/* ② 오늘 출석 (수업이 시작된 시간대만) */}
-        <details className="group rounded-3xl bg-white p-5 shadow-sm">
+        <details className={`group rounded-3xl bg-white p-5 shadow-sm ${part === "extra" ? "hidden" : ""}`}>
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
             <p className="text-sm font-bold text-slate-500">오늘 {dayLabel(b.today)} 출석</p>
             {!b.hasClassToday ? <p className="mt-1 font-jua text-xl text-slate-400">수업이 없는 날</p>
@@ -182,7 +183,7 @@ export default async function TodayBoard({ books = true }: { books?: boolean }) 
         </details>
 
         {/* ③ 계속 결석 · 입금 대기 (있을 때만) */}
-        {(b.streak.length > 0 || b.unpaid.length > 0) && (
+        {part !== "top" && (b.streak.length > 0 || b.unpaid.length > 0) && (
           <details className="group rounded-3xl bg-white p-5 shadow-sm">
             <summary className="cursor-pointer list-none text-sm [&::-webkit-details-marker]:hidden">
               <span className="font-bold text-slate-500">더 챙길 학생</span> <span className="text-slate-600">{[b.streak.length ? `연속 결석 ${b.streak.length}명` : "", b.unpaid.length ? `입금 대기 ${b.unpaid.length}명` : ""].filter(Boolean).join(" · ")}</span> <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>
