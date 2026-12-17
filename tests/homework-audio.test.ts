@@ -8,7 +8,7 @@ const BODY = "RC\n1. 개념집 복습\n2. 문제집 5p 풀기\nLC\n1. 영어발�
 const PLAIN = "RC\n1. 개념집 복습\nLC\n1. 영어발음 뽀개기";
 
 test("녹음 숙제 찾기: LC 묶음에 '녹음'이 있을 때만 · RC 단과는 해당 없음", () => {
-  assert.equal(REC_MIN_SECS, 30);
+  assert.equal(REC_MIN_SECS, 20);
   assert.equal(REC_COUNT, 4);
   assert.equal(hasRecording(BODY, "all"), true);
   assert.equal(hasRecording(BODY, "lc"), true);

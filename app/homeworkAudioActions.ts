@@ -15,7 +15,7 @@ type Res = { error?: string; ok?: true };
 // 아이폰은 기기·버전에 따라 audio/mp4 · video/mp4 · audio/x-m4a로 보내요 (모두 m4a로 저장)
 const TYPES: Record<string, string> = { "audio/webm": "webm", "video/webm": "webm", "audio/mp4": "m4a", "video/mp4": "m4a", "audio/x-m4a": "m4a", "audio/m4a": "m4a", "audio/ogg": "ogg", "audio/aac": "aac", "audio/mpeg": "mp3", "audio/wav": "wav" };
 const extOf = (type: string) => TYPES[type.split(";")[0].trim().toLowerCase()];
-const MIN_BYTES = 15 * 1024; // 30초 녹음이 이보다 작을 수는 없어요
+const MIN_BYTES = 10 * 1024; // 20초 녹음이 이보다 작을 수는 없어요
 const MAX_BYTES = 20 * 1024 * 1024;
 
 // 이 학생이 이 날짜에 녹음 숙제를 낼 수 있는지 확인하고 필요한 값을 돌려줘요

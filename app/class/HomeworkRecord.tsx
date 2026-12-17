@@ -11,7 +11,8 @@ import Icon from "@/components/Icon";
 const DIRECT_MAX = 3.5 * 1024 * 1024;
 const LOUD = 0.004; // 이보다 크면 '소리가 난 순간' — 울림·소음 지우기를 꺼서 소리가 작게 잡히는 기기가 있어 낮게 잡아요(완전히 조용한 녹음만 거르기)
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const pickType = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) ?? "";
+// m4a(AAC)를 먼저 골라요 (2026-12-17): webm 녹음은 길이 정보가 없어 아이폰·사파리에서 '로딩 중'만 뜨고 안 들려요. m4a는 어느 기기에서나 들려요(시험: 크롬 녹음 m4a = 길이 정상 · 맥 기본 재생기 인식, webm = 길이 Infinity · 인식 못 함). m4a를 못 만드는 기기만 예전처럼 webm
+const pickType = () => ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) ?? "";
 
 type Phase = "idle" | "rec" | "paused" | "done" | "sending";
 

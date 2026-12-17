@@ -57,7 +57,7 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
         <h2 className="font-jua text-2xl text-sky-ink">녹음 숙제</h2>
         <Link href={d ? `/admin/stamps?d=${d}` : "/admin/stamps"} className="text-sm text-sky-deep underline">← 출석·숙제로</Link>
       </div>
-      <p className="text-sm text-slate-500">숙제 글의 LC에 &lsquo;녹음&rsquo;이 적힌 날이에요. 학생은 1번~{REC_COUNT}번으로 나눠 내요. 사이트가 녹음마다 30초 이상인지 · 빈 녹음이 아닌지만 검사해요(내용·발음은 못 봐요). 녹음 숙제가 있는 날은 사진 + 녹음 {REC_COUNT}개를 모두 내야 별이 붙어요. 녹음은 달이 지나면 숙제 사진과 함께 지워져요.</p>
+      <p className="text-sm text-slate-500">숙제 글의 LC에 &lsquo;녹음&rsquo;이 적힌 날이에요. <b className="text-amber-700">12/17 오후 전에 낸 녹음(webm)은 아이폰·사파리에서 '로딩 중'만 뜨고 안 들려요 → 컴퓨터 크롬에서 들어 주세요.</b> 그 뒤에 낸 녹음은 어디서나 들려요. 학생은 1번~{REC_COUNT}번으로 나눠 내요. 사이트가 녹음마다 30초 이상인지 · 빈 녹음이 아닌지만 검사해요(내용·발음은 못 봐요). 녹음 숙제가 있는 날은 사진 + 녹음 {REC_COUNT}개를 모두 내야 별이 붙어요. 녹음은 달이 지나면 숙제 사진과 함께 지워져요.</p>
       {days.length === 0 ? <p className="card text-center text-slate-500">아직 녹음 숙제가 없어요. 숙제 글의 LC 항목에 &lsquo;녹음&rsquo;이라고 쓰면 학생 숙제 칸에 녹음 칸이 생겨요.</p> : (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -89,7 +89,7 @@ export default async function Recordings({ searchParams }: { searchParams: Promi
                           {(h.audios ?? []).map((x) => { const u = urls.get(x.path); return (
                             <div key={x.n} className="flex items-center gap-2 rounded-xl bg-sky-soft/60 px-2 py-1">
                               <span className="w-20 shrink-0 text-xs font-bold tabular-nums text-sky-ink">{x.n}번 · {recLabel(x.secs)}</span>
-                              {u ? <audio controls preload="none" src={u} className="h-8 min-w-0 flex-1" /> : <span className="text-xs text-slate-400">파일을 찾지 못했어요</span>}
+                              {u ? <><audio controls preload="none" src={u} className="h-8 min-w-0 flex-1" />{x.path.endsWith(".webm") && <a href={u} target="_blank" rel="noreferrer" className="shrink-0 text-[11px] text-sky-deep underline" title="아이폰·사파리에서 안 들리면 컴퓨터 크롬에서 열어 주세요">새 창</a>}</> : <span className="text-xs text-slate-400">파일을 찾지 못했어요</span>}
                             </div>
                           ); })}
                         </div>

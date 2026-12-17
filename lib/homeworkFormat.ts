@@ -153,7 +153,7 @@ export function homeworkSourceDay(lessonDay: string, allDays: string[], alt: boo
 // 녹음 숙제 (SQL 111, 2026-12-16 Vella: 'LC에 녹음 숙제라고 적힌 부분'에 녹음 칸): LC 묶음의 항목(제목·설명)에 '녹음'이 있으면 그날은 녹음 숙제가 있는 날.
 // RC 단과는 LC 묶음을 안 보니 해당 없어요. 규칙: 사이트에서 바로 녹음 · 1번~4번으로 나눠 · 녹음마다 30초 이상 · 다시 제출 가능 · 사진 + 녹음 4개를 모두 내야 별.
 export const REC_COUNT = 4; // 녹음은 늘 1번~4번 네 개 (2026-12-16 Vella: 나눠서 제출)
-export const REC_MIN_SECS = 30; // 녹음마다 최소 30초
+export const REC_MIN_SECS = 20; // 녹음마다 최소 20초 (2026-12-17 Vella: 30초 → 20초)
 export const REC_MAX_SECS = 300; // 한 녹음이 5분이 되면 저절로 멈춰요
 export const REC_MIN_VOICE = 0.05; // 소리가 난 시간이 5%도 안 되면 빈 녹음으로 봐요 (억울하게 막히지 않게 느슨하게)
 export type RecAudio = { n: number; path: string; secs: number; at: string };
