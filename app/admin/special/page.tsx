@@ -257,13 +257,6 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
         )}
       </details>
 
-      <details className="card">
-        <summary className="font-jua cursor-pointer text-lg text-sky-ink">+ 특강 추가하기</summary>
-        <CloseOnSubmitForm action={addSpecialLecture} className="mt-3 grid gap-3">
-          <LectureFields />
-          <button className="btn justify-self-start !py-2 !text-sm">특강 추가</button>
-        </CloseOnSubmitForm>
-      </details>
 
       {cleaned !== undefined && <p className="card !bg-emerald-50 text-center font-bold text-emerald-700"><Icon name="trash" size={20} className="mr-1" />보관함에서 지운 특강의 자료 파일 {Number(cleaned) || 0}개를 정리했어요</p>}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2.5 text-sm text-slate-500">
@@ -374,6 +367,15 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
           </section>
         );
       })}
+
+      {/* 특강 추가하기는 맨 아래 (2026-12-17 Vella) */}
+      <details className="card">
+        <summary className="font-jua cursor-pointer text-lg text-sky-ink">+ 특강 추가하기</summary>
+        <CloseOnSubmitForm action={addSpecialLecture} className="mt-3 grid gap-3">
+          <LectureFields />
+          <button className="btn justify-self-start !py-2 !text-sm">특강 추가</button>
+        </CloseOnSubmitForm>
+      </details>
     </div>
   );
 }

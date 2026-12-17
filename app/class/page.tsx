@@ -452,7 +452,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
               </div>
             </details>
           )}
-          {myTests.next.length > 0 && (
+          {myTests.next.length > 0 && !myTests.today.some((t) => !t.result) && (
+            // 오늘 테스트를 다 낸 학생에게만 열려요 (2026-12-17 Vella: 내일 칸이 함께 보여 헷갈려요). 오늘 테스트가 없는 날은 그대로 보여요.
             // 다음 수업일 테스트 미리 내기 (접어 두고 필요할 때 펼쳐요)
             <details className="group rounded-2xl bg-white/60 px-3 py-2">
               <summary className="flex cursor-pointer list-none items-center justify-between font-jua text-lg text-sky-ink">

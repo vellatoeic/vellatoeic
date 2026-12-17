@@ -914,6 +914,14 @@ export async function submitTestResult(_: FormState, fd: FormData): Promise<Form
   // 앞으로의 테스트는 다음 수업일 것만 미리 낼 수 있어요
   if (day > today && day !== earlyTestDay(classDays, today, app.cohort)) return { error: "아직 제출할 수 없는 테스트예요. 다음 수업일 테스트만 미리 낼 수 있어요." };
   // 같은 날 같은 종류를 2개 보는 날도 있어서 번호까지 맞춰 찾아요 (번호가 없으면 그날 첫 번째)
+  // 미리 내기는 오늘 테스트를 다 낸 뒤에만 (2026-12-17 Vella)
+  if (day > today) {
+    const todays = testsForClassDay(plan, classDays, today);
+    if (todays.length > 0) {
+      const mine = (await listTestResults({ appIds: [app.id] })).filter((r) => r.day === today);
+      if (todays.some((t) => !mine.some((r) => r.kind === t.kind && r.test_no === t.no))) return { error: "오늘 테스트를 먼저 내 주세요. 다 내면 다음 수업 테스트가 열려요." };
+    }
+  }
   const specs = testsForClassDay(plan, classDays, day).filter((t) => t.kind === kind);
   const spec = specs.find((t) => t.no === testNo) ?? (testNo ? undefined : specs[0]);
   if (!spec) return { error: "이 날짜에는 이 테스트가 없어요." };
