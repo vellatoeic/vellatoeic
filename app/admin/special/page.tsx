@@ -6,7 +6,7 @@ import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
 import { listApplications, expireSpecialDeposits, listDepositEvents, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, listWaitingDeposits, isPreview, type SpecialLecture, type SpecialRegistration } from "@/lib/db";
-import { addSpecialMaterialLink, cleanupSpecialFiles, publishSpecials, markDepositRefunded, addSpecialLecture, bulkSpecialOnsite, removeSpecialLecture, removeSpecialMaterial, removeSpecialRegistration, resolveDepositEvent, saveSpecialLecture, grantReviewPass } from "@/app/actions";
+import { cleanupSpecialFiles, publishSpecials, markDepositRefunded, addSpecialLecture, bulkSpecialOnsite, removeSpecialLecture, removeSpecialMaterial, removeSpecialRegistration, resolveDepositEvent, saveSpecialLecture, grantReviewPass } from "@/app/actions";
 import { DEPOSIT_MINUTES, DEPOSIT_LABEL, SPECIAL_DEPOSIT, won, type DepositStatus } from "@/lib/config";
 import SmsTest from "./SmsTest";
 import SelectAll from "../SelectAll";
@@ -15,7 +15,8 @@ import { specialRefundsDue } from "@/lib/specialRefunds";
 import AdminTabs from "../AdminTabs";
 import LoginForm from "../LoginForm";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
-import LinkForm from "../LinkForm";
+import UploadForm from "../audio/UploadForm";
+import { extOf, isSpecialUpload } from "@/lib/uploadRules";
 import { cohortUntil } from "@/lib/viewWindowServer";
 import { todayKST } from "@/lib/config";
 
@@ -208,11 +209,12 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
         </div>
       </details>
 
-      <section className="card space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="flex items-center gap-1 font-jua text-xl text-sky-ink"><Icon name="mail" size={24} />입금 문자 수신 기록</h2>
-          <span className="text-xs text-slate-400">최근 20건 · 특강 보증금·교재비</span>
-        </div>
+      {/* 접어 둬요 (2026-12-17 Vella) — 제목 줄을 누르면 펼쳐져요 */}
+      <details className="card group space-y-3">
+        <summary className="flex cursor-pointer list-none items-baseline justify-between [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-1 font-jua text-xl text-sky-ink"><Icon name="mail" size={24} />입금 문자 수신 기록</span>
+          <span className="text-xs text-slate-400">최근 20건 · 특강 보증금·교재비 · <span className="text-sky-deep group-open:hidden">펼치기</span><span className="hidden group-open:inline">접기</span></span>
+        </summary>
         {depositEvents.length === 0 ? (
           <p className="text-sm text-slate-500">아직 받은 입금 문자가 없어요. 단축어로 테스트하면 여기에 바로 나타나요.</p>
         ) : (
@@ -253,7 +255,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
             </table>
           </div>
         )}
-      </section>
+      </details>
 
       <details className="card">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink">+ 특강 추가하기</summary>
@@ -322,8 +324,10 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
                 <ul className="mt-2 space-y-1">
                   {materials.map((material) => (
                     <li key={material.id} className="flex items-center justify-between gap-2 text-sm">
-                      {material.link_url
-                        ? <a href={material.link_url} target="_blank" rel="noreferrer" className="text-sky-deep underline"><Icon name="link" size={16} className="mr-1" />{material.file_name}</a>
+                      {isSpecialUpload(material.storage_path)
+                        ? <a href={`/special/material/${material.id}`} target="_blank" rel="noreferrer" className="text-sky-deep underline"><Icon name="doc" size={16} className="mr-1" />{material.file_name} <span className="text-xs text-slate-500">· {extOf(material.storage_path ?? "").toUpperCase()} 파일</span></a>
+                        : material.link_url
+                        ? <a href={material.link_url} target="_blank" rel="noreferrer" className="text-sky-deep underline"><Icon name="link" size={16} className="mr-1" />{material.file_name} <span className="text-xs font-bold text-amber-600">드라이브 링크 (파일로 다시 올리고 삭제하면 더 안전해요)</span></a>
                         : <span><Icon name="doc" size={16} className="mr-1" />{material.file_name} <span className="text-xs font-bold text-amber-600">예전 파일 (이사 후 없음 → 링크로 다시 등록하고 삭제해 주세요)</span></span>}
                       <form action={removeSpecialMaterial}>
                         <input type="hidden" name="id" value={material.id} />
@@ -333,7 +337,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
                   ))}
                 </ul>
               ) : <p className="mt-2 text-sm text-slate-500">아직 등록한 자료가 없어요.</p>}
-              <div className="mt-3"><LinkForm action={addSpecialMaterialLink} hidden={{ event_id: event.id }} titlePlaceholder="자료 제목 (예: PART 5 액기스 자료)" /></div>
+              <div className="mt-3"><UploadForm kind="special" cohort={event.id} titlePlaceholder="자료 제목 (예: PART 5 액기스 자료)" /></div>
             </div>
 
             <div>

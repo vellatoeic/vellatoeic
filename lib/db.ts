@@ -3,6 +3,7 @@ import type { ClassFile } from "@/lib/classFiles";
 import "server-only";
 import { randomStudentNo, type MatchStatus } from "./mockScores";
 import { forget, memo } from "./requestMemo";
+import { isSpecialUpload } from "./uploadRules";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import type { TestDouble, TestKind, TestOverride } from "./tests";
 import type { Notice } from "./notices";
@@ -1229,7 +1230,9 @@ export async function updateSpecialLecture(id: string, patch: Partial<SpecialLec
 export async function deleteSpecialLecture(id: string) {
   forget("specials");
   if (!isUuid(id)) return;
-  const paths = (await listSpecialMaterials(id)).flatMap((material) => (material.storage_path ? [material.storage_path] : []));
+  const stored = (await listSpecialMaterials(id)).flatMap((material) => (material.storage_path ? [material.storage_path] : []));
+  await removeStoredFiles(stored.filter((x) => isSpecialUpload(x))).catch(() => {}); // 직접 올린 자료 파일도 함께 지워요
+  const paths = stored.filter((x) => !isSpecialUpload(x));
   if (sb) {
     if (paths.length > 0) await sb.storage.from(SPECIAL_BUCKET).remove(paths);
     const { error } = await sb.from("special_lectures").delete().eq("id", id);
@@ -1409,11 +1412,23 @@ export async function createSpecialMaterialLink(special_lecture_id: string, titl
   mem.specialMaterials.push({ ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() });
 }
 
+// 특강 자료 파일 추가 (제목 + 비공개 보관함 lc-audio 경로 'special/특강id/…', 2026-12-17)
+export async function createSpecialMaterialFile(special_lecture_id: string, title: string, storage_path: string) {
+  const row = { special_lecture_id, file_name: title.slice(0, 200), storage_path, link_url: null };
+  if (sb) {
+    const { error } = await sb.from("special_lecture_materials").insert(row);
+    if (error) throw error;
+    return;
+  }
+  mem.specialMaterials.push({ ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+}
+
 export async function deleteSpecialMaterial(id: string) {
   const material = await getSpecialMaterial(id);
   if (!material) return;
+  if (isSpecialUpload(material.storage_path)) await removeStoredFiles([material.storage_path!]).catch(() => {}); // 직접 올린 파일은 lc-audio 보관함에서
   if (sb) {
-    if (material.storage_path) await sb.storage.from(SPECIAL_BUCKET).remove([material.storage_path]);
+    if (material.storage_path && !isSpecialUpload(material.storage_path)) await sb.storage.from(SPECIAL_BUCKET).remove([material.storage_path]);
     const { error } = await sb.from("special_lecture_materials").delete().eq("id", id);
     if (error) throw error;
     return;

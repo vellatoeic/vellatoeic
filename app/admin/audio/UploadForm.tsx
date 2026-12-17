@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { finishUpload, startUpload } from "@/app/fileUploadActions";
 import { sizeLabel, UPLOAD_EXTS, UPLOAD_MAX, uploadOk } from "@/lib/uploadRules";
 
-export default function UploadForm({ kind, cohort, book, course, titlePlaceholder }: { kind: "files" | "audio"; cohort: string; book?: string; course?: string; titlePlaceholder: string }) {
+export default function UploadForm({ kind, cohort, book, course, titlePlaceholder }: { kind: "files" | "audio" | "special"; cohort: string; book?: string; course?: string; titlePlaceholder: string }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
@@ -50,7 +50,7 @@ export default function UploadForm({ kind, cohort, book, course, titlePlaceholde
       {file && pct === null && <p className="text-xs text-slate-500">{file.name} · {sizeLabel(file.size)}</p>}
       {msg.error && <p className="text-sm font-bold text-red-500">{msg.error}</p>}
       {msg.ok && <p className="text-sm font-bold text-emerald-600">{msg.ok}</p>}
-      <p className="text-xs text-slate-500">파일은 사이트의 비공개 보관함에 저장돼요. 조건이 맞는 수강생이 누를 때마다 5분짜리 주소로만 열려요. 올리는 동안 이 화면을 닫지 마세요.</p>
+      <p className="text-xs text-slate-500">파일은 사이트의 비공개 보관함에 저장돼요. {kind === "special" ? "특강 신청자가" : "조건이 맞는 수강생이"} 누를 때마다 5분짜리 주소로만 열려요. 올리는 동안 이 화면을 닫지 마세요.</p>
     </div>
   );
 }
