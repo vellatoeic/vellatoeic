@@ -64,7 +64,8 @@ export default async function AdminTabs({ active, home = false, more = [] }: { a
       </nav>
 
       {/* 할 일 한 장 (2026-11-30 Vella: '할 일' 줄과 '지금 처리할 일' 줄을 하나로, 색은 숫자에만) */}
-      {(appsTodo + delivery + desk + more.length > 0 || home) && (
+      {/* [매일 수업] 묶음 화면에서는 보여주지 않아요 (2026-12-17 Vella: 수업 화면에는 신청·교재 할 일이 필요 없어요 · 탭의 빨간 숫자는 그대로) */}
+      {groupOf(active).id !== "daily" && (appsTodo + delivery + desk + more.length > 0 || home) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-3xl bg-white px-5 py-4 shadow-sm">
           <b className="mr-2 font-jua text-xl text-sky-ink">지금 처리할 일</b>
           {appsTodo + delivery + desk + more.length === 0 && <span className="text-sm font-bold text-emerald-700">모두 처리했어요</span>}

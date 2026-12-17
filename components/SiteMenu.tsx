@@ -11,7 +11,7 @@ import { studentLogout } from "@/app/actions";
 // 서랍은 body 바로 아래에 그려요(포털): 머리의 흐림 효과(backdrop-filter) 안에 두면
 // 아이폰 사파리 등에서 화면 전체가 아니라 머리 높이 안에 갇혀 보여요.
 const ABOUT: [string, string, string][] = [
-  ["/#teacher", "laurel", "벨라쌤 소개"],
+  ["/#teacher", "laurel", "Vella쌤 소개"],
   ["/#project", "hourglass", "한 달 최단 프로젝트"],
   ["/#finder", "target", "나에게 맞는 반 찾기"],
   ["/#proof", "trophy", "성적 인증 · 후기"],

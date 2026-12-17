@@ -35,7 +35,7 @@ export default function CenterBuilding({ place, photos, tone = false }: { place:
       <details className="tour-floor f-class" name="center-floor">
         <summary>
           <span className="fl">8F</span>
-          <span className="nm"><b>벨라쌤 강의실</b><small>{CLASSROOM} · 현장 수업</small></span>
+          <span className="nm"><b>Vella쌤 강의실</b><small>{CLASSROOM} · 현장 수업</small></span>
           <RoomPic name="class" thumb tone={tone} />
           <span className="go">들어가기</span>
         </summary>

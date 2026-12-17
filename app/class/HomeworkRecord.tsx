@@ -85,6 +85,8 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
       an.fftSize = 8192; // 약 0.17초 구간 — 0.2초마다 재니 거의 빠짐없이 들어요(짧은 구간만 보면 소리를 놓쳐요)
       c.createMediaStreamSource(s).connect(an);
       data = new Float32Array(an.fftSize);
+      // 아이폰은 소리 재는 장치가 '멈춤'으로 시작해요 → 깨워요 (안 깨워지면 0만 나와서, 아래에서 '못 재는 기기'로 보고 검사를 건너뛰어요)
+      if (c.state !== "running") c.resume().catch(() => {});
     } catch { /* 소리 막대 없이 녹음만 */ }
     meter.current = { ms: 0, last: Date.now(), total: 0, loud: 0, peak: 0 };
     try { lock.current = await (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* 화면 켜 두기를 못 쓰는 기기 */ }
@@ -113,7 +115,8 @@ export default function HomeworkRecord({ appId, day, n, again = false }: { appId
   function reset() { try { if (rec.current && rec.current.state !== "inactive") { rec.current.onstop = null; rec.current.stop(); } } catch { /* 이미 멈춤 */ } cleanup(); blob.current = null; setUrl(""); setSecs(0); setPhase("idle"); setError(""); }
 
   // 빈 녹음(마이크가 꺼진 녹음)만 걸러요: 소리가 난 순간이 1초(5번)만 있어도 통과 — 기기마다 소리가 작게 잡혀 억울하게 막히는 일이 없게
-  const voice = () => { const m = meter.current; const r = m.total > 0 ? m.loud / m.total : 0; return m.loud >= 5 ? Math.max(r, REC_MIN_VOICE) : r; };
+  // 소리를 한 번도 못 잰 기기(측정값이 내내 0 — 아이폰에서 생겨요)는 빈 녹음 검사를 건너뛰어요: 멀쩡한 녹음이 막히는 것보다 나아요 (2026-12-17 아이폰 학생 제출 오류)
+  const voice = () => { const m = meter.current; if (m.peak <= 0) return 1; const r = m.total > 0 ? m.loud / m.total : 0; return m.loud >= 5 ? Math.max(r, REC_MIN_VOICE) : r; };
   async function send() {
     const b = blob.current;
     if (!b) return;

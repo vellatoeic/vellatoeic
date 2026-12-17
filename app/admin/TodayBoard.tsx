@@ -72,7 +72,8 @@ function GroupList({ rows, empty = "없어요" }: { rows: { s: BoardStudent; not
 const bookLine = (list: BookCount[]) => list.map((x) => `${slotName(x.slot)} ${(Object.entries(x.counts) as [BookId, number][]).map(([k, n]) => `${BOOKS[k]} ${n}`).join(" · ")}`).join(" / ");
 const total = (list: BookCount[]) => list.reduce((n, x) => n + Object.values(x.counts).reduce((m, y) => m + (y ?? 0), 0), 0);
 
-export default async function TodayBoard() {
+// books = false: [출석·숙제]에서는 교재 줄 학생 칸을 빼요 (2026-12-17 Vella: 매일 수업 화면에는 필요 없어요 · 신청 관리 첫 화면에만)
+export default async function TodayBoard({ books = true }: { books?: boolean }) {
   const b = await safe("todayBoard", load, null);
   // 교재 줄 학생은 개강 뒤 DAY 10까지만 맨 위에 (2026-12-16 Vella: 그 뒤로는 중요하지 않은데 계속 맨 위에 보여요) → DAY 10이 지나면 맨 아래로 내리고 접어 둬요
   const booksLate = await safe("todayBoard.booksLate", async () => { const today = todayKST(); const days = await scheduleDays(await classCohortNow(today), "start-all"); return days.length >= 10 && today > days[9]; }, false);
@@ -98,7 +99,7 @@ export default async function TodayBoard() {
   return (
     <section aria-label="오늘 한눈에" className="grid items-start gap-3 lg:grid-cols-3">
       {/* ① 교재를 아직 못 받은 현장 학생 */}
-      <details className={`group rounded-3xl bg-white shadow-sm ${booksLate ? "order-last p-4 lg:col-span-3" : "p-5 lg:col-span-2"}`} open={!booksLate && b.give.length > 0}>
+      {books && <details className={`group rounded-3xl bg-white shadow-sm ${booksLate ? "order-last p-4 lg:col-span-3" : "p-5 lg:col-span-2"}`} open={!booksLate && b.give.length > 0}>
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <p className="text-sm font-bold text-slate-500">교재 줄 학생 <span className="font-normal">· 아직 교재를 못 받은 현장 학생 (첫 수업 · 결석 · 2회차부터 나오는 격일반)</span></p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><b className={`${booksLate ? "font-jua text-2xl leading-none" : big} ${b.give.length > 0 ? "text-amber-600" : "text-emerald-600"}`}>{b.give.length}</b><span className="text-slate-600">명{b.give.length > 0 ? ` · 오늘 ${giveToday.length} · 다음 수업 ${giveNext.length}${giveLater.length ? ` · 그 뒤 ${giveLater.length}` : ""}` : " · 모두 받았어요"}</span>{b.give.length > 0 && <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>}</p>
@@ -134,7 +135,7 @@ export default async function TodayBoard() {
           </div>
           <p className="text-xs text-slate-500">출석한 현장 학생은 교재 수령 완료로 자동 표시되고 이 목록에서 빠져요. 출석 없이 교재만 줬다면 <Link href="/admin/roster" className="font-bold text-sky-deep underline">현장 명단</Link>에서 교재 수령 완료로 바꿔 주세요.</p>
         </div>
-      </details>
+      </details>}
 
       {/* 수업 요약: 가장 최근 수업의 결석 · 기한이 지난 숙제 미제출 — 이름·연락처를 한 번에 복사 */}
       {b.recap.day && (b.recap.absent.length > 0 || b.recap.hwMissing.length > 0) && (

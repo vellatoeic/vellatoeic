@@ -146,7 +146,7 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="stamps" />
-      <TodayBoard />
+      <TodayBoard books={false} />
 
       {/* 화면 정리 (2026-12-16 Vella: 관리 화면이 복잡해요 → 매일 쓰는 것은 위, 가끔 쓰는 것은 접어서 아래). 바로가기 줄 */}
       <nav className="flex flex-wrap gap-2 text-sm" aria-label="이 화면 바로가기">
