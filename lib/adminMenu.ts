@@ -18,8 +18,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   {
     id: "daily", title: "매일 수업", hint: "출석 · 숙제 · 강의 링크 · 테스트",
     items: [
+      { key: "lectures", href: "/admin/lectures", icon: "live", label: "강의 관리" }, // 2026-12-17 Vella: 강의 관리를 출석·숙제 앞으로
       { key: "stamps", href: "/admin/stamps", icon: "homework", label: "출석·숙제" },
-      { key: "lectures", href: "/admin/lectures", icon: "live", label: "강의 관리" },
       { key: "tests", href: "/admin/tests", icon: "stopwatch", label: "오늘의 테스트" },
       { key: "qr", href: "/admin/qr", icon: "qr", label: "QR 출석" },
       { key: "cross", href: "/admin/cross", icon: "calendar", label: "교차수강" },
