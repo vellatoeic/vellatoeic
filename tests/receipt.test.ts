@@ -151,3 +151,20 @@ test("제출: 읽지 못했거나 애매했던 수강증은 학생이 고른 반
   const r = receiptVerdict({ outcome: "skipped", classes: [], kind: null, receipt_name: null, ocr_text: null, reasons: ["글자 읽기를 꺼 둔 동안 올린 수강증"] }, sub, false);
   assert.deepEqual(r, { status: "review", reasons: ["글자 읽기를 꺼 둔 동안 올린 수강증"] });
 });
+
+test("수강요일 줄의 개강 달: '주'가 숫자로 뭉개져도 읽어요 ([47-01/04] · 2026-12-16 실물)", async () => {
+  const { parseStartMonth, parseReceipt } = await import("../lib/receipt/receipt");
+  assert.equal(parseStartMonth("수강요일[4주-01/04]월화수목프리미어반"), 1);
+  assert.equal(parseStartMonth("소가일[47-01/04]월화수목프리미어반"), 1);
+  assert.equal(parseStartMonth("soto[45-01/04]월화수목프리미어반"), 1);
+  assert.equal(parseStartMonth("[4-01/04]월화수목"), 1);
+  assert.equal(parseStartMonth("[4주-11/30]월화수목"), 12); // 앞달 말 개강은 다음 달 과정
+  assert.equal(parseStartMonth("[47-11/30]월화수목"), 12);
+  // 날짜 꼴이 아니면 읽지 않아요
+  assert.equal(parseStartMonth("[종합반]750목표"), null);
+  assert.equal(parseStartMonth("[47-13/04]"), null);
+  assert.equal(parseStartMonth("수강시간14:00~17:20"), null);
+  // 실물 글자(이름 가림)로 통째로 읽으면 1월 과정
+  const text = "< 수강증\n현재시간 2026-12-16 16:59:05\n벨라토익 [종합반]\n750 목표\n수강생 _ 홍길동\n수강센터 부산 서면센터\n강사 벨라(김지민)\n레벨 _ 실전속성\n강의실 온라인 강의\n수강요일 [47-01/04] 월화수목 프리미어반\n(월16회 라이브방송)\n수강시간 14:00~17:20\n수강료 _ 374,400원";
+  assert.equal(parseReceipt(text).startMonth, 1);
+});

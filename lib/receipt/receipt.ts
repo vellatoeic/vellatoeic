@@ -291,9 +291,11 @@ export function parseCourseMonth(text: string): number | null {
   return month >= 1 && month <= 12 ? month : null;
 }
 
-/** 수강요일 줄 `[4주-12/01]` 의 개강일 달. 꺾쇠까지 읽힌 `주-12?01]` 꼴(숫자 · `/` 오인식)도 본다 */
+/** 수강요일 줄 `[4주-12/01]` 의 개강일 달. `주`가 뭉개진 `[47-01/04]` 꼴도 본다. 꺾쇠까지 읽힌 `주-12?01]` 꼴(숫자 · `/` 오인식)도 본다 */
 export function parseStartMonth(compact: string): number | null {
-  const m = compact.match(/\d주[-~](\d{1,2})[/.:](\d{1,2})(?!\d)/) ?? compact.match(/주[-~](\d{2})[/.:17lI|]?(\d{2})\]/);
+  const m = compact.match(/\d주[-~](\d{1,2})[/.:](\d{1,2})(?!\d)/) ?? compact.match(/주[-~](\d{2})[/.:17lI|]?(\d{2})\]/)
+    // '주'가 숫자·기호로 뭉개진 꼴: [47-01/04] · [45-01/04] (2026-12-16 실물 — 1월 속성반 수강증이 이 때문에 선생님 확인으로 감). 꺾쇠 안 '숫자 + 한두 글자 + - + 월/일'만 인정
+    ?? compact.match(/\[\d[^\]\d-~]{0,2}\d?[-~](\d{1,2})[/.:](\d{1,2})\]/) ?? compact.match(/\[\d{1,2}[-~](\d{1,2})[/.:](\d{1,2})\]/);
   if (!m) return null;
   const [month, day] = [Number(m[1]), Number(m[2])];
   if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return null;
