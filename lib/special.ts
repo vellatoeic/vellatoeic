@@ -10,6 +10,13 @@ export function defaultDeadline(eventDate: string) {
 
 export const deadlineOf = (e: DeadlineEvent) => e.registration_deadline || defaultDeadline(e.event_date);
 
+// 한 학생만 늦게 신청하게 열기 (2026-12-17 Vella: 최지원 학생만 마감 뒤 신청) — settings special_late = "특강id|신청id|마감 시각(ISO)".
+// 그 학생(신청 id가 맞는 로그인)에게만 마감이 그 시각으로 보이고, 다른 학생은 원래 마감 그대로예요.
+export function lateFor<T extends DeadlineEvent & { id: string }>(e: T, setting: string, appIds: string[], nowMs = Date.now()): T {
+  const [eid, aid, until] = setting.split("|");
+  if (!eid || eid !== e.id || !aid || !appIds.includes(aid) || !until || Number.isNaN(Date.parse(until)) || nowMs >= Date.parse(until)) return e;
+  return Date.parse(until) > Date.parse(deadlineOf(e)) ? { ...e, registration_deadline: until } : e;
+}
 export function specialRegistrationOpen(e: DeadlineEvent, nowMs = Date.now()) {
   const start = Date.parse(`${e.event_date}T${e.starts_at.slice(0, 5)}:00+09:00`);
   return specialOpened(e, nowMs) && nowMs < Date.parse(deadlineOf(e)) && nowMs < start;

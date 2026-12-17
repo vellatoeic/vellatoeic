@@ -6,7 +6,7 @@ import { activeStudentApps } from "@/lib/student";
 import { expireSpecialDeposits, getProspectByAccount, getSetting, getSpecialRegistrationsFor, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, specialRegistrationsOfProspect, reviewPassesFor } from "@/lib/db";
 import { CLASSROOM, DEPOSIT_MINUTES, SPECIAL_DEPOSIT, won } from "@/lib/config";
 import { specialLogout } from "@/app/actions";
-import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, replayOpen, specialDay, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, specialEnded, specialStarted, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, opensLabel, canSeeSpecialMaterials, replayOpen, specialDay, deadlineBadge, needsDeposit, onsiteTaken, specialConfirmed, specialRegistrationOpen, lateFor, specialEnded, specialStarted, specialWhen } from "@/lib/special";
 import { getAccountId, getPendingLink } from "@/lib/auth";
 import { readyProviders } from "@/lib/socialLogin";
 import { safe } from "@/lib/safe";
@@ -50,7 +50,8 @@ export default async function SpecialPage({ searchParams }: { searchParams: Prom
   // 로그인한 학생은 신청한 달(기수)의 특강만 (2026-11-27 Vella: 11월 말에 미리 들어온 12월 학생이 11월 특강을 보고 헷갈리지 않게.
   // 특강 신청은 특강 날짜 달 기수 수강생만 할 수 있어요). 로그인 안 한 방문자는 모두 보여요.
   const myMonths = new Set(myApps.map((a) => a.cohort));
-  const upcoming = events.filter((event) => event.event_date >= today && (!loggedIn || myMonths.has(event.event_date.slice(0, 7))));
+  const lateSetting = await getSetting("special_late"); // 한 학생만 늦게 신청 (lib/special.ts lateFor)
+  const upcoming = events.map((event) => lateFor(event, lateSetting, myApps.map((x) => x.id))).filter((event) => event.event_date >= today && (!loggedIn || myMonths.has(event.event_date.slice(0, 7))));
   const open = upcoming.filter((event) => specialRegistrationOpen(event));
   // 현장 정원(90명): 다가오는 특강마다 현장 신청 수 (취소 제외)
   const allUpcoming = events.filter((event) => event.event_date >= today);

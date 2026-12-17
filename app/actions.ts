@@ -28,7 +28,7 @@ import { noticeIdentity } from "@/lib/noticeView";
 import type { NoticeSection, NoticeTarget } from "@/lib/notices";
 import { activeStudentApps } from "@/lib/student";
 import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, homeworkStampTime, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
-import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, specialWhen } from "@/lib/special";
+import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, lateFor, specialWhen } from "@/lib/special";
 import { MISSION_STEPS, studentMission, type MissionStep } from "@/lib/mission";
 import { audioExpiresOn, autoCleanupAudios, isAudioBook } from "@/lib/audio";
 import { cleanMaterialLink, cleanMaterialTitle } from "@/lib/materialLink";
@@ -1157,7 +1157,9 @@ export async function registerSpecialLecture(_: FormState, fd: FormData): Promis
   const pin = clean(fd.get("pin"));
   const event = await getSpecialLecture(eventId);
   if (!event || event.published === false) return { error: "신청할 특강을 선택해 주세요." };
-  if (!specialRegistrationOpen(event)) return { error: "신청이 마감됐어요." };
+  // 한 학생만 늦게 신청하게 연 경우(settings special_late)는 로그인한 그 학생에게만 마감이 늦어요
+  const lateOk = specialRegistrationOpen(lateFor(event, await getSetting("special_late"), (await activeStudentApps()).apps.map((x) => x.id)));
+  if (!specialRegistrationOpen(event) && !lateOk) return { error: "신청이 마감됐어요." };
   if (mode !== "onsite" && mode !== "online") return { error: "현장 또는 불라방을 선택해 주세요." };
   // 구글·카카오만 방식: 이름·비밀번호 칸 없이 로그인한 학생의 신청으로 확인해요
   const social = (await loginSetup()).mode === "social";
