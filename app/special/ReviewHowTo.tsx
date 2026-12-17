@@ -26,7 +26,8 @@ export default function ReviewHowTo({ url, open = true }: { url?: string; open?:
             <p className="text-[11px] text-slate-500">무료</p>
             <div className="mt-2 rounded-xl bg-sky-soft/70 p-2 text-[11px] leading-relaxed">
               <p className="mb-1"><span className="rounded bg-amber-300 px-1 font-bold text-amber-900">내가 쓴 리뷰</span></p>
-              벨라토익 수업 듣고 문법이 정리됐어요. 숙제 검사 덕분에 매일 공부했어요…
+              {/* 후기 예시 글은 쓰지 않아요 (2026-12-17 Vella: 학생이 따라 쓰지 않게) — 글 자리만 회색 줄로 */}
+              <span className="block h-1.5 w-full rounded bg-slate-300/70" /><span className="mt-1 block h-1.5 w-4/5 rounded bg-slate-300/70" /><span className="mt-1 block h-1.5 w-3/5 rounded bg-slate-300/70" />
             </div>
           </div>
           <figcaption className="mt-1 text-center text-[11px] text-slate-400">예시 화면 ([예약] 탭에서 예약 → 확정되면 리뷰 쓰기)</figcaption>
