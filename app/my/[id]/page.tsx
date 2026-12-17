@@ -1,4 +1,4 @@
-import { DESK } from "@/lib/config";
+import { DESK, DESK_OPEN, deskDay } from "@/lib/config";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -129,7 +129,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
                 ? <>납부가 확인됐어요.<br />첫 수업 날 {CLASSROOM}에서 교재를 일괄 지급해요.<br />수강 시간에 맞춰 등원해 주세요!</>
                 : a.status === "shipped"
                   ? "교재 수령이 확인됐어요. 수업 준비 완료!"
-                  : <>납부가 확인됐어요.<br />{a.pickup_date ? <><b>{specialDay(a.pickup_date)} {a.pickup_time}</b>에 </> : ""}{DESK}에서 교재를 받아 가세요!</>}
+                  : <>납부가 확인됐어요.<br />{a.pickup_date ? <><b>{specialDay(deskDay(a.cohort, a.pickup_date)!)}{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? ` ${a.pickup_time}` : "부터"}</b>{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? "에 " : " "}</> : ""}{DESK}에서 교재를 받아 가세요!{a.pickup_date && deskDay(a.cohort, a.pickup_date) !== a.pickup_date && <><br /><span className="text-sm">{Number(a.cohort.slice(5))}월 교재는 {specialDay(DESK_OPEN[a.cohort])}부터 받을 수 있어요.</span></>}</>}
           </p>
           {lateDelivery && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>}
         </section>

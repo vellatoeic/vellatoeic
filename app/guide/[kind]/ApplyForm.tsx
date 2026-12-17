@@ -1,6 +1,6 @@
 "use client";
 
-import { DESK } from "@/lib/config";
+import { DESK, DESK_OPEN, deskMinDay, dayLabel } from "@/lib/config";
 import Icon from "@/components/Icon";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { previewApplication, submitApplication, type FormState } from "@/app/actions";
@@ -366,9 +366,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           <div className="space-y-2 sm:col-span-2">
             <span className="label">{DESK} 교재 수령 희망 날짜·시간</span>
             <div className="grid grid-cols-2 gap-2">
-              <input type="date" name="pickup_date" min={todayKST()} required className="input" aria-label="수령 희망 날짜" />
+              <input key={deskMinDay(month, today)} type="date" name="pickup_date" min={deskMinDay(month, today)} defaultValue={month && DESK_OPEN[month] && DESK_OPEN[month] > today ? DESK_OPEN[month] : undefined} required className="input" aria-label="수령 희망 날짜" />
               <input type="time" name="pickup_time" step={1800} required className="input" aria-label="수령 희망 시간" />
             </div>
+            {month && DESK_OPEN[month] && DESK_OPEN[month] > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 {dayLabel(DESK_OPEN[month])}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
             <span className="block text-xs text-slate-500">미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
           </div>
         )}

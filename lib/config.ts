@@ -77,6 +77,20 @@ export function booksFor(course: CourseId, track: Track, round: 1 | 2, continuin
 }
 
 export const CLASSROOM = "801호"; // 현장 수업 강의실 (바꾸면 학생·관리 화면 전체에 반영돼요)
+// 데스크 교재 수령 시작일 (달마다 · 2026-12-17 Vella: 1월 교재는 12/28부터). 없는 달은 제한 없음(오늘부터).
+// 신청서 날짜 칸의 가장 이른 날 · 서버 검사 · 학생 안내 · '교재 받으셨나요?' 팝업이 모두 이 값을 따라가요. 달이 바뀌면 여기에 한 줄 추가
+export const DESK_OPEN: Record<string, string> = { "2027-01": "2026-12-28" };
+/** 그 달 교재를 데스크에서 받을 수 있는 가장 이른 날 (오늘보다 앞이면 오늘) */
+export function deskMinDay(cohort: string | null | undefined, today: string): string {
+  const open = cohort ? DESK_OPEN[cohort] : undefined;
+  return open && open > today ? open : today;
+}
+/** 학생이 고른 날이 수령 시작일보다 앞이면 수령 시작일로 (예전 신청 보정용 · DB 값은 그대로) */
+export function deskDay(cohort: string, pickupDate: string | null | undefined): string | null {
+  if (!pickupDate) return null;
+  const open = DESK_OPEN[cohort];
+  return open && open > pickupDate ? open : pickupDate;
+}
 export const DESK = "8층 데스크"; // 불라방 현장 수령 장소 (바꾸면 학생·관리 화면 전체에 반영돼요, 2026-11-26 1층 → 8층)
 // 특강 현장 신청 보증금 (참여하면 100% 환급)
 export const SPECIAL_DEPOSIT = 10000;

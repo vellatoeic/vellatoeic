@@ -37,3 +37,13 @@ test("학원 전달용 지역: 시·도 + 시·군·구까지만", async () => {
   assert.equal(regionOf(null), "");
   assert.equal(regionLines([{ name: "김태우", address: "부산 사하구 낙동대로 1" }, { name: "김지민", address: "경남 창원시 의창구 1" }]), "1. 김태우: 부산 사하구\n2. 김지민: 경남 창원시 의창구");
 });
+
+test("데스크 교재 수령 시작일: 1월 교재는 12/28부터 (2026-12-17 Vella)", async () => {
+  const { deskMinDay, deskDay } = await import("../lib/config");
+  assert.equal(deskMinDay("2027-01", "2026-12-17"), "2026-12-28");
+  assert.equal(deskMinDay("2027-01", "2026-12-30"), "2026-12-30"); // 시작일이 지나면 오늘부터
+  assert.equal(deskMinDay("2026-12", "2026-12-17"), "2026-12-17"); // 정해 두지 않은 달은 제한 없음
+  assert.equal(deskDay("2027-01", "2026-12-18"), "2026-12-28"); // 예전 신청의 이른 날짜는 시작일로 안내
+  assert.equal(deskDay("2027-01", "2027-01-02"), "2027-01-02");
+  assert.equal(deskDay("2027-01", null), null);
+});

@@ -1,7 +1,7 @@
 // 개강 전 학생의 강의실·홈 맨 위 카드 (2026-11-27 Vella): '○월 수업 준비 중' + 개강일 + 지금 할 일.
 // 11월 말에 미리 들어온 12월 학생이 지난달 공지·단톡방 안내를 보고 헷갈리지 않게, 이번 달 안내는 개강 전날부터 열린다고 알려 줘요.
 import Icon from "@/components/Icon";
-import { CLASSROOM, COURSES, DESK, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
+import { CLASSROOM, COURSES, DESK, deskDay, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
 import { timeBlockOf } from "@/lib/receipt/classes";
 import { dayLabelKo } from "@/lib/viewWindow";
 import type { ChatRoom, PreCourse } from "@/lib/preCourse";
@@ -23,8 +23,9 @@ export default function PreCourseCard({ pre, chat }: { pre: PreCourse; chat: Cha
   } else if (a.pickup === "delivery") {
     rows.push({ icon: "parcel", done: a.status === "shipped", title: "교재 택배", sub: a.status === "shipped" ? "발송했어요 (평일 2~3일)" : paid ? "발송 준비 중이에요 (평일 2~3일)" : "입금 확인 뒤 보내 드려요" });
   } else {
-    const when = a.pickup_date ? `${dayLabelKo(a.pickup_date)}${a.pickup_time ? ` ${a.pickup_time}` : ""}` : "수령 희망일";
-    rows.push({ icon: "parcel", done: a.status === "shipped", title: `교재 ${DESK} 수령`, sub: a.status === "shipped" ? "받았어요" : `${when}에 ${DESK}에서 받아요` });
+    const early = !!a.pickup_date && deskDay(a.cohort, a.pickup_date) !== a.pickup_date; // 수령 시작일보다 앞을 고른 예전 신청 → 시작일부터
+    const when = a.pickup_date ? (early ? `${dayLabelKo(deskDay(a.cohort, a.pickup_date)!)}부터` : `${dayLabelKo(a.pickup_date)}${a.pickup_time ? ` ${a.pickup_time}` : ""}`) : "수령 희망일";
+    rows.push({ icon: "parcel", done: a.status === "shipped", title: `교재 ${DESK} 수령`, sub: a.status === "shipped" ? "받았어요" : `${when}${early ? "" : "에"} ${DESK}에서 받아요` });
   }
   // 단톡방은 달마다 새로 열어요: 이 달(개강 전) 방만 안내 (지난달 방이 열려 있어도 이 줄은 이 달 방 기준)
   const opensOn = dayLabelKo(new Date(Date.parse(`${pre.first}T00:00:00Z`) - 86400000).toISOString().slice(0, 10));

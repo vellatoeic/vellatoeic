@@ -5,7 +5,7 @@ import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, deskMinDay } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Icon from "@/components/Icon";
@@ -473,7 +473,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         <BookReceived key={a.id} id={a.id} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
       {/* 수령 희망일이 됐는데 아직 인증하지 않은 학생: 하루에 한 번 팝업 (보기 전용 중에는 안 떠요) */}
-      {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid" && (!a.pickup_date || a.pickup_date <= today)).slice(0, 1).map((a) => (
+      {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid" && deskMinDay(a.cohort, today) === today && (!a.pickup_date || a.pickup_date <= today)).slice(0, 1).map((a) => (
         <BookReceivedPopup key={a.id} id={a.id} desk={DESK} today={today} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
 
