@@ -382,7 +382,7 @@ async function listCohortApplicationsRaw(cohort: string): Promise<Application[]>
   return mem.apps.filter((a) => a.cohort === cohort);
 }
 
-type ApplicationPatch = Partial<Pick<Application, "status" | "pin_hash" | "course" | "track" | "continuing" | "slot" | "books" | "amount" | "cohort" | "audio_extended_until" | "cancelled_at" | "cancel_reason" | "pending_from" | "books_adjusted" | "account_id" | "receipt_status" | "student_no">>;
+type ApplicationPatch = Partial<Pick<Application, "status" | "pin_hash" | "course" | "track" | "continuing" | "slot" | "books" | "amount" | "cohort" | "audio_extended_until" | "cancelled_at" | "cancel_reason" | "pending_from" | "books_adjusted" | "account_id" | "receipt_status" | "student_no" | "pickup_date" | "pickup_time">>;
 
 export async function updateApplication(id: string, patch: ApplicationPatch) {
   await updateApplications([id], patch);

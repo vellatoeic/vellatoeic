@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { bulkMarkBooksDone } from "@/app/actions";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { bulkMarkBooksDone, setPickupWhen } from "@/app/actions";
 
 // 불라방 현장 수령(데스크) 명단: 수령 희망 날짜·시간 순 (예전 [현장 명단] 아래 표를 옮겨 왔어요)
 // 납부 완료(준비) 학생만 체크해서 [수령 완료] 일괄 처리 — 학생이 강의실에서 [교재 받았어요]를 누르는 방식도 그대로예요.
-export type DeskRow = { id: string; name: string; depositor: string; klass: string; when: string | null; books: string; status: "pending" | "paid" | "shipped"; bringOld: boolean };
+export type DeskRow = { id: string; name: string; depositor: string; klass: string; when: string | null; date: string | null; time: string | null; books: string; status: "pending" | "paid" | "shipped"; bringOld: boolean };
 
 const STATUS = { pending: "미납", paid: "준비", shipped: "수령 완료" } as const;
 
@@ -28,7 +30,7 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
         </label>
         <button className="btn !py-2 !text-sm" disabled={ready === 0}>체크한 학생 수령 완료</button>
       </div>
-      <p className="mt-1 text-xs text-slate-500">학생이 고른 수령 희망 날짜·시간 순서예요. {desk}에 미리 준비해 두세요. 미납 학생은 체크에서 빠져요.</p>
+      <p className="mt-1 text-xs text-slate-500">학생이 고른 수령 희망 날짜·시간 순서예요. {desk}에 미리 준비해 두세요. 미납 학생은 체크에서 빠져요. 수령 날짜는 학생이 바꿀 수 없어요 — 날짜 옆 [바꾸기]로 쌤이 고쳐요.</p>
 
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[34rem] text-left text-[15px]">
@@ -48,7 +50,7 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
                 <td className="py-2">
                   {r.status === "paid" ? <input type="checkbox" name="ids" value={r.id} className="h-5 w-5 accent-sky-deep" aria-label={`${r.name} 수령 완료`} /> : null}
                 </td>
-                <td className="whitespace-nowrap py-2 font-bold text-sky-ink">{r.when ?? <span className="font-normal text-slate-400">미정</span>}</td>
+                <td className="py-2 font-bold text-sky-ink"><WhenEdit r={r} /></td>
                 <td className="py-2">
                   <Link href={`/admin/students/${r.id}`} className="font-bold text-sky-ink underline decoration-sky-main underline-offset-2">{r.name}</Link>
                   {r.depositor !== r.name && <span className="ml-1 text-xs text-slate-400">({r.depositor})</span>}
@@ -63,5 +65,35 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
         </table>
       </div>
     </form>
+  );
+}
+
+// 수령 희망 날짜·시간 바꾸기 (쌤만 · 2026-12-17 Vella). 바깥 일괄 처리 폼 안이라 이름 없는 칸 + 버튼으로 바로 저장해요
+function WhenEdit({ r }: { r: DeskRow }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(r.date ?? "");
+  const [time, setTime] = useState(r.time ?? "");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!open) return (
+    <span className="whitespace-nowrap">
+      {r.when ?? <span className="font-normal text-slate-400">미정</span>}
+      {r.status !== "shipped" && <button type="button" onClick={() => setOpen(true)} className="ml-2 text-xs font-normal text-sky-deep underline underline-offset-2">바꾸기</button>}
+    </span>
+  );
+  const save = () => start(async () => {
+    const res = await setPickupWhen(r.id, date, time);
+    if (res.error) return setError(res.error);
+    setError(""); setOpen(false); router.refresh();
+  });
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 font-normal">
+      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input !w-auto !py-1.5 !text-sm" aria-label={`${r.name} 수령 날짜`} />
+      <input type="time" step={1800} value={time} onChange={(e) => setTime(e.target.value)} className="input !w-auto !py-1.5 !text-sm" aria-label={`${r.name} 수령 시간`} />
+      <button type="button" onClick={save} disabled={pending} className="btn !px-3 !py-1.5 !text-sm">{pending ? "저장 중" : "저장"}</button>
+      <button type="button" onClick={() => { setOpen(false); setError(""); }} className="text-xs text-slate-500 underline">취소</button>
+      {error && <span className="basis-full text-xs font-bold text-red-500">{error}</span>}
+    </span>
   );
 }

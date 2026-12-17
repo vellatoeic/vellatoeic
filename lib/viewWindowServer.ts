@@ -19,8 +19,12 @@ export async function cohortUntil(cohort: string) {
 
 // 그 기수 권한 오픈 시각 = 개강일(모든 반 중 가장 이른 수업일, 공휴일 제외) 오전 9시. 수업일이 하나도 없으면 null(막지 않음)
 export async function cohortOpenAt(cohort: string) {
+  return openAtOf(await cohortFirstDay(cohort));
+}
+// 그 기수 개강일(모든 반 중 가장 이른 수업일). 없으면 null
+export async function cohortFirstDay(cohort: string): Promise<string | null> {
   const firsts = await Promise.all((Object.keys(SCHEDULE_CLASSES) as ScheduleClass[]).map(async (k) => (await realDays(cohort, k))[0] ?? ""));
-  return openAtOf(firsts.filter(Boolean).sort()[0] ?? null);
+  return firsts.filter(Boolean).sort()[0] ?? null;
 }
 
 // 학생 종강일 = 학생 반 마지막 수업일

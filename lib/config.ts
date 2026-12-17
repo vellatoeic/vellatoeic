@@ -81,8 +81,17 @@ export const CLASSROOM = "801호"; // 현장 수업 강의실 (바꾸면 학생�
 // 신청서 날짜 칸의 가장 이른 날 · 서버 검사 · 학생 안내 · '교재 받으셨나요?' 팝업이 모두 이 값을 따라가요. 달이 바뀌면 여기에 한 줄 추가
 export const DESK_OPEN: Record<string, string> = { "2027-01": "2026-12-28" };
 /** 그 달 교재를 데스크에서 받을 수 있는 가장 이른 날 (오늘보다 앞이면 오늘) */
-export function deskMinDay(cohort: string | null | undefined, today: string): string {
-  const open = cohort ? DESK_OPEN[cohort] : undefined;
+// openDay = 그 달 개강일(모든 반 중 가장 이른 수업일). 2026-12-17 Vella: 불라방 데스크 수령은 개강 일주일 전부터(너무 일찍 오면 교재가 없어요).
+// DESK_OPEN에 날짜를 적어 둔 달은 그 날짜가 우선, 개강일을 모르면 제한 없음
+export const DESK_DAYS_BEFORE = 7;
+export function deskStartDay(cohort: string | null | undefined, openDay?: string | null): string | null {
+  const fixed = cohort ? DESK_OPEN[cohort] : undefined;
+  if (fixed) return fixed;
+  if (!openDay || !/^\d{4}-\d{2}-\d{2}$/.test(openDay)) return null;
+  return new Date(Date.parse(`${openDay}T00:00:00Z`) - DESK_DAYS_BEFORE * 86400000).toISOString().slice(0, 10);
+}
+export function deskMinDay(cohort: string | null | undefined, today: string, openDay?: string | null): string {
+  const open = deskStartDay(cohort, openDay);
   return open && open > today ? open : today;
 }
 /** 학생이 고른 날이 수령 시작일보다 앞이면 수령 시작일로 (예전 신청 보정용 · DB 값은 그대로) */

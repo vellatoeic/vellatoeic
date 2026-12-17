@@ -1,6 +1,6 @@
 "use client";
 
-import { DESK, DESK_OPEN, deskMinDay, dayLabel } from "@/lib/config";
+import { DESK, deskMinDay, dayLabel } from "@/lib/config";
 import Icon from "@/components/Icon";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { previewApplication, submitApplication, type FormState } from "@/app/actions";
@@ -50,6 +50,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   // 수강 월: 하나뿐이면 자동, 둘이면 기본 선택 없이 꼭 고르기
   const [month, setMonth] = useState<string | null>(months.length === 1 ? months[0].cohort : null);
   const chosen = months.find((m) => m.cohort === month) ?? null;
+  // 데스크 수령 가장 이른 날: 개강(모든 반 중 가장 이른 수업일) 일주일 전부터 · config DESK_OPEN에 적어 둔 달은 그 날짜
+  const openDay = chosen ? Object.values(chosen.windows).map((w) => w.first).filter((d): d is string => !!d).sort()[0] ?? null : null;
+  const deskMin = deskMinDay(month, today, openDay);
   const round = chosen?.round ?? months[0]?.round ?? 1;
   const [course, setCourse] = useState<CourseId | null>(null);
   const [track, setTrack] = useState<Track>("all");
@@ -366,10 +369,11 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           <div className="space-y-2 sm:col-span-2">
             <span className="label">{DESK} 교재 수령 희망 날짜·시간</span>
             <div className="grid grid-cols-2 gap-2">
-              <input key={deskMinDay(month, today)} type="date" name="pickup_date" min={deskMinDay(month, today)} defaultValue={month && DESK_OPEN[month] && DESK_OPEN[month] > today ? DESK_OPEN[month] : undefined} required className="input" aria-label="수령 희망 날짜" />
+              <input key={deskMin} type="date" name="pickup_date" min={deskMin} defaultValue={deskMin > today ? deskMin : undefined} required className="input" aria-label="수령 희망 날짜" />
               <input type="time" name="pickup_time" step={1800} required className="input" aria-label="수령 희망 시간" />
             </div>
-            {month && DESK_OPEN[month] && DESK_OPEN[month] > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 {dayLabel(DESK_OPEN[month])}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
+            {month && deskMin > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 개강 일주일 전인 {dayLabel(deskMin)}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
+            <span className="block rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">수령 날짜·시간은 신청한 뒤에 바꿀 수 없어요. 신중하게 골라 주세요.</span>
             <span className="block text-xs text-slate-500">미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
           </div>
         )}

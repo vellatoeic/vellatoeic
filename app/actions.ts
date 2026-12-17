@@ -1,5 +1,6 @@
 "use server";
 
+import { cohortFirstDay } from "@/lib/viewWindowServer";
 import { recordingDue } from "@/lib/homeworkFormat";
 import { addClassFile, deleteClassFile, listClassFiles } from "@/lib/db";
 import { fileTarget } from "@/lib/classFiles";
@@ -131,7 +132,10 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   if (!/^[가-힣a-zA-Z ]{2,20}$/.test(name)) return { error: "이름을 한글 또는 영문으로 정확히 입력해 주세요." };
   if (kind === "online" && !/^01[0-9]{8,9}$/.test(phone)) return { error: "연락처를 정확히 입력해 주세요. (예: 01012345678)" };
   if (deskPickup && (!/^\d{4}-\d{2}-\d{2}$/.test(pickupDate) || pickupDate < todayKST())) return { error: "교재 받을 날짜를 오늘 이후로 골라 주세요." };
-  if (deskPickup && pickupDate < deskMinDay(cohort, todayKST())) return { error: `${Number(cohort.slice(5))}월 교재는 ${dayLabel(deskMinDay(cohort, todayKST()))}부터 받을 수 있어요. 그날 이후로 골라 주세요.` };
+  if (deskPickup) {
+    const minDay = deskMinDay(cohort, todayKST(), await cohortFirstDay(cohort).catch(() => null));
+    if (pickupDate < minDay) return { error: `${Number(cohort.slice(5))}월 교재는 ${dayLabel(minDay)}부터 받을 수 있어요(개강 일주일 전부터). 그날 이후로 골라 주세요.` };
+  }
   if (deskPickup && !/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupTime)) return { error: "교재 받을 시간을 골라 주세요." };
   if (pickup === "delivery" && address.length < 10) return { error: "택배 받을 주소를 입력해 주세요." };
   if (!social && !/^\d{4}$/.test(pin)) return { error: "강의실 비밀번호를 숫자 4자리로 정해 주세요." };
@@ -1697,6 +1701,18 @@ export async function saveSolveRequests(appId: string, course: string, day: stri
 }
 
 // 관리자: 학생 특이사항(쌤만 보는 메모, 개인번호별 · SQL 63)
+// 관리자: 불라방 데스크 수령 희망 날짜·시간 바꾸기 ([불라방] 현장 수령 표, 2026-12-17 Vella: 학생은 못 바꾸고 쌤만)
+export async function setPickupWhen(id: string, date: string, time: string): Promise<{ ok?: true; error?: string }> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return { error: "날짜를 골라 주세요." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
+  const [a] = await getApplications([id]);
+  if (!a || a.kind !== "online" || a.pickup !== "classroom") return { error: "데스크 수령 신청이 아니에요." };
+  await updateApplication(id, { pickup_date: date, pickup_time: time });
+  revalidatePath("/admin/delivery");
+  return { ok: true };
+}
+
 export async function saveStudentAdminNote(no: string, note: string): Promise<{ ok?: true; error?: string }> {
   if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
   if (!/^[1-9][0-9]{5}$/.test(no)) return { error: "개인번호가 없는 학생이에요." };

@@ -47,3 +47,13 @@ test("데스크 교재 수령 시작일: 1월 교재는 12/28부터 (2026-12-17 
   assert.equal(deskDay("2027-01", "2027-01-02"), "2027-01-02");
   assert.equal(deskDay("2027-01", null), null);
 });
+
+test("데스크 수령은 개강 일주일 전부터 (2026-12-17 Vella) · 적어 둔 날짜가 있는 달은 그 날짜", async () => {
+  const { deskMinDay, deskStartDay } = await import("../lib/config");
+  assert.equal(deskStartDay("2027-02", "2027-02-01"), "2027-01-25");
+  assert.equal(deskMinDay("2027-02", "2027-01-16", "2027-02-01"), "2027-01-25"); // 너무 일찍 신청하면 1/25부터
+  assert.equal(deskMinDay("2027-02", "2027-01-27", "2027-02-01"), "2027-01-27"); // 일주일 안이면 오늘부터
+  assert.equal(deskMinDay("2027-02", "2027-02-10", "2027-02-01"), "2027-02-10"); // 중간 등록생은 오늘부터
+  assert.equal(deskMinDay("2027-02", "2027-01-16", null), "2027-01-16"); // 개강일을 모르면 막지 않아요
+  assert.equal(deskStartDay("2027-01", "2027-01-04"), "2026-12-28"); // 1월: 적어 둔 날짜 = 개강 일주일 전과 같아요
+});

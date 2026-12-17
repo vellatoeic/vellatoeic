@@ -62,7 +62,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const desk: DeskRow[] = online
     .filter((a) => a.pickup === "classroom")
     .sort((a, b) => `${a.pickup_date ?? "9999"} ${a.pickup_time ?? ""}`.localeCompare(`${b.pickup_date ?? "9999"} ${b.pickup_time ?? ""}`) || a.name.localeCompare(b.name, "ko"))
-    .map((a) => ({ id: a.id, name: a.name, depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
+    .map((a) => ({ id: a.id, name: a.name, depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, date: a.pickup_date ?? null, time: a.pickup_time ?? null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
   const academy: Row[] = online
     .filter((a) => a.pickup === "delivery")
     .map((a) => ({ id: a.id, name: a.name, klass: klassOf(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
