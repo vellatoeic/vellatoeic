@@ -381,7 +381,9 @@ async function ReviewShots({ eventId, eventDate, names }: { eventId: string; eve
   const urls = await safe("special.reviewUrls", () => reviewImageUrls(passes.map((x) => x.image_path ?? "").filter(Boolean)), new Map<string, string>());
   const sorted = [...passes].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   const shots = sorted.filter((x) => x.image_path && urls.get(x.image_path));
-  return (
+  const byAdmin = sorted.filter((x) => x.via === "admin"); // 쌤이 이름으로 열어 준 학생 — 눌렀을 때 바로 보이게 접지 않고 보여줘요 (2026-12-17 Vella: 눌러도 변화가 없어 보였어요)
+  return (<>
+    {byAdmin.length > 0 && <p className="mt-2 rounded-2xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><b>쌤이 열어 준 학생 {byAdmin.length}명</b> · {byAdmin.map((x) => names.get(x.application_id) ?? "(이름 없음)").join(" · ")} <span className="text-emerald-700">— 이제 이 학생은 후기 없이 신청할 수 있어요(신청 마감 전까지).</span></p>}
     <details className="mt-2 rounded-2xl bg-[#f3f9fd] p-3 text-sm" open={shots.length > 0 && shots.length <= 6}>
       <summary className="cursor-pointer font-bold text-sky-ink">올라온 후기 {passes.length}명 <span className="font-normal text-slate-500">· 사진 {shots.length}장 (특강 {REVIEW_KEEP_DAYS}일 뒤 {specialDay(shiftDay(eventDate, REVIEW_KEEP_DAYS))}까지 보여요)</span></summary>
       {shots.length > 0 && (
@@ -399,5 +401,5 @@ async function ReviewShots({ eventId, eventDate, names }: { eventId: string; eve
         {sorted.map((x) => `${names.get(x.application_id) ?? "(이름 없음)"}${x.via === "admin" ? "(쌤이 열어 줌)" : x.image_path ? "" : "(사진 없음)"}`).join(" · ")}
       </p>
     </details>
-  );
+  </>);
 }
