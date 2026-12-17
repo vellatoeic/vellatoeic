@@ -1701,6 +1701,24 @@ export async function saveSolveRequests(appId: string, course: string, day: stri
 }
 
 // 관리자: 학생 특이사항(쌤만 보는 메모, 개인번호별 · SQL 63)
+// 학생: 교재 수령 날짜 다시 고르기 — settings pickup_repick(쉼표로 이은 신청 id)에 적힌 신청만 한 번 (2026-12-17 Vella: 수령 시작일 전 날짜를 이미 고른 학생 예외).
+// 본인 신청 · 불라방 데스크 수령 · 납부 완료 · 수령 시작일(개강 일주일 전) 이후 날짜만. 저장하면 목록에서 빠져 다시 못 바꿔요.
+export async function repickPickup(id: string, date: string, time: string): Promise<{ ok?: true; error?: string }> {
+  if (await isViewOnly()) return { error: "보기 전용 중에는 바꿀 수 없어요." };
+  const { apps } = await activeStudentApps();
+  const a = apps.find((x) => x.id === id);
+  const allowed = (await getSetting("pickup_repick")).split(",").map((x) => x.trim()).filter(Boolean);
+  if (!a || !allowed.includes(a.id) || a.kind !== "online" || a.pickup !== "classroom" || a.status !== "paid") return { error: "수령 날짜를 바꿀 수 없는 신청이에요. Vella쌤에게 문의해 주세요." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return { error: "날짜를 골라 주세요." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
+  const minDay = deskMinDay(a.cohort, todayKST(), await cohortFirstDay(a.cohort).catch(() => null));
+  if (date < minDay) return { error: `${dayLabel(minDay)} 이후 날짜로 골라 주세요.` };
+  await updateApplication(a.id, { pickup_date: date, pickup_time: time });
+  await setSetting("pickup_repick", allowed.filter((x) => x !== a.id).join(","));
+  revalidatePath("/class"); revalidatePath(`/my/${a.id}`); revalidatePath("/admin/delivery");
+  return { ok: true };
+}
+
 // 관리자: 불라방 데스크 수령 희망 날짜·시간 바꾸기 ([불라방] 현장 수령 표, 2026-12-17 Vella: 학생은 못 바꾸고 쌤만)
 export async function setPickupWhen(id: string, date: string, time: string): Promise<{ ok?: true; error?: string }> {
   if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
@@ -1709,6 +1727,9 @@ export async function setPickupWhen(id: string, date: string, time: string): Pro
   const [a] = await getApplications([id]);
   if (!a || a.kind !== "online" || a.pickup !== "classroom") return { error: "데스크 수령 신청이 아니에요." };
   await updateApplication(id, { pickup_date: date, pickup_time: time });
+  // 쌤이 고쳐 주면 '다시 고르기' 예외도 끝나요
+  const repick = (await getSetting("pickup_repick")).split(",").map((x) => x.trim()).filter(Boolean);
+  if (repick.includes(id)) await setSetting("pickup_repick", repick.filter((x) => x !== id).join(","));
   revalidatePath("/admin/delivery");
   return { ok: true };
 }

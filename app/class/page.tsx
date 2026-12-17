@@ -47,7 +47,8 @@ import { expireUnpaid } from "@/lib/cancellations";
 import { getApplications } from "@/lib/db";
 import { getStudentIds } from "@/lib/auth";
 import CancelledNotice from "@/components/CancelledNotice";
-import { cohortOpenAt, viewInfo } from "@/lib/viewWindowServer";
+import { cohortOpenAt, cohortFirstDay, viewInfo } from "@/lib/viewWindowServer";
+import PickupRepick from "@/components/PickupRepick";
 import { canViewNow, dayLabelKo, isOpened, openLabel, viewOpen, viewPhase, viewableCohorts } from "@/lib/viewWindow";
 import { signupMonths } from "@/lib/signupMonthsServer";
 import { safe } from "@/lib/safe";
@@ -297,9 +298,14 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     );
   })();
 
+  // 교재 수령 날짜 다시 고르기: 쌤이 열어 준 신청(settings pickup_repick)만 (2026-12-17 Vella)
+  const repickIds = (await safe("pickupRepick", () => getSetting("pickup_repick"), "")).split(",").map((x) => x.trim()).filter(Boolean);
+  const repickApp = apps.find((a) => repickIds.includes(a.id) && a.kind === "online" && a.pickup === "classroom" && a.status === "paid");
+  const repickMin = repickApp ? deskMinDay(repickApp.cohort, today, await safe("cohortFirstDay", () => cohortFirstDay(repickApp.cohort), null)) : "";
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
+      {repickApp && <PickupRepick id={repickApp.id} name={repickApp.name} month={Number(repickApp.cohort.slice(5))} picked={repickApp.pickup_date ? `${specialDay(repickApp.pickup_date)} ${repickApp.pickup_time ?? ""}`.trim() : "날짜"} minDay={repickMin} minLabel={specialDay(repickMin)} desk={DESK} />}
       {apps.some((a) => a.receipt_status === "retry") && <RemindPopup storageKey={`vella-receipt-popup:${today}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
       {apps.some((a) => a.receipt_status === "retry") && (
         <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
