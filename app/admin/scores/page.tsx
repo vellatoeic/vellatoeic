@@ -69,7 +69,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
 
       <div>
         <h2 className="flex items-center gap-2 font-jua text-3xl text-sky-ink"><Icon name="trophy" size={34} />모의고사 성적 (첫토익)</h2>
-        <p className="mt-1 text-sm text-slate-600">첫토익 채점 시스템이 보낸 성적이에요. 답안지의 &apos;수험번호&apos;(개인번호)와 이름이 맞으면 자동 연결되고, 아니면 &apos;확인 필요&apos;에서 연결해요. 회차마다 <b>[공개]</b>를 눌러야 학생에게 점수가 보여요.</p>
+        <p className="mt-1 text-sm text-slate-600">첫토익 채점 시스템이 보낸 성적이에요. 답안지의 &apos;수험번호&apos;(개인번호)와 이름이 맞으면 자동 연결되고, 아니면 &apos;확인 필요&apos;에서 연결해요. 받는 즉시 학생에게 점수가 보여요(자동 공개). 잘못 들어온 회차는 <b>[비공개로]</b>를 눌러 숨길 수 있어요.</p>
         <p className="mt-1 text-xs text-slate-500">개인번호가 있는 학생 {students.length}명{filled > 0 && ` · 방금 ${filled}명에게 새로 줬어요`} · 학생은 메뉴 &apos;모의고사 결과&apos;에서 봐요.</p>
       </div>
       {rejudged !== undefined && <p className="card !bg-emerald-50 text-center font-bold text-emerald-700">다시 판정했어요 · 새로 자동 연결 {rejudged}명</p>}

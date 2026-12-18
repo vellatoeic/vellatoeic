@@ -2574,7 +2574,7 @@ export async function publishedExamIds(ids: string[]): Promise<Set<string>> {
   }
   return new Set((mem.exams ?? []).filter((e) => e.published && ok.includes(e.exam_id)).map((e) => e.exam_id));
 }
-// 받을 때: 회차 이름·날짜만 새로 적고 공개 여부는 그대로 (처음이면 비공개로 만들어져요)
+// 받을 때: 회차 이름·날짜만 새로 적고 공개 여부는 그대로. 처음이면 공개로 만들어져요 (SQL 126, 2026-12-18 Vella: 받는 즉시 학생이 보게 · DB 기본값 published true)
 export async function upsertExamInfo(e: { exam_id: string; title: string; exam_date: string; session: number | null }) {
   const now = new Date().toISOString();
   if (sb) {
@@ -2585,7 +2585,7 @@ export async function upsertExamInfo(e: { exam_id: string; title: string; exam_d
   const list = (mem.exams ??= []);
   const old = list.find((x) => x.exam_id === e.exam_id);
   if (old) Object.assign(old, e, { updated_at: now });
-  else list.push({ ...e, published: false, published_at: null, updated_at: now });
+  else list.push({ ...e, published: true, published_at: now, updated_at: now });
 }
 export async function setExamPublished(examId: string, published: boolean) {
   if (!isUuid(examId)) return;
