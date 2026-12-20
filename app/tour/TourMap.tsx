@@ -6,7 +6,7 @@ import { SLOGAN } from "@/lib/config";
 import Link from "next/link";
 import { Cloud, Tree } from "./TourArt";
 import PlaceArt from "./PlaceArt";
-import { type TourPlace } from "./places";
+import { SIGNUP, type TourPlace } from "./places";
 import { enterTour, readVisited } from "./visited";
 
 // 벨라토익 둘러보기 (2026-12-02 Vella, 학생에게 보이는 글에는 '마을'이라는 말을 쓰지 않아요: 처음 온 방문자·비수강생용 홍보 화면 · 인스타 링크 모음 대신)
@@ -104,11 +104,16 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
             <div className="tour-welcome-art"><img src="/img/tour/welcome.webp?v=1" alt="" width={326} height={520} className="tour-img" decoding="async" draggable={false} /></div>
             <p className="tour-kicker">토익의 시작, 벨라토익</p>
             <h2 className="tour-slogan">혼토익에 지친 모두 드루와!</h2>
-            <p className="tour-text">토익 공부, 시작해 볼래요?</p>
             {/* 두 갈래 (2026-12-02 Vella): 처음 온 방문자는 지도로, 이미 등록한 학생은 사이트 첫 화면(교재 신청 · 강의실)으로 */}
-            <div className="tour-choice">
-              <button type="button" className="tour-btn main" onClick={closeWelcome}>시작할게요!<small>지도에서 둘러보기</small></button>
-              <a href="/" className="tour-btn" onClick={closeWelcome}>등록 완료했어요<small>교재 신청 · 강의실로 가기</small></a>
+            {/* 2026-12-20 Vella: 첫 팝업에서 바로 수강 신청으로 — 신청 두 버튼이 먼저, 둘러보기 · 등록 완료는 그 아래 작게 */}
+            <p className="tour-choice-t">수강 신청하러 가기</p>
+            <div className="tour-choice two">
+              <a className="tour-btn main" href={SIGNUP.onsite} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>현장 강의 <span aria-hidden="true">↗</span><small>서면센터 강의실에서</small></a>
+              <a className="tour-btn main" href={SIGNUP.live} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>불라방 <span aria-hidden="true">↗</span><small>집에서 실시간 라이브</small></a>
+            </div>
+            <div className="tour-choice two sub">
+              <button type="button" className="tour-btn" onClick={closeWelcome}>먼저 둘러볼게요<small>지도에서 둘러보기</small></button>
+              <a href="/" className="tour-btn" onClick={closeWelcome}>등록 완료했어요<small>교재 신청 · 강의실</small></a>
             </div>
             <label className="tour-skip"><input type="checkbox" checked={skipWeek} onChange={(e) => setSkipWeek(e.target.checked)} /> 일주일간 보지 않기</label>
           </div>

@@ -1,4 +1,5 @@
 import TourMap from "./TourMap";
+import SignupCta from "./SignupCta";
 import { PLACES } from "./places";
 import { pageMeta } from "@/lib/seo";
 import { TOUR_OPEN } from "@/lib/tourOpen";
@@ -15,11 +16,14 @@ export default async function TourPage({ searchParams }: { searchParams: Promise
   return (
     <div className="tour-wrap">
       <header className="tour tour-head">
-        <span className="k">처음 오셨나요?</span>
+        <span className="k">토익의 시작, 벨라토익</span>
         <h1>벨라토익 둘러보기</h1>
         {/* 문장 중간에서 줄이 잘리지 않게 문장마다 한 덩어리 (2026-12-07 Vella: '들어가 보세요.'에서 줄 바꿈) */}
-        <p><span className="tour-nb">궁금한 건물을 눌러 들어가 보세요.</span> <span className="tour-nb">수업 방법부터 후기까지 한눈에 볼 수 있어요.</span></p>
+        <p>필요한 것만 제대로, 한 달 16회 토익 수업</p>
       </header>
+      {/* 신청이 먼저 (2026-12-20 Vella: 지도보다 수강 신청으로 바로 이어지게) → 그 아래 지도는 '더 알아보기' */}
+      <div className="tour tour-top"><SignupCta /></div>
+      <p className="tour tour-maplead"><span className="tour-nb">더 알아보고 싶다면 건물을 눌러 보세요.</span> <span className="tour-nb">수업 방법부터 후기까지 한눈에 볼 수 있어요.</span></p>
       {!tone && <p className="tour-compare">예전 수채 지도예요 · <a href="/tour">지금 지도 보기</a></p>}
       <TourMap places={PLACES} tone={tone} />
     </div>

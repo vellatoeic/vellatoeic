@@ -7,6 +7,8 @@ export type TourPlace = { id: string; name: string; tag: string; title: string; 
 
 const YBM = "https://www.ybmedu.com/seomyon/vellatoeic";
 const YBM_ONLINE = "https://www.ybmedu.com/seomyon/vellatoeic?fireYn=1";
+// 수강 신청(YBM 서면 등록 페이지): 환영 인사 · 지도 위 · 건물 화면 아래의 신청 버튼이 함께 써요
+export const SIGNUP = { onsite: YBM, live: YBM_ONLINE };
 const YOUTUBE = "https://www.youtube.com/@vella_toeic";
 const YBM_LECTURE = "https://toeic.ybmclass.com/toeic/toeic_teacher_detail_v2.asp?tchr_no=278"; // YBM 인강 벨라쌤 강좌 (2026-12-04 Vella)
 const PLAYLIST = "https://youtube.com/playlist?list=PLwnFC5mkHgK0SKn9B9ZhIhWMaeQYExn9H"; // 수업 시간에 트는 음악 (유튜브 DAWNTABLE PLAYLIST)

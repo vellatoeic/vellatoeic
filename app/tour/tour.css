@@ -248,3 +248,20 @@
 .tour-photos { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tour-photos button { padding: 0; border-radius: 16px; overflow: hidden; cursor: zoom-in; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(18, 64, 92, .15); }
 .tour-photos img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+/* 수강 신청 유도 (2026-12-20): 지도 위 · 건물 화면 아래 · 환영 인사 */
+.tour.tour-top { padding: 6px 12px 0; }
+.tour-cta { margin: 0 auto; max-width: 30rem; border-radius: 24px; background: #fff; padding: 14px 14px 12px; text-align: center; box-shadow: 0 6px 18px rgba(18, 64, 92, .1); }
+.tour-cta.sm { margin-top: 18px; }
+.tour-cta-t, .tour-choice-t { font-size: .92rem; font-weight: 800; color: #12405c; }
+.tour-choice-t { margin-top: 12px; }
+.tour-cta-row, .tour-choice.two { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tour-cta .tour-btn, .tour-choice.two .tour-btn { padding: 12px 8px; font-size: 1rem; }
+.tour-cta .tour-btn small, .tour-choice.two .tour-btn small { display: block; margin-top: 2px; font-size: .74rem; font-weight: 600; opacity: .88; }
+.tour-choice.two.sub .tour-btn { padding: 9px 8px; font-size: .88rem; }
+.tour-cta-sub { margin-top: 10px; font-size: .8rem; color: #4c7189; }
+.tour-cta-sub a { font-weight: 800; color: #2b8fc7; text-decoration: underline; text-underline-offset: 3px; }
+.tour.tour-maplead { padding: 14px 12px 0; text-align: center; font-size: .84rem; color: #4c7189; }
+@media (max-width: 899px) { .tour-cta-sub .tour-nb, .tour-maplead .tour-nb { display: block; } .tour-cta-sub .sep { display: none; } }
+/* 환영 인사 캐릭터는 작게 (2026-12-20 Vella: 캐릭터가 커서 글보다 눈길이 가요) */
+.tour-welcome-art { width: auto; margin: 0 auto 2px; }
+.tour-welcome-art .tour-img { max-height: 84px; margin: 0 auto; }
