@@ -88,6 +88,15 @@ export function answerLabel(body: string): string | null {
   return null;
 }
 
+// 이름 붙은 답안 표 (2026-12-21 Vella: 전치사 2 빈칸 채우기도 단어 테스트처럼 답안 버튼으로 채점):
+// 글에 '[전치사 2 답안]' 줄이 있으면 DB(voca_answers · course 'set:전치사 2' · test_no 0)의 표를 [전치사 2 답안 보기]로 접어서 보여줘요.
+// '[단어 테스트 답안]'은 예전 뜻(사진 접기) 그대로라 여기서는 빼요. 표가 DB에 없으면 아무것도 안 나와요.
+export function answerSetName(body: string): string | null {
+  const name = (answerLabel(body) ?? "").replace(/답안/g, "").trim();
+  return name && !/단어\s*테스트/.test(name) ? name : null;
+}
+export const answerSetCourse = (name: string) => `set:${name}`;
+
 export function homeworkSections(body: string): HwSection[] {
   const out: HwSection[] = [];
   let cur: HwSection | null = null;

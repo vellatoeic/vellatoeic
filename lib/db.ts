@@ -1884,7 +1884,7 @@ export async function saveHomeworkRequest(r: HomeworkRequest) {
 }
 
 // 단어 테스트 답안 (SQL 67 voca_answers: 반 · 테스트 번호 · [단어, 뜻] 목록). 필요한 번호만 읽어요.
-export type VocaKey = { test_no: number; items: [string, string][] };
+export type VocaKey = { test_no: number; items: [string, string, number?][] }; // 세 번째 값 = 표의 번호(이름 붙은 답안 표만 · 없으면 순서대로)
 export async function listVocaKeys(course: string, nos: number[]): Promise<VocaKey[]> {
   if (!sb || nos.length === 0) return [];
   const { data, error } = await sb.from("voca_answers").select("test_no, items").eq("course", course).in("test_no", nos);

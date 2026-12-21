@@ -185,3 +185,11 @@ test("숙제 사진 돌리기: 코멘트 핀도 사진과 같은 방향으로 �
   for (let i = 0; i < 4; i++) p = turnPoint(p.x, p.y, 1);
   assert.ok(near(p, { x: 0.3, y: 0.7 }));
 });
+
+test("이름 붙은 답안 표: '[전치사 2 답안]' 줄의 이름만 뽑고, '[단어 테스트 답안]'은 빼요", async () => {
+  const { answerSetName, answerSetCourse } = await import("../lib/homeworkFormat");
+  assert.equal(answerSetName("RC\n\n1. 개념집 36p\n[전치사 2 답안]\n"), "전치사 2");
+  assert.equal(answerSetName("RC\n\n1. 단어일기 DAY 3\n[단어 테스트 답안]"), null);
+  assert.equal(answerSetName("RC\n\n1. 문제집 27p"), null);
+  assert.equal(answerSetCourse("전치사 2"), "set:전치사 2");
+});

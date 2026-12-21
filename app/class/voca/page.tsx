@@ -37,7 +37,7 @@ export default async function VocaPage() {
   if (open === 0) return shell(<p className="card text-center text-slate-600">개강일부터 단어일기 DAY 1이 열려요.</p>);
 
   const keys = await safe("voca.keys", () => listVocaKeys("start", Array.from({ length: open }, (_, i) => i + 1)), []);
-  const days = keys.map((k) => ({ no: k.test_no, items: k.items })).filter((d) => d.items?.length).sort((a, b) => a.no - b.no);
+  const days = keys.map((k) => ({ no: k.test_no, items: (k.items ?? []).map(([w, m]) => [w, m] as [string, string]) })).filter((d) => d.items?.length).sort((a, b) => a.no - b.no);
   if (days.length === 0) return shell(<p className="card text-center text-slate-600">단어가 아직 준비되지 않았어요. 잠시 후 다시 들어와 주세요.</p>);
 
   return shell(
