@@ -11,7 +11,7 @@ import AddToHome from "@/components/AddToHome";
 import BookReceived from "@/components/BookReceived";
 import { activeStudentApps } from "@/lib/student";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
-import { BRING_BOOKS_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
+import { BRING_BOOKS_TEXT, BULK_DELIVERY_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
 import { kstDate } from "@/lib/studentDays";
 import { depositDeadline, expireUnpaid, ruleFrom } from "@/lib/cancellations";
 import DepositCountdown from "@/components/DepositCountdown";
@@ -124,7 +124,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
             {a.pickup === "delivery"
               ? a.status === "shipped"
                 ? <>교재를 택배로 보냈어요.<br />곧 도착해요!</>
-                : <><b className="font-jua text-xl text-sky-ink">불라방 택배 접수 완료!</b><br />다다다닥 달려갑니다 <Icon name="parcel" size={20} /><br /><span className="text-base text-slate-500">발송 이후 수령일까지 평일 기준 2~3일 소요됩니다.</span></>
+                : <><b className="font-jua text-xl text-sky-ink">불라방 택배 접수 완료!</b><br />다다다닥 달려갑니다 <Icon name="parcel" size={20} /><br /><span className="text-base text-slate-500">{!lateDelivery && <><b className="text-sky-ink">{BULK_DELIVERY_TEXT}</b><br /></>}발송 이후 수령일까지 평일 기준 2~3일 소요됩니다.</span></>
               : a.kind === "onsite"
                 ? <>납부가 확인됐어요.<br />첫 수업 날 {CLASSROOM}에서 교재를 일괄 지급해요.<br />수강 시간에 맞춰 등원해 주세요!</>
                 : a.status === "shipped"

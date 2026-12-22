@@ -7,7 +7,7 @@ import { previewApplication, submitApplication, type FormState } from "@/app/act
 import type { ReceiptResult } from "@/app/receiptActions";
 import { classTextWithLevel, type ReceiptClass } from "@/lib/receipt/classes";
 import ReceiptStep from "./ReceiptStep";
-import { BRING_BOOKS_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
+import { BRING_BOOKS_TEXT, BULK_DELIVERY_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
 import { scheduleClassFor } from "@/lib/schedule";
 import {
   BOOKS, COURSES, KINDS, TRACKS, PICKUPS, SHIPPING_FEE, TIME_SLOTS, slotsFor, booksFor, isAlt, calcAmount, slotLabel, todayKST, won,
@@ -331,7 +331,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           {/* 개강 직전(학생 반 첫 수업일 3일 전 ~ 마지막 수업일)에 택배를 고르면 안내만 (막지는 않아요) */}
           {pickup === "delivery" && chosen && course && (() => {
             const w = chosen.windows[scheduleClassFor(course, track)];
-            return w && lateDeliveryWarning(today, w.first, w.last) ? <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p> : null;
+            if (!w) return null;
+            return lateDeliveryWarning(today, w.first, w.last)
+              ? <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>
+              : <p className="mt-2 rounded-xl bg-sky-soft p-3 text-sm text-sky-ink"><Icon name="parcel" size={18} className="mr-1" /><b>{BULK_DELIVERY_TEXT}</b> 발송 이후 수령까지 평일 2~3일 걸려요.</p>;
           })()}
         </div>
       )}

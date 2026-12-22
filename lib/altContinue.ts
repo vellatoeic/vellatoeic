@@ -46,6 +46,8 @@ export function lateDeliveryWarning(today: string, first: string | null, last: s
   const from = new Date(Date.parse(`${first}T00:00:00Z`) - 3 * 86400000).toISOString().slice(0, 10);
   return today >= from && today <= last;
 }
+// 일찍 신청한 택배 학생 안내 (2026-12-22 Vella: 개강일 전 일괄 발송 · 발송일은 정해 두지 않아 날짜를 쓰지 않아요). 개강 직전·개강 뒤 신청(위 lateDeliveryWarning)에는 보여주지 않아요.
+export const BULK_DELIVERY_TEXT = "교재는 개강일 전에 일괄 발송돼요.";
 export const LATE_DELIVERY_TEXT = `지금 신청하면 첫 수업 전에 교재가 도착하기 어려워요 (평일 2~3일). ${DESK} 수령을 추천해요.`;
 
 // ── 이미 들어온 신청 점검 (관리자 '⚠️ 격일반 확인 필요') ──
