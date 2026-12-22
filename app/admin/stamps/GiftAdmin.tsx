@@ -1,4 +1,5 @@
 import Icon from "@/components/Icon";
+import Link from "next/link";
 import { cohortLabel, todayKST } from "@/lib/config";
 import { listGiftDraws, listGiftItems } from "@/lib/db";
 import { cohortBoards, kindText, klassText, type StudentBoard } from "@/lib/gifts";
@@ -7,6 +8,8 @@ import { cycleAttendance, cycleHomework, deleteGiftAction, markGiftSent, saveGif
 import CopyText from "../CopyText";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import SelectAll from "../SelectAll";
+import AutoRefresh from "../tests/AutoRefresh";
+import { barPercent, stickerRanks } from "@/lib/stickerRank";
 
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const line = (b: StudentBoard) => `${b.app.name}\t${klassText(b.app)}\t${kindText(b.app)}`;
@@ -24,6 +27,9 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
   const used = (id: string) => draws.filter((d) => d.gift_id === id).length;
   const qq = q.replace(/\s/g, "").toUpperCase();
   const shown = qq ? draws.filter((d) => d.name.replace(/\s/g, "").includes(q.replace(/\s/g, "")) || d.code.includes(qq)) : draws;
+  // 스티커 순위: 출석 스티커 + 숙제 별 개수 (선물 대상만, 같은 개수는 공동 등수)
+  const ranks = stickerRanks(targets.map((b) => ({ id: b.app.id, name: b.app.name, score: b.status.attended + b.status.hw, note: klassText(b.app) })));
+  const full = Math.max(0, ...targets.map((b) => b.status.total + b.status.hwTotal));
   const who = (b: StudentBoard) => (
     <span><b className="text-sky-ink">{b.app.name}</b> <span className="text-xs text-slate-500">{klassText(b.app)} · {kindText(b.app)}</span></span>
   );
@@ -37,6 +43,41 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
           <button className="btn-ghost !py-1.5 text-sm">기수 보기</button>
           <span className="text-xs text-slate-500">완성 = 출석 전부(지각 포함) + 마지막 수업일 뺀 숙제 전부 · 격일반·환불 제외 · 중간 등록생은 신청 후 수업일</span>
         </form>
+
+        <div className="rounded-2xl bg-white p-3 ring-1 ring-sky-main">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="trophy" size={22} />스티커 순위 · 1~5등</p>
+            <AutoRefresh storageKey="vella-sticker-rank-auto-refresh" />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">출석 + 숙제 별 개수 · 다 모으면 {full}개 · 같은 개수는 공동 등수 · 격일반 제외</p>
+          {ranks.length === 0 ? <p className="mt-2 text-sm text-slate-400">아직 스티커를 모은 학생이 없어요.</p> : (
+            <ol className="mt-3 space-y-3">
+              {ranks.map((g) => (
+                <li key={g.rank} className="grid grid-cols-[3rem_1fr] items-start gap-x-2">
+                  <span className={`mt-0.5 rounded-full py-1 text-center text-sm font-extrabold ${g.rank === 1 ? "bg-sky-ink text-white" : "bg-sky-soft text-sky-ink"}`}>{g.rank}등</span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <div className="h-7 flex-1 overflow-hidden rounded-full bg-sky-soft">
+                        <div className={`flex h-full items-center justify-end rounded-full pr-2.5 text-xs font-extrabold text-white ${g.rank === 1 ? "bg-sky-ink" : "bg-sky-deep"}`} style={{ width: `${barPercent(g.score, full)}%` }}>{g.score}개</div>
+                      </div>
+                      <span className="w-12 shrink-0 text-right text-sm font-bold text-slate-600">{g.people.length}명</span>
+                    </div>
+                    <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-sm">
+                      {g.people.slice(0, 12).map((p) => <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note} className="font-bold text-sky-ink hover:underline">{p.name}</Link>)}
+                    </p>
+                    {g.people.length > 12 && (
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-xs text-sky-deep">외 {g.people.length - 12}명 더 보기</summary>
+                        <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5">{g.people.slice(12).map((p) => <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note} className="font-bold text-sky-ink hover:underline">{p.name}</Link>)}</p>
+                      </details>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {ranks.length > 0 && <div className="mt-2 flex justify-end"><CopyText label="순위 복사" text={ranks.flatMap((g) => g.people.map((p) => `${g.rank}등\t${g.score}개\t${p.name}\t${p.note ?? ""}`)).join("\n")} /></div>}
+        </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
           {[["sparkle", "완성", done.length], ["hourglass", "마지막 날 출석만", lastOnly.length], ["dot", "1~2개 모자람", near.length]].map(([ic, t, n]) => (

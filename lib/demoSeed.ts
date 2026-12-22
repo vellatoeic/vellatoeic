@@ -78,4 +78,23 @@ async function seed() {
     cohort: next, kind: "online", course: "start", track: "all", continuing: false, slot: "am", pickup_date: `${next}-02`, pickup_time: "10:00",
     books: ["concept", "start_rc", "lc2"], pickup: "classroom", name: "정하린", phone: "01034567890", depositor: "정하린", address: null, amount: 30000, pin_hash: hashPin("1234"),
   });
+
+  // 스티커 순위 화면 확인용 (VELLA_DEMO_RANK=1 일 때만): 이번 달 시작반 종합 오전 학생 8명, 출석·숙제를 조금씩 다르게
+  if (process.env.VELLA_DEMO_RANK === "1") {
+    const names = ["김하늘", "오지후", "한서진", "윤도현", "강예린", "송민서", "임채원", "조은우"];
+    for (const [n, name] of names.entries()) {
+      const id = await createApplication({
+        cohort, kind: n % 2 ? "online" : "onsite", course: "start", track: "all", continuing: false, slot: n % 3 ? "am" : "pm", pickup_date: null, pickup_time: null,
+        books: ["concept", "start_rc", "lc2"], pickup: "classroom", name, phone: null, depositor: name, address: null, amount: 30000, pin_hash: hashPin("1234"),
+      });
+      await updateApplication(id, { status: "paid" });
+      const app = (await getApplication(id))!;
+      app.created_at = `${shiftMonth(cohort, -1)}-25T03:00:00Z`;
+      const skip = [0, 0, 1, 2, 2, 4, 7, 11][n]; // 빠진 스티커 수 (공동 등수가 나오게)
+      for (const [i, d] of (await classDaysOf(app)).filter((x) => x < today).entries()) {
+        if (i >= skip / 2) await addAttendance(id, d);
+        if (i >= skip - Math.floor(skip / 2)) await addHomeworkSticker(id, d, `${d}T13:00:00Z`);
+      }
+    }
+  }
 }

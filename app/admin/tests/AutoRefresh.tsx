@@ -8,14 +8,14 @@ const KEY = "vella-tests-auto-refresh";
 
 // 새 제출 결과 불러오기: 기본은 꺼짐 → [새로고침] 버튼으로. 켜면 화면이 보이는 동안 30초마다.
 // (켜기/끄기는 이 기기에만 기억해요. 전송량을 아끼려고 5초 → 30초로 늘렸어요)
-export default function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
+export default function AutoRefresh({ seconds = 30, storageKey = KEY }: { seconds?: number; storageKey?: string }) {
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [pending, start] = useTransition();
   const [at, setAt] = useState("");
   useEffect(() => {
-    try { setOn(localStorage.getItem(KEY) === "1"); } catch {}
-  }, []);
+    try { setOn(localStorage.getItem(storageKey) === "1"); } catch {}
+  }, [storageKey]);
   const refresh = () => start(() => {
     router.refresh();
     setAt(new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
@@ -28,7 +28,7 @@ export default function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   const toggle = () => {
     const next = !on;
     setOn(next);
-    try { localStorage.setItem(KEY, next ? "1" : "0"); } catch {}
+    try { localStorage.setItem(storageKey, next ? "1" : "0"); } catch {}
   };
   return (
     <div className="print:hidden flex flex-wrap items-center gap-2 text-sm">
