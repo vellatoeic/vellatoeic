@@ -470,14 +470,15 @@ export async function getLecture(id: string): Promise<Lecture | null> {
   return mem.lectures.find((l) => l.id === id) ?? null;
 }
 
-export async function addLecture(l: Omit<Lecture, "id" | "created_at">) {
+// created_at을 주면 그 시각으로 (유튜브 자동 연결: 방송이 실제로 켜진 시각 → 라이브 버튼이 '가장 늦게 켠 방송'을 고르게)
+export async function addLecture(l: Omit<Lecture, "id" | "created_at"> & { created_at?: string }) {
   forget("lectures:");
   if (sb) {
     const { error } = await sb.from("lectures").insert(l);
     if (error) throw error;
     return;
   }
-  mem.lectures.push({ ...l, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+  mem.lectures.push({ created_at: new Date().toISOString(), ...l, id: crypto.randomUUID() });
 }
 
 export async function updateLecture(id: string, patch: Omit<Lecture, "id" | "created_at">) {

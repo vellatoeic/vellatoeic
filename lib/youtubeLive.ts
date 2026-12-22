@@ -147,7 +147,7 @@ export async function syncLive(force = false): Promise<string[]> {
   const plan = planAuto(rows, casts, today, todays, (row) => sessionNo(row.courses.includes("start") ? startDays : solveDays, today));
   const added: string[] = [];
   for (const p of plan) {
-    for (const target of targetsOf(p.row)) await addLecture({ cohort, ...target, title: p.title, youtube_id: p.cast.id, class_day: today });
+    for (const target of targetsOf(p.row)) await addLecture({ cohort, ...target, title: p.title, youtube_id: p.cast.id, class_day: today, created_at: new Date(Date.parse(p.cast.start)).toISOString() }); // 올린 시각 = 방송을 켠 시각 (끝난 방송을 뒤늦게 채워도 지금 방송보다 앞에 오게)
     added.push(p.title);
     // 지금 켜져 있는 방송만 알려요 (끝난 방송을 뒤늦게 채운 것은 알리지 않아요)
     if (live.some((c) => c.id === p.cast.id)) await safe("push.live", async () => (await import("./pushLive")).notifyLive({ cohort, day: today, title: p.title, targets: targetsOf(p.row), admins: true }), undefined, 9000);
