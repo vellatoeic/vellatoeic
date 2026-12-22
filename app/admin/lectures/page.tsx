@@ -15,13 +15,18 @@ import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import { classCohortNow } from "@/lib/classCohort";
 import { cohortUntil } from "@/lib/viewWindowServer";
 import { todayKST } from "@/lib/config";
+import YoutubeAuto from "./YoutubeAuto";
+import { syncLive, youtubeStatus } from "@/lib/youtubeLive";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
-export default async function Lectures({ searchParams }: { searchParams: Promise<{ old?: string; d?: string }> }) {
+export default async function Lectures({ searchParams }: { searchParams: Promise<{ old?: string; d?: string; yt?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
-  const { old, d } = await searchParams;
+  const { old, d, yt } = await searchParams;
+  // 유튜브 방송 자동 연결: 강의 관리를 열 때도 한 번 확인해요 (수업 시간 · 25초에 한 번)
+  await safe("lectures.syncLive", () => syncLive(), [] as string[], 6000);
+  const ytStatus = await safe("lectures.ytStatus", () => youtubeStatus(), null);
   const now = await classCohortNow(); // 강의는 지금 수업 중인 기수가 기본
   const all = await listLectures();
   const today = todayKST();
@@ -75,6 +80,8 @@ export default async function Lectures({ searchParams }: { searchParams: Promise
       </nav>
       {!isClassDay && <p className="rounded-2xl bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-700">{dateLabel(day)}은 [일정표]에 없는 날이에요. 보강·특별 수업이면 그대로 올려도 돼요.</p>}
       <LectureBoard cohort={dayCohort} date={day} dateText={`${cohortLabel(dayCohort)} ${sessionText ? `${sessionText}회 · ` : ""}${dateLabel(day)}`} rows={rows} />
+
+      {ytStatus && <YoutubeAuto status={ytStatus} result={yt} />}
 
       <details className="card !p-4">
         <summary className="cursor-pointer font-jua text-lg text-sky-ink">직접 골라 올리기 (방학 시간표·특별 수업)</summary>

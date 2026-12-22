@@ -75,6 +75,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
   const done = days.filter((d) => d <= today).length;
   const next = days.find((d) => d > today) ?? null;
 
+  await safe("dash.syncLive", async () => (await import("./youtubeLive")).syncLive(), [] as string[], 3500); // 유튜브 방송 자동 연결 (수업 시간 · 25초에 한 번)
   const [lectures, stamps, tests, audio, missions, specials, chat] = await Promise.all([
     safe("dash.lectures", () => listLectures([cohort]), []),
     safe("dash.stamps", () => listStamps([app.id]), { attendance: [], homework: [] }),
@@ -108,7 +109,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
   // 라이브 링크는 개강일 오전 9시부터 (그 전엔 '곧 시작'만)
   const openAt = await safe("dash.openAt", () => cohortOpenAt(cohort), null);
   const live = state.open
-    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures, state.slot, { [app.id]: days }) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
+    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures, state.slot, { [app.id]: days }, today) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
     : { open: false as const, next: state.next };
 
   const myAttendance = stamps.attendance.filter((s) => s.app_id === app.id && days.includes(s.day));

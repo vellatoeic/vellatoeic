@@ -36,9 +36,10 @@ export function canOpenLecture(apps: Application[], lecture: Lecture | null, day
 }
 
 // 라이브 입장 버튼이 연결할 링크: 이 신청이 볼 수 있는 강의 중 고른 시간대(또는 구분 없는) 가장 최근 것
-export function liveLinkFor(a: Application, lectures: Lecture[], slot: TimeSlot, days?: ClassDays) {
+// today를 주면 그날 수업 강의만 (2026-12-22 Vella: 라이브는 무조건 당일 방송 — 오늘 링크가 아직 없으면 '라이브 곧 시작', 어제 강의로 보내지 않아요)
+export function liveLinkFor(a: Application, lectures: Lecture[], slot: TimeSlot, days?: ClassDays, today?: string) {
   return lectures
-    .filter((l) => covers(a, l, days) && (!l.slot || l.slot === slot))
+    .filter((l) => covers(a, l, days) && (!l.slot || l.slot === slot) && (!today || lectureDay(l) === today))
     .sort((x, y) => y.created_at.localeCompare(x.created_at))[0] ?? null;
 }
 

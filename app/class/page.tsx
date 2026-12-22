@@ -223,6 +223,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const notOpened = paid.filter((a) => inWindow(a) && !viewable(a) && view.get(a.id)?.openAt).sort((x, y) => x.cohort.localeCompare(y.cohort));
   // 강의는 열람 가능한 신청의 기수만 읽어요 (연장 기간 포함, 끝난 기수는 읽지 않아요)
   const lectureCohorts = viewableCohorts(paid, view, today);
+  // 유튜브 방송 자동 연결: 수업 시간에 켜진 방송을 확인해 오늘 수업 칸에 올려요 (25초에 한 번 · 실패해도 화면은 그대로)
+  await safe("class.syncLive", async () => (await import("@/lib/youtubeLive")).syncLive(), [] as string[], 3500);
   const lectures = lectureCohorts.length ? await listLectures(lectureCohorts) : [];
   const nextMonth = nextMonthOf(today);
   // 그 신청의 다음 달 신청이 있는지 (연장 안내에서 '다음 달 수업도 함께해요' 버튼을 띄울지)
@@ -280,7 +282,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </div>
       );
     }
-    const link = liveLinkFor(liveApp, lectures, state.slot, classDays);
+    const link = liveLinkFor(liveApp, lectures, state.slot, classDays, today);
     const chatName = liveApp.kind === "online" ? liveApp.name : undefined; // 불라방: 유튜브 채팅창에 이름 남기기 (2026-12-08 Vella)
     return link ? (
       <div>

@@ -1,12 +1,32 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { forget, memo } from "./requestMemo";
-import { createHmac, scryptSync, timingSafeEqual, randomBytes } from "crypto";
+import { createHmac, scryptSync, timingSafeEqual, randomBytes, createCipheriv, createDecipheriv, createHash } from "crypto";
 import { isPreview } from "./db";
 
 const SECRET =
   process.env.SESSION_SECRET ||
   (isPreview ? "preview-secret" : (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "") + (process.env.ADMIN_PASSWORD ?? ""));
+
+// DB에 두는 비밀 값 암호화 (AES-256-GCM · 열쇠는 서버 환경변수에서만 만들어요). SESSION_SECRET·관리자 비밀번호를 바꾸면 다시 연결해야 해요.
+const boxKey = () => createHash("sha256").update(`box:${SECRET}`).digest();
+export function boxSeal(plain: string): string {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", boxKey(), iv);
+  const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
+}
+export function boxOpen(sealed: string): string | null {
+  try {
+    const [iv, tag, body] = sealed.split(".").map((x) => Buffer.from(x, "base64url"));
+    if (!iv || !tag || !body) return null;
+    const d = createDecipheriv("aes-256-gcm", boxKey(), iv);
+    d.setAuthTag(tag);
+    return Buffer.concat([d.update(body), d.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}
 
 function sign(v: string) {
   return createHmac("sha256", SECRET).update(v).digest("base64url");
@@ -96,7 +116,7 @@ function unsealTimed<T>(raw: string | undefined, maxMs: number): T | null {
 // 구글·카카오로 보내기 전 확인값 (state, PKCE): 10분, 로그인 주소(/api/auth)에만 보내요
 // l = 강의실 [연결하기] 버튼에서 왔어요 (이미 로그인한 신청을 그대로 연결)
 // a = 관리자 로그인(login) · 관리자 계정 등록(add)
-export type OAuthState = { p: string; s: string; v: string; n: string; l?: boolean; a?: "login" | "add" };
+export type OAuthState = { p: string; s: string; v: string; n: string; l?: boolean; a?: "login" | "add" | "yt" }; // yt = 유튜브 방송 자동 연결 (관리자만)
 const OAUTH_MS = 10 * 60 * 1000;
 export async function setOAuthState(st: OAuthState) {
   (await cookies()).set("vella_oauth", sealTimed(st), { ...cookieOpts, path: "/api/auth", maxAge: OAUTH_MS / 1000 });

@@ -676,6 +676,21 @@ export async function uploadBoardLectures(_: FormState, fd: FormData): Promise<F
   return { ok: `${dateLabel(date)} 수업 ${filled.length}칸을 올렸어요 (학생 반 ${count}곳에 연결).` };
 }
 
+// 유튜브 방송 자동 연결: [지금 확인] · [연결 끊기] (관리자만)
+export async function checkYoutubeNow() {
+  if (!(await isAdmin())) return;
+  const { syncLive } = await import("@/lib/youtubeLive");
+  await safe("youtube.checkNow", () => syncLive(true), [] as string[], 9000);
+  revalidatePath("/class");
+  revalidatePath("/admin/lectures");
+}
+export async function unlinkYoutube() {
+  if (!(await isAdmin())) return;
+  const { disconnectYoutube } = await import("@/lib/youtubeLive");
+  await disconnectYoutube();
+  revalidatePath("/admin/lectures");
+}
+
 // 올린 강의의 제목·링크·기수·반·RC/LC 고치기 (잘못된 값이면 그대로 둬요)
 export async function editLecture(fd: FormData) {
   if (!(await isAdmin())) return;

@@ -452,7 +452,7 @@ export const listLectures = (cohort?: string | string[]) => {
 async function listLecturesRaw(cohorts?: string[]): Promise<Lecture[]> {
   if (cohorts && cohorts.length === 0) return [];
   if (sb) {
-    let q = sb.from("lectures").select("id,cohort,course,part,slot,title,youtube_id,created_at").order("created_at", { ascending: true });
+    let q = sb.from("lectures").select("id,cohort,course,part,slot,title,youtube_id,created_at,class_day").order("created_at", { ascending: true });
     if (cohorts) q = q.in("cohort", cohorts);
     const { data, error } = await q;
     if (error) throw error;
@@ -1491,6 +1491,31 @@ export function allSettings(): Promise<Record<string, string>> {
     const rows = await allRows<{ key: string; value: string | null }>((from, to) => db.from("settings").select("key,value").order("key").range(from, to));
     return Object.fromEntries(rows.map((r) => [r.key, r.value ?? ""]));
   });
+}
+
+// 서버만 쓰는 비밀 값 (SQL 135 app_secrets · 유튜브 연결 정보 등). settings와 따로라 화면 설정과 함께 읽히지 않아요.
+const memSecrets: Record<string, string> = {};
+export async function getSecret(k: string): Promise<string> {
+  if (!sb) return memSecrets[k] ?? "";
+  const { data, error } = await sb.from("app_secrets").select("value").eq("key", k).maybeSingle();
+  if (error) throw error;
+  return (data?.value as string | undefined) ?? "";
+}
+export async function setSecret(k: string, v: string) {
+  if (!sb) { memSecrets[k] = v; return; }
+  const { error } = await sb.from("app_secrets").upsert({ key: k, value: v, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+// 확인 순번 잡기: 마지막 확인이 before보다 오래됐을 때만 지금 시각으로 바꾸고 true (여러 서버가 동시에 유튜브를 부르지 않게)
+export async function claimSecretTick(k: string, beforeIso: string, nowIso: string): Promise<boolean> {
+  if (!sb) { if ((memSecrets[k] ?? "") >= beforeIso) return false; memSecrets[k] = nowIso; return true; }
+  const { data, error } = await sb.from("app_secrets").update({ value: nowIso, updated_at: nowIso }).eq("key", k).lt("value", beforeIso).select("key");
+  if (error) throw error;
+  if ((data ?? []).length > 0) return true;
+  const { data: row } = await sb.from("app_secrets").select("key").eq("key", k).maybeSingle();
+  if (row) return false;
+  const ins = await sb.from("app_secrets").insert({ key: k, value: nowIso, updated_at: nowIso });
+  return !ins.error;
 }
 
 export async function getSetting(k: string): Promise<string> {
