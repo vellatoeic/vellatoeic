@@ -9,6 +9,7 @@ import { boardRows, sessionNo, targetsOf } from "./lectureBoard";
 import { currentWindow, kstHHMM, planAuto, type Cast } from "./liveAuto";
 import { callbackUrl } from "./socialAuth";
 import { todayKST } from "./config";
+import { safe } from "./safe";
 
 // ── 유튜브 방송 자동 연결 (2026-12-22 Vella: 방송을 켜면 사이트가 링크를 따서 자동으로 올리기) ──
 // 구글 로그인과 같은 키(GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET)로 Vella의 유튜브 채널을 '읽기 전용'으로 한 번 연결해요.
@@ -148,6 +149,8 @@ export async function syncLive(force = false): Promise<string[]> {
   for (const p of plan) {
     for (const target of targetsOf(p.row)) await addLecture({ cohort, ...target, title: p.title, youtube_id: p.cast.id, class_day: today });
     added.push(p.title);
+    // 지금 켜져 있는 방송만 알려요 (끝난 방송을 뒤늦게 채운 것은 알리지 않아요)
+    if (live.some((c) => c.id === p.cast.id)) await safe("push.live", async () => (await import("./pushLive")).notifyLive({ cohort, day: today, title: p.title, targets: targetsOf(p.row), admins: true }), undefined, 9000);
   }
   if (added.length > 0 || force) await setSecret(LAST, JSON.stringify({ at: now.toISOString(), added, live: live.length }));
   else {

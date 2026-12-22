@@ -662,10 +662,19 @@ export async function uploadBoardLectures(_: FormState, fd: FormData): Promise<F
     safe("board.startDays", () => scheduleDays(cohort, "start-all"), [] as string[]),
     safe("board.solveDays", () => scheduleDays(cohort, "solve-all"), [] as string[]),
   ]);
+  const nowRow = await safe("board.nowRow", async () => {
+    const { currentWindow, kstHHMM } = await import("@/lib/liveAuto");
+    const { lectureDay } = await import("@/lib/access");
+    const todays = (await (await import("@/lib/db")).listLectures(cohort)).filter((l) => lectureDay(l) === date);
+    const w = currentWindow(boardRows(cohort), kstHHMM(new Date().toISOString()), todays);
+    return w ? { id: w.row.id, registered: w.registered } : null;
+  }, null);
   let count = 0;
   for (const { row, url, title } of filled) {
     const no = sessionNo(row.courses.includes("start") ? startDays : solveDays, date);
     const t = title || defaultTitle(row, date, no);
+    // 지금 수업 중인 칸에 오늘 링크를 처음 붙이면 그 수업 불라방 학생에게 알림 (자동 연결이 이미 올린 칸 · 지난 날짜 · 다른 시간 칸은 알리지 않아요)
+    if (date === todayKST() && nowRow?.id === row.id && !nowRow.registered) await safe("push.liveManual", async () => (await import("@/lib/pushLive")).notifyLive({ cohort, day: date, title: t, targets: targetsOf(row), admins: false }), undefined, 9000);
     for (const target of targetsOf(row)) {
       await addLecture({ cohort, ...target, title: t, youtube_id: youtubeId(url)!, class_day: date });
       count++;

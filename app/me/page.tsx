@@ -8,6 +8,8 @@ import { phoneLabel, reasonLabel } from "@/lib/profile";
 import { safe } from "@/lib/safe";
 import SocialButtons from "@/components/SocialButtons";
 import Icon from "@/components/Icon";
+import PushToggle from "@/components/PushToggle";
+import { pushPublicKey } from "@/lib/push";
 import StudentLogin from "@/app/class/StudentLogin";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const accounts = [...new Set(apps.map((a) => a.account_id).filter((x): x is string => !!x))];
   const links = await safe("me.links", () => listLoginLinks(accounts), [] as LoginLink[]);
   const { providers } = await loginSetup();
+  const pushKey = await safe("me.pushKey", () => pushPublicKey(), "");
   const sorted = [...apps].sort((a, b) => b.cohort.localeCompare(a.cohort));
 
   const Row = ({ label, value, edit, empty = "아직 안 적었어요" }: { label: string; value: React.ReactNode; edit?: string; empty?: string }) => (
@@ -68,6 +71,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
                 <span className={`ml-auto text-xs font-bold ${a.status === "pending" ? "text-amber-600" : "text-emerald-700"}`}>{a.status === "pending" ? "입금 확인 중" : "납부 완료"}</span>
               </p>
             ))}
+          </section>
+
+          <section id="push" className="card scroll-mt-24 space-y-3">
+            <p className="flex items-center gap-2 font-jua text-lg text-sky-ink"><Icon name="bell" size={24} />알림</p>
+            <p className="text-sm text-slate-600">라이브 방송 시작(불라방)과 Vella쌤 공지를 휴대폰 알림으로 받아요. 기기마다 따로 켜고, 언제든 끌 수 있어요.</p>
+            {state.viewOnly ? <p className="text-sm text-slate-400">학생 화면 보기 중에는 켤 수 없어요.</p> : pushKey ? <PushToggle publicKey={pushKey} /> : <p className="text-sm text-slate-400">알림을 준비하고 있어요. 잠시 뒤 다시 들어와 주세요.</p>}
           </section>
 
           <section className="card space-y-3">

@@ -1506,6 +1506,54 @@ export async function setSecret(k: string, v: string) {
   const { error } = await sb.from("app_secrets").upsert({ key: k, value: v, updated_at: new Date().toISOString() });
   if (error) throw error;
 }
+// 없을 때만 넣기 (처음 한 번 만드는 열쇠가 두 서버에서 서로 덮어쓰지 않게)
+export async function addSecretIfAbsent(k: string, v: string) {
+  if (!sb) { memSecrets[k] ||= v; return; }
+  await sb.from("app_secrets").upsert({ key: k, value: v, updated_at: new Date().toISOString() }, { onConflict: "key", ignoreDuplicates: true });
+}
+
+// ── 알림(웹 푸시 · SQL 136) ──
+export type PushSub = { endpoint: string; p256dh: string; auth: string; student_no: string | null; is_admin: boolean; created_at?: string };
+const memPush: PushSub[] = [];
+export async function savePushSub(s: { endpoint: string; p256dh: string; auth: string; ua: string | null }, who: { student_no?: string; admin?: boolean }) {
+  const role = who.admin ? { is_admin: true } : { student_no: who.student_no ?? null };
+  if (!sb) { const i = memPush.findIndex((x) => x.endpoint === s.endpoint); const row = { student_no: null, is_admin: false, ...(i >= 0 ? memPush[i] : {}), ...s, ...role } as PushSub; if (i >= 0) memPush[i] = row; else memPush.push(row); return; }
+  const { error } = await sb.from("push_subscriptions").upsert({ ...s, ...role }, { onConflict: "endpoint" });
+  if (error) throw error;
+}
+export async function getPushSub(endpoint: string): Promise<PushSub | null> {
+  if (!sb) return memPush.find((x) => x.endpoint === endpoint) ?? null;
+  const { data } = await sb.from("push_subscriptions").select("endpoint,p256dh,auth,student_no,is_admin").eq("endpoint", endpoint).maybeSingle();
+  return (data as PushSub | null) ?? null;
+}
+export async function deletePushSubs(endpoints: string[]) {
+  if (endpoints.length === 0) return;
+  if (!sb) { for (const e of endpoints) { const i = memPush.findIndex((x) => x.endpoint === e); if (i >= 0) memPush.splice(i, 1); } return; }
+  await inChunks(endpoints, async (part) => { const { error } = await sb!.from("push_subscriptions").delete().in("endpoint", part); if (error) throw error; return []; });
+}
+// 모든 알림 기기 (학생 수백 명 × 기기 1~2대 · 1,000줄씩 끝까지)
+export async function listPushSubs(): Promise<PushSub[]> {
+  if (!sb) return [...memPush];
+  const db = sb;
+  return allRows<PushSub>((from, to) => db.from("push_subscriptions").select("endpoint,p256dh,auth,student_no,is_admin,created_at").order("created_at").range(from, to));
+}
+export async function touchPushSubs(endpoints: string[]) {
+  if (!sb || endpoints.length === 0) return;
+  await inChunks(endpoints, async (part) => { await sb!.from("push_subscriptions").update({ last_ok_at: new Date().toISOString() }).in("endpoint", part); return []; });
+}
+export type PushLog = { id: string; sent_at: string; kind: string; title: string; body: string; url: string | null; target: string; total: number; ok: number };
+const memPushLog: PushLog[] = [];
+export async function addPushLog(l: Omit<PushLog, "id" | "sent_at">) {
+  if (!sb) { memPushLog.unshift({ ...l, id: crypto.randomUUID(), sent_at: new Date().toISOString() }); return; }
+  await sb.from("push_log").insert(l);
+}
+export async function listPushLog(limit = 20): Promise<PushLog[]> {
+  if (!sb) return memPushLog.slice(0, limit);
+  const { data, error } = await sb.from("push_log").select("*").order("sent_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return (data ?? []) as PushLog[];
+}
+
 // 확인 순번 잡기: 마지막 확인이 before보다 오래됐을 때만 지금 시각으로 바꾸고 true (여러 서버가 동시에 유튜브를 부르지 않게)
 export async function claimSecretTick(k: string, beforeIso: string, nowIso: string): Promise<boolean> {
   if (!sb) { if ((memSecrets[k] ?? "") >= beforeIso) return false; memSecrets[k] = nowIso; return true; }

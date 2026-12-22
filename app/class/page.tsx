@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, deskMinDay } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
+import Reload from "@/components/Reload";
 import Icon from "@/components/Icon";
 import IconText from "@/components/IconText";
 import StudentTabBar from "@/components/StudentTabBar";
@@ -298,7 +299,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     ) : (
       <div className="rounded-[22px] border border-red-200 bg-[#fff1f1] px-5 py-4 text-center text-red-600">
         <p className="flex items-center justify-center gap-2 font-jua text-2xl"><Icon name="livedot" size={28} className="vt-pulse" />라이브 곧 시작</p>
-        <p className="mt-1 text-sm">{state.label} · 라이브 링크가 올라오면 여기서 바로 입장해요. 잠시 후 새로고침해 주세요.</p>
+        <p className="mt-1 text-sm">{state.label} · 라이브 링크가 올라오면 여기서 바로 입장해요.</p>
+        <Reload label="링크 올라왔는지 확인하기" className="mt-2 rounded-full bg-white px-4 py-1.5 text-sm font-bold text-red-600 shadow-sm" />
       </div>
     );
   })();
