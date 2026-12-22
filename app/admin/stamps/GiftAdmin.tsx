@@ -9,7 +9,7 @@ import CopyText from "../CopyText";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import SelectAll from "../SelectAll";
 import AutoRefresh from "../tests/AutoRefresh";
-import { barPercent, stickerRanks } from "@/lib/stickerRank";
+import { barPercent, stickerRanks, type RankEntry } from "@/lib/stickerRank";
 
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const line = (b: StudentBoard) => `${b.app.name}\t${klassText(b.app)}\t${kindText(b.app)}`;
@@ -28,8 +28,16 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
   const qq = q.replace(/\s/g, "").toUpperCase();
   const shown = qq ? draws.filter((d) => d.name.replace(/\s/g, "").includes(q.replace(/\s/g, "")) || d.code.includes(qq)) : draws;
   // 스티커 순위: 출석 스티커 + 숙제 별 개수 (선물 대상만, 같은 개수는 공동 등수)
-  const ranks = stickerRanks(targets.map((b) => ({ id: b.app.id, name: b.app.name, score: b.status.attended + b.status.hw, note: klassText(b.app) })));
+  const ranks = stickerRanks(targets.map((b) => ({ id: b.app.id, name: b.app.name, score: b.status.attended + b.status.hw, att: b.status.attended, hw: b.status.hw, note: klassText(b.app) })));
   const full = Math.max(0, ...targets.map((b) => b.status.total + b.status.hwTotal));
+  // 순위 안의 학생 한 명: 이름 + 출석 스티커 · 숙제 별 개수
+  const person = (p: RankEntry) => (
+    <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note} className="inline-flex items-center gap-1.5 rounded-full bg-sky-soft px-2.5 py-1 hover:ring-1 hover:ring-sky-deep">
+      <b className="text-sky-ink">{p.name}</b>
+      <span className="inline-flex items-center gap-0.5 text-xs text-slate-600"><Icon name="cloud" size={13} />출석 {p.att ?? 0}</span>
+      <span className="inline-flex items-center gap-0.5 text-xs text-slate-600"><Icon name="star" size={13} />숙제 {p.hw ?? 0}</span>
+    </Link>
+  );
   const who = (b: StudentBoard) => (
     <span><b className="text-sky-ink">{b.app.name}</b> <span className="text-xs text-slate-500">{klassText(b.app)} · {kindText(b.app)}</span></span>
   );
@@ -49,7 +57,7 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
             <p className="flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="trophy" size={22} />스티커 순위 · 1~5등</p>
             <AutoRefresh storageKey="vella-sticker-rank-auto-refresh" />
           </div>
-          <p className="mt-1 text-xs text-slate-500">출석 + 숙제 별 개수 · 다 모으면 {full}개 · 같은 개수는 공동 등수 · 격일반 제외</p>
+          <p className="mt-1 text-xs text-slate-500">출석 + 숙제 별 개수 · 다 모으면 {full}개(출석 {Math.max(0, ...targets.map((b) => b.status.total))} + 숙제 {Math.max(0, ...targets.map((b) => b.status.hwTotal))}) · 같은 개수는 공동 등수 · 격일반 제외</p>
           {ranks.length === 0 ? <p className="mt-2 text-sm text-slate-400">아직 스티커를 모은 학생이 없어요.</p> : (
             <ol className="mt-3 space-y-3">
               {ranks.map((g) => (
@@ -62,13 +70,13 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
                       </div>
                       <span className="w-12 shrink-0 text-right text-sm font-bold text-slate-600">{g.people.length}명</span>
                     </div>
-                    <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-sm">
-                      {g.people.slice(0, 12).map((p) => <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note} className="font-bold text-sky-ink hover:underline">{p.name}</Link>)}
+                    <p className="mt-1 flex flex-wrap gap-1.5 text-sm">
+                      {g.people.slice(0, 12).map(person)}
                     </p>
                     {g.people.length > 12 && (
                       <details className="text-sm">
                         <summary className="cursor-pointer text-xs text-sky-deep">외 {g.people.length - 12}명 더 보기</summary>
-                        <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5">{g.people.slice(12).map((p) => <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note} className="font-bold text-sky-ink hover:underline">{p.name}</Link>)}</p>
+                        <p className="mt-1 flex flex-wrap gap-1.5">{g.people.slice(12).map(person)}</p>
                       </details>
                     )}
                   </div>
@@ -76,7 +84,7 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
               ))}
             </ol>
           )}
-          {ranks.length > 0 && <div className="mt-2 flex justify-end"><CopyText label="순위 복사" text={ranks.flatMap((g) => g.people.map((p) => `${g.rank}등\t${g.score}개\t${p.name}\t${p.note ?? ""}`)).join("\n")} /></div>}
+          {ranks.length > 0 && <div className="mt-2 flex justify-end"><CopyText label="순위 복사" text={ranks.flatMap((g) => g.people.map((p) => `${g.rank}등\t${g.score}개\t${p.name}\t출석 ${p.att ?? 0}\t숙제 ${p.hw ?? 0}\t${p.note ?? ""}`)).join("\n")} /></div>}
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
