@@ -21,7 +21,7 @@ export default function PreCourseCard({ pre, chat }: { pre: PreCourse; chat: Cha
   if (a.kind === "onsite") {
     rows.push({ icon: "book", done: false, title: "교재", sub: `첫 수업 날 ${CLASSROOM}에서 받아요` });
   } else if (a.pickup === "delivery") {
-    rows.push({ icon: "parcel", done: a.status === "shipped", title: "교재 택배", sub: a.status === "shipped" ? "발송했어요 (평일 2~3일)" : paid ? "발송 준비 중이에요 (평일 2~3일)" : "입금 확인 뒤 보내 드려요" });
+    rows.push({ icon: "parcel", done: a.status === "shipped", title: "교재 택배", sub: a.status === "shipped" ? "발송했어요 (평일 2~3일)" : paid ? "발송 준비 중이에요 (발송 이후 평일 2~3일)" : "입금 확인 뒤 보내 드려요" });
   } else {
     const early = !!a.pickup_date && deskDay(a.cohort, a.pickup_date) !== a.pickup_date; // 수령 시작일보다 앞을 고른 예전 신청 → 시작일부터
     const when = a.pickup_date ? (early ? `${dayLabelKo(deskDay(a.cohort, a.pickup_date)!)}부터` : `${dayLabelKo(a.pickup_date)}${a.pickup_time ? ` ${a.pickup_time}` : ""}`) : "수령 희망일";
