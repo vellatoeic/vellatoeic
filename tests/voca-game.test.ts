@@ -40,3 +40,20 @@ test("열린 DAY = 지난 수업 횟수(최대 18) · 대상은 시작반 · 문
   assert.deepEqual([0, 1, 7, 16, 20].map(openDays), [0, 1, 7, 16, 18]);
   assert.deepEqual(["start", "intensive", "solve", "other"].map((course) => vocaEligible({ course })), [true, true, true, false]);
 });
+
+test("보기에 정답이 둘 나오지 않아요: 뜻이 같거나 겹치는 줄은 보기에서 빠져요 (특별 게임 · 전치사-접속부사)", async () => {
+  const { questionFor, rng, sameSense } = await import("../lib/vocaGame");
+  const pool: [string, string][] = [["because", "때문에"], ["because of", "때문에"], ["though", "그럼에도 불구하고"], ["even so", "그럼에도 불구하고"], ["despite", "불구하고"], ["however", "하지만, 그러나"], ["therefore", "그러므로"], ["unless", "~이 아니라면"], ["during", "동안에"], ["whereas", "반면에"]];
+  assert.equal(sameSense("불구하고", "그럼에도 불구하고"), true);
+  assert.equal(sameSense("때문에", "동안에"), false);
+  for (let seed = 1; seed <= 60; seed++) {
+    const a = questionFor(pool[0], pool, "word", rng(seed)); // '때문에' → because
+    assert.equal(a.options.includes("because of"), false);
+    assert.equal(a.options.length, 4);
+    const b = questionFor(pool[4], pool, "word", rng(seed)); // '불구하고' → despite
+    assert.equal(b.options.includes("though") || b.options.includes("even so"), false);
+    const c = questionFor(pool[2], pool, "meaning", rng(seed)); // though → '그럼에도 불구하고'
+    assert.equal(c.options.includes("불구하고"), false);
+    assert.equal(c.options.filter((o) => o === c.answer).length, 1);
+  }
+});

@@ -42,12 +42,21 @@ export function stagesOf(items: VocaItem[]): VocaItem[][] {
   return out;
 }
 
+const bare = (s: string) => s.replace(/[\s~]/g, "");
+export function sameSense(a: string, b: string): boolean {
+  const x = bare(a), y = bare(b);
+  if (!x || !y) return false;
+  return x === y || (x.length >= 3 && y.includes(x)) || (y.length >= 3 && x.includes(y));
+}
+
 // 문제 하나: 정답 + 같은 DAY의 다른 단어 3개 (정답과 글자가 같은 보기는 빼요)
 export function questionFor(item: VocaItem, pool: VocaItem[], dir: VocaQuestion["dir"], rand: () => number): VocaQuestion {
   const [word, meaning] = item;
   const pick = (x: VocaItem) => (dir === "meaning" ? x[1] : x[0]);
   const answer = pick(item);
-  const others = [...new Set(shuffled(pool, rand).map(pick).filter((v) => v && v !== answer))].slice(0, 3);
+  // 정답이 둘이 되지 않게: 같은 뜻(또는 같은 단어)인 다른 줄, 뜻이 서로 겹치는 줄(예: '불구하고' · '그럼에도 불구하고')은 보기에서 빼요 (2026-12-22)
+  const twin = (x: VocaItem) => x !== item && (sameSense(x[1], meaning) || x[0].trim() === word.trim());
+  const others = [...new Set(shuffled(pool.filter((x) => !twin(x)), rand).map(pick).filter((v) => v && v !== answer))].slice(0, 3);
   return { word, meaning, dir, prompt: dir === "meaning" ? word : meaning, answer, options: shuffled([answer, ...others], rand) };
 }
 
@@ -66,4 +75,6 @@ export const openDays = (classDaysDone: number) => Math.max(0, Math.min(VOCA_DAY
 // 단어 게임 대상: 시작반 · 문풀반 · 속성반 모두 (2026-12-09 Vella: 문풀반도 보이게). 단어는 모두 같은 단어일기 자료(Test 1~18)예요.
 export const vocaEligible = (a: { course: string }) => a.course === "start" || a.course === "solve" || a.course === "intensive";
 
-export const vocaStoreKey =(cohort: string, day: number, stage: number) => `vella-voca:${cohort}:${day}:${stage}`;
+// 기록 열쇠: 단어일기는 DAY 번호, 특별 게임(답안 표)은 'set-이름'
+export const vocaStoreKey = (cohort: string, day: number | string, stage: number) => `vella-voca:${cohort}:${day}:${stage}`;
+export const SET_NO = 1000; // 특별 게임 번호는 1001부터 (화면 안에서만 쓰는 번호 · 기록은 이름으로)

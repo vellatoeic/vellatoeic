@@ -4,11 +4,12 @@ import StudentLogin from "@/app/class/StudentLogin";
 import { isViewOnly } from "@/lib/auth";
 import { activeStudentApps } from "@/lib/student";
 import { currentClassApp } from "@/lib/dashboard";
-import { listVocaKeys } from "@/lib/db";
+import { listHomeworkPosts, listVocaKeys } from "@/lib/db";
+import { answerSetName, answerSetCourse } from "@/lib/homeworkFormat";
 import { classDaysOf } from "@/lib/classCalendar";
 import { todayKST } from "@/lib/config";
 import { safe } from "@/lib/safe";
-import { openDays, vocaEligible } from "@/lib/vocaGame";
+import { openDays, vocaEligible, SET_NO } from "@/lib/vocaGame";
 import VocaGame from "./VocaGame";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,12 @@ export default async function VocaPage() {
   if (open === 0) return shell(<p className="card text-center text-slate-600">개강일부터 단어일기 DAY 1이 열려요.</p>);
 
   const keys = await safe("voca.keys", () => listVocaKeys("start", Array.from({ length: open }, (_, i) => i + 1)), []);
-  const days = keys.map((k) => ({ no: k.test_no, items: (k.items ?? []).map(([w, m]) => [w, m] as [string, string]) })).filter((d) => d.items?.length).sort((a, b) => a.no - b.no);
+  const days: { no: number; name?: string; items: [string, string][] }[] = keys.map((k) => ({ no: k.test_no, items: (k.items ?? []).map(([w, m]) => [w, m] as [string, string]) })).filter((d) => d.items?.length).sort((a, b) => a.no - b.no);
+  // 특별 게임 (2026-12-22 Vella: 전치사 · 접속부사 답안 표도 게임으로 따로): 시작반 숙제 글에 '[이름 답안]' 줄로 나간 표만, 그 숙제가 나간 날부터 열려요.
+  const posts = await safe("voca.posts", () => listHomeworkPosts(app.cohort), []);
+  const setNames = [...new Set(posts.filter((x) => x.course === "start" && x.day <= today).sort((a, b) => a.day.localeCompare(b.day)).map((x) => answerSetName(x.body)).filter((n): n is string => n != null))];
+  const sets = await safe("voca.sets", () => Promise.all(setNames.map(async (name, i) => ({ no: SET_NO + i + 1, name, items: ((await listVocaKeys(answerSetCourse(name), [0]))[0]?.items ?? []).map(([w, m]) => [w, m] as [string, string]) }))), []);
+  days.push(...sets.filter((x) => x.items.length >= 4));
   if (days.length === 0) return shell(<p className="card text-center text-slate-600">단어가 아직 준비되지 않았어요. 잠시 후 다시 들어와 주세요.</p>);
 
   return shell(
