@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 학생 화면 아래 메뉴 막대 (휴대폰). 컴퓨터에서는 숨겨요.
-export default function StudentTabBar({ tests }: { tests: boolean }) {
+// 학생 화면 아래 메뉴 막대 (휴대폰 · 2026-12-22 Vella: 강의실 / 공지사항 / 라이브 / 내정보). 컴퓨터에서는 숨겨요.
+// 아이콘은 Vella가 힉스필드로 만든 그림(public/img/nav). 첫 화면은 위쪽 로고, 테스트·특강은 강의실과 ☰ 메뉴에서 들어가요.
+const ITEMS: [string, string, string][] = [
+  ["/class", "class", "강의실"],
+  ["/notices", "notice", "공지사항"],
+  ["/live", "live", "라이브"],
+  ["/me", "me", "내정보"],
+];
+export default function StudentTabBar() {
   const path = usePathname();
-  const items: [string, string, string][] = [
-    ["/", "star", "홈"],
-    ["/class", "laptop", "강의실"],
-    ...(tests ? ([["/class/tests", "stopwatch", "테스트"]] as [string, string, string][]) : []),
-    ["/special", "mic", "특강"],
-    ["/notices", "megaphone", "공지"],
-  ];
   return (
     <nav className="tabbar" aria-label="학생 메뉴">
-      {items.map(([href, icon, label]) => (
-        <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
-          <img src={`/img/icons/${icon}.png`} alt="" />
+      {ITEMS.map(([href, icon, label]) => (
+        <Link key={href} href={href} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
+          <img src={`/img/nav/${icon}.png`} alt="" />
           {label}
         </Link>
       ))}

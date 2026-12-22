@@ -1,4 +1,5 @@
 import Icon from "@/components/Icon";
+import StudentTabBar from "@/components/StudentTabBar";
 import IconText from "@/components/IconText";
 import { listCurrentNotices, listNoticeReads } from "@/lib/db";
 import { noticeIdentity, withLinks } from "@/lib/noticeView";
@@ -48,6 +49,7 @@ export default async function NoticesPage() {
           </details>
         );
       })}
+      {loggedIn && apps.length > 0 && <StudentTabBar />}
     </div>
   );
 }

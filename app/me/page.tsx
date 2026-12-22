@@ -8,6 +8,7 @@ import { phoneLabel, reasonLabel } from "@/lib/profile";
 import { safe } from "@/lib/safe";
 import SocialButtons from "@/components/SocialButtons";
 import Icon from "@/components/Icon";
+import StudentTabBar from "@/components/StudentTabBar";
 import PushToggle from "@/components/PushToggle";
 import { pushPublicKey } from "@/lib/push";
 import StudentLogin from "@/app/class/StudentLogin";
@@ -96,6 +97,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           </section>
         </div>
       </div>
+      <StudentTabBar />
     </div>
   );
 }

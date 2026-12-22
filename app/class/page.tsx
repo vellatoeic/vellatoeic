@@ -629,7 +629,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
       <AddToHome />
       <NoticePopupHost />
-      <StudentTabBar tests={!!testApp} />
+      <StudentTabBar />
     </div>
   );
 }

@@ -83,7 +83,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 /* 학생 화면 아래 메뉴 막대 (휴대폰만) */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 -6px 20px rgba(18, 64, 92, 0.08); border-top: 1px solid rgba(43, 143, 199, 0.12); }
 .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 4px 0; font-size: 0.72rem; font-weight: 700; color: var(--color-sky-muted); }
-.tabbar img { width: 28px; height: 28px; object-fit: contain; filter: grayscale(0.6) opacity(0.7); transition: transform 0.2s, filter 0.2s; }
+.tabbar img { width: 34px; height: 34px; object-fit: contain; filter: grayscale(0.55) opacity(0.62); transition: transform 0.2s, filter 0.2s; }
 .tabbar a[aria-current="page"] { color: var(--color-sky-deep); }
 .tabbar a[aria-current="page"] img { filter: none; transform: translateY(-2px) scale(1.06); }
 @media (min-width: 1024px) { .tabbar { display: none; } }

@@ -254,7 +254,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
       <AddToHome />
       </div>
       </div>
-      <StudentTabBar tests={!!d.tests} />
+      <StudentTabBar />
     </div>
   );
 }

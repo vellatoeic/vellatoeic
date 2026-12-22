@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: base },
       // 수강생·관리 화면은 검색에 남지 않게 + 밖으로 나가는 링크에 주소를 아예 안 넘겨요
-      ...["/class/:path*", "/admin/:path*", "/my/:path*", "/api/:path*", "/mission/:path*", "/special/:path*"].map((source) => ({ source, headers: hidden })),
+      ...["/class/:path*", "/admin/:path*", "/my/:path*", "/api/:path*", "/mission/:path*", "/special/:path*", "/live", "/me"].map((source) => ({ source, headers: hidden })),
     ];
   },
 };
