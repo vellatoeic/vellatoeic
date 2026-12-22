@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
   // 숙제 사진·수강증 업로드 (휴대폰에서 줄여서 보내지만 여유 있게)
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   // 보안 머리말 (2026-12-16 Vella: 정보가 새어 나가지 않게): 다른 사이트가 우리 화면을 틀 안에 넣어 속이지 못하게 · 자료(드라이브)·유튜브로 넘어갈 때 우리 주소를 넘기지 않게 · 파일 종류를 멋대로 추측하지 않게
+  // 도메인 이사 (2026-12-23): 옛 주소로 오면 새 주소 같은 화면으로 영구 이동(308). 주소는 lib/config.ts SITE_URL · OLD_SITE_URL과 같게.
+  // /api/ 아래는 옮기지 않아요 — 입금 문자 단축어(/api/bank-sms)·첫토익 성적(/api/firsttoeic)은 POST라 이동되면 깨질 수 있고,
+  // 로그인(/api/auth)은 옛 주소로 등록된 돌아오는 주소가 계속 받아야 해요. 미리보기 주소(…-git-….vercel.app)는 해당 없음.
+  async redirects() {
+    return [{ source: "/:path((?!api/).*)", has: [{ type: "host", value: "vellatoeic.vercel.app" }], destination: "https://www.vellatoeic.com/:path", permanent: true }];
+  },
   async headers() {
     const base = [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },

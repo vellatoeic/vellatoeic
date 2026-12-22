@@ -194,7 +194,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
                             </label>
                           ))}
                           {cands.length > 1 && <span className="text-xs font-bold text-amber-700">동명이인 {cands.length}명 · 직접 골라 주세요</span>}
-                          {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름의 수강생·비수강생이 없어요. 비수강생이면 <b>vellatoeic.vercel.app/special?guest=1</b>에서 카카오·구글로 가입하면 여기 후보로 나와요.</span>}
+                          {cands.length === 0 && <span className="text-xs text-slate-500">같은 이름의 수강생·비수강생이 없어요. 비수강생이면 <b>www.vellatoeic.com/special?guest=1</b>에서 카카오·구글로 가입하면 여기 후보로 나와요.</span>}
                           <input name={`typed:${x.result_id}`} inputMode="numeric" maxLength={6} placeholder="개인번호 직접" className="input !w-36 !py-1.5 text-sm" />
                           <button formAction={markExamGuest.bind(null, x.result_id)} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-sky-soft">비수강생으로 정리</button>
                         </div>
@@ -240,7 +240,7 @@ export default async function ScoresAdmin({ searchParams }: { searchParams: Prom
 
       <section className="card space-y-2 !p-4 text-sm text-slate-600">
         <p className="font-bold text-sky-ink">첫토익 쪽에 알려 줄 것</p>
-        <p>받는 주소: <code className="rounded bg-sky-soft px-1.5 py-0.5">https://vellatoeic.vercel.app/api/firsttoeic</code> (POST · 헤더 x-firsttoeic-key)</p>
+        <p>받는 주소: <code className="rounded bg-sky-soft px-1.5 py-0.5">https://vellatoeic.vercel.app/api/firsttoeic</code> (POST · 헤더 x-firsttoeic-key) · 새 주소 https://www.vellatoeic.com/api/firsttoeic 도 같이 받아요</p>
         <p>한 번 보낼 때마다 그 회차의 지금 명단 전체를 받아요. 첫토익에서 지우거나 다시 스캔한 결과는 여기서도 사라져요(선생님 연결은 이름이 한 명이면 새 결과로 이어받아요).</p>
       </section>
     </div>

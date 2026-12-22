@@ -112,7 +112,12 @@ export const YBM_ORDER_AMOUNT = YBM_BOOK_PRICE + SHIPPING_FEE;
 export const YBM_BANK = "NH농협 3021072495381 김지민";
 // 벨라토익 슬로건 (2026-12-02 Vella: 현장 수업 스크린에 늘 띄우고 인강 교재에도 붙이는 문구 — 사이트 곳곳에 같은 문장으로)
 export const SLOGAN = "우리는 한배를 탔다는 걸 기억하기";
-export const SITE_URL = "https://vellatoeic.vercel.app"; // 학생에게 안내하는 정식 주소 (출석 QR에 들어가요)
+export const SITE_URL = "https://www.vellatoeic.com"; // 학생에게 안내하는 정식 주소 (출석 QR·검색·미리보기에 들어가요, 2026-12-23 새 도메인)
+// 옛 주소: 접속하면 새 주소로 영구 이동(308, next.config.ts)하고 /api/ 아래(입금 문자 · 첫토익 성적 · 로그인)는 옛 주소에서도 그대로 받아요
+export const OLD_SITE_URL = "https://vellatoeic.vercel.app";
+// 카카오·구글 콘솔에 새 도메인의 돌아오는 주소를 추가하기 전까지 true: 새 주소에서 누른 로그인을 옛 주소로 다녀오게 해요(lib/oauthBridge.ts).
+// Vella가 콘솔에 추가했다고 알려 주면 false로 바꿔요 (그때부터 새 주소에서 바로 로그인).
+export const OAUTH_VIA_OLD = true;
 
 export const KINDS: Record<Kind, { label: string; short: string }> = {
   onsite: { label: "현장 수강생", short: "현장" },
