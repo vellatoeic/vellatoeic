@@ -82,7 +82,7 @@ export default async function TourPlacePage({ params, searchParams }: { params: 
           </div>
         )}
         {/* 현장 · 불라방 건물은 자기 신청 버튼이 있어서, 나머지 건물 아래에만 수강 신청 유도 (2026-12-20 Vella) */}
-        {id !== "center" && id !== "live" && <SignupCta small />}
+        {id !== "center" && id !== "live" && <SignupCta />}
         <nav className="tour-nextprev" aria-label="다른 건물">
           <Link href={`/tour/${prev.id}${q}`}><small>← 이전 건물</small><b>{prev.name}</b></Link>
           <Link href={`/tour/${next.id}${q}`}><small>다음 건물 →</small><b>{next.name}</b></Link>

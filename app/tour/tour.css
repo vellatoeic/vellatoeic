@@ -265,3 +265,12 @@
 /* 환영 인사 캐릭터는 작게 (2026-12-20 Vella: 캐릭터가 커서 글보다 눈길이 가요) */
 .tour-welcome-art { width: auto; margin: 0 auto 2px; }
 .tour-welcome-art .tour-img { max-height: 84px; margin: 0 auto; }
+/* 2026-12-22: 글 줄이기 — 신청 상자는 버튼만, 팝업 아래는 글자 링크 */
+.tour-cta { padding: 12px; }
+.tour-cta-row { margin-top: 0; }
+.tour-cta .tour-btn, .tour-choice.two .tour-btn { padding: 15px 6px; font-size: 1rem; white-space: nowrap; }
+.tour-choice.two { margin-top: 14px; }
+.tour-choice-links { margin-top: 14px; display: flex; justify-content: center; gap: 12px; font-size: .92rem; font-weight: 700; color: #9bb6c7; }
+.tour-choice-links a, .tour-choice-links button { color: #2b8fc7; text-decoration: underline; text-underline-offset: 4px; padding: 4px 2px; }
+.tour-card.tour-welcome h2.tour-slogan { margin-top: 4px; }
+.tour-skip { font-size: .78rem; }

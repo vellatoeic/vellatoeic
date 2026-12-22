@@ -84,7 +84,7 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
         })}
       </div>
       {/* 문장 중간에서 잘리지 않게 (2026-12-07 Vella): 휴대폰은 두 줄(안내 / 색 안내 · 방문 수), 컴퓨터는 한 줄 */}
-      <p className="tour-hint"><span className="tour-nb l1">건물을 눌러 들어가 보세요</span><span className="sep"> · </span><span className="tour-nb">{tone && <>다녀온 건물은 색이 입혀져요 · </>}{visited.length}/{places.length}곳 방문</span></p>
+      <p className="tour-hint">{visited.length}/{places.length}곳 방문</p>
 
       {/* 목록으로도 보기: 지도가 주인공이라 접어 둬요 (화면 읽기 도구 · 작은 화면용) */}
       <details className="tour-listbox">
@@ -102,19 +102,13 @@ export default function TourMap({ places, tone = true }: { places: TourPlace[]; 
             {/* 환영 인사 그림 (2026-12-07 Vella가 준 캐릭터 그림 · 바탕을 지운 투명 그림, 예전에는 별 그림) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <div className="tour-welcome-art"><img src="/img/tour/welcome.webp?v=1" alt="" width={326} height={520} className="tour-img" decoding="async" draggable={false} /></div>
-            <p className="tour-kicker">토익의 시작, 벨라토익</p>
             <h2 className="tour-slogan">혼토익에 지친 모두 드루와!</h2>
-            {/* 두 갈래 (2026-12-02 Vella): 처음 온 방문자는 지도로, 이미 등록한 학생은 사이트 첫 화면(교재 신청 · 강의실)으로 */}
-            {/* 2026-12-20 Vella: 첫 팝업에서 바로 수강 신청으로 — 신청 두 버튼이 먼저, 둘러보기 · 등록 완료는 그 아래 작게 */}
-            <p className="tour-choice-t">수강 신청하러 가기</p>
+            {/* 2026-12-22 Vella: 첫 팝업이 복잡해요 → 큰 신청 버튼 둘 + 글자 링크 둘만 (작은 설명 글 · 꼬리표는 뺐어요) */}
             <div className="tour-choice two">
-              <a className="tour-btn main" href={SIGNUP.onsite} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>현장 강의 <span aria-hidden="true">↗</span><small>서면센터 강의실에서</small></a>
-              <a className="tour-btn main" href={SIGNUP.live} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>불라방 <span aria-hidden="true">↗</span><small>집에서 실시간 라이브</small></a>
+              <a className="tour-btn main" href={SIGNUP.onsite} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>현장 수강 신청</a>
+              <a className="tour-btn main" href={SIGNUP.live} target="_blank" rel="noopener noreferrer" onClick={closeWelcome}>불라방 수강 신청</a>
             </div>
-            <div className="tour-choice two sub">
-              <button type="button" className="tour-btn" onClick={closeWelcome}>먼저 둘러볼게요<small>지도에서 둘러보기</small></button>
-              <a href="/" className="tour-btn" onClick={closeWelcome}>등록 완료했어요<small>교재 신청 · 강의실</small></a>
-            </div>
+            <p className="tour-choice-links"><button type="button" onClick={closeWelcome}>둘러보기</button><span aria-hidden="true">·</span><a href="/" onClick={closeWelcome}>이미 등록했어요</a></p>
             <label className="tour-skip"><input type="checkbox" checked={skipWeek} onChange={(e) => setSkipWeek(e.target.checked)} /> 일주일간 보지 않기</label>
           </div>
         </div>, document.body)}
