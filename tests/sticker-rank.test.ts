@@ -1,7 +1,7 @@
 // 스티커 순위 (선물 상자 맨 위 가로 막대) 규칙 테스트 — DB 없이 계산만
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barPercent, stickerRanks } from "@/lib/stickerRank";
+import { barPercent, splitGroups, stickerRanks } from "@/lib/stickerRank";
 
 const e = (name: string, score: number) => ({ id: name, name, score });
 
@@ -36,4 +36,15 @@ test("막대 길이: 다 모으면 100%, 아주 적어도 숫자가 보이게 �
   assert.equal(barPercent(1, 31), 8);
   assert.equal(barPercent(16, 31), 52);
   assert.equal(barPercent(5, 0), 0);
+});
+
+test("같은 등수 안에서 출석·숙제 개수가 같은 학생은 한 묶음", () => {
+  const g = splitGroups([
+    { id: "a", name: "가", score: 20, att: 12, hw: 8 },
+    { id: "b", name: "나", score: 20, att: 11, hw: 9 },
+    { id: "c", name: "다", score: 20, att: 12, hw: 8 },
+  ]);
+  assert.equal(g.length, 2);
+  assert.deepEqual(g[0].people.map((p) => p.name), ["가", "다"]);
+  assert.deepEqual([g[0].att, g[0].hw, g[1].att, g[1].hw], [12, 8, 11, 9]);
 });

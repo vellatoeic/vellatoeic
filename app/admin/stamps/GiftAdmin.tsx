@@ -9,7 +9,7 @@ import CopyText from "../CopyText";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import SelectAll from "../SelectAll";
 import AutoRefresh from "../tests/AutoRefresh";
-import { stickerRanks, type RankEntry } from "@/lib/stickerRank";
+import { splitGroups, stickerRanks, type RankEntry } from "@/lib/stickerRank";
 
 const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const line = (b: StudentBoard) => `${b.app.name}\t${klassText(b.app)}\t${kindText(b.app)}`;
@@ -29,18 +29,19 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
   const shown = qq ? draws.filter((d) => d.name.replace(/\s/g, "").includes(q.replace(/\s/g, "")) || d.code.includes(qq)) : draws;
   // 스티커 순위: 출석 스티커 + 숙제 별 개수 (선물 대상만, 같은 개수는 공동 등수)
   const ranks = stickerRanks(targets.map((b) => ({ id: b.app.id, name: b.app.name, score: b.status.attended + b.status.hw, att: b.status.attended, hw: b.status.hw, note: klassText(b.app) })));
-  const full = Math.max(0, ...targets.map((b) => b.status.total + b.status.hwTotal));
-  // 순위 안의 학생 한 명: 이름 + 두 색 막대(파랑 = 출석, 노랑 = 숙제 별, 길이는 다 모았을 때 기준)
-  const seg = (n: number) => (full > 0 ? `${(n / full) * 100}%` : "0%");
-  const person = (p: RankEntry) => (
-    <Link key={p.id} href={`/admin/students/${p.id}`} title={`${p.note ?? ""} · 출석 ${p.att ?? 0} · 숙제 ${p.hw ?? 0}`} className="grid grid-cols-[4.5rem_1fr] items-center gap-2 rounded-lg py-0.5 hover:bg-sky-soft">
-      <b className="truncate text-sm text-sky-ink">{p.name}</b>
-      <span className="flex h-5 overflow-hidden rounded-full bg-sky-soft text-[11px] font-extrabold leading-5 text-white">
-        {(p.att ?? 0) > 0 && <span className="bg-sky-deep text-center" style={{ width: seg(p.att ?? 0) }}>{p.att}</span>}
-        {(p.hw ?? 0) > 0 && <span className="bg-amber-400 text-center text-amber-950" style={{ width: seg(p.hw ?? 0) }}>{p.hw}</span>}
-      </span>
-    </Link>
+  const attFull = Math.max(0, ...targets.map((b) => b.status.total));
+  const hwFull = Math.max(0, ...targets.map((b) => b.status.hwTotal));
+  // 막대 한 줄: 출석(파랑) · 숙제(노랑) 따로, 길이는 각각 다 모았을 때 기준
+  const bar = (label: string, n: number, full: number, color: string) => (
+    <span className="grid grid-cols-[2rem_1fr_2.75rem] items-center gap-1.5 text-xs">
+      <span className="text-slate-500">{label}</span>
+      <span className="h-3 overflow-hidden rounded-full bg-sky-soft"><i className={`block h-full rounded-full ${color}`} style={{ width: full > 0 ? `${Math.min(100, (n / full) * 100)}%` : "0%" }} /></span>
+      <b className="text-right text-sky-ink">{n}<span className="font-normal text-slate-400">/{full}</span></b>
+    </span>
   );
+  const names = (people: RankEntry[]) => people.map((p) => (
+    <Link key={p.id} href={`/admin/students/${p.id}`} title={p.note ?? ""} className="rounded-full bg-sky-soft px-2 py-0.5 text-sm font-bold text-sky-ink hover:bg-sky-main">{p.name}</Link>
+  ));
   const who = (b: StudentBoard) => (
     <span><b className="text-sky-ink">{b.app.name}</b> <span className="text-xs text-slate-500">{klassText(b.app)} · {kindText(b.app)}</span></span>
   );
@@ -60,11 +61,6 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
             <p className="flex items-center gap-1 font-jua text-lg text-sky-ink"><Icon name="trophy" size={22} />스티커 순위 · 1~5등</p>
             <AutoRefresh storageKey="vella-sticker-rank-auto-refresh" />
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-sky-deep" />출석</span>
-            <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-amber-400" />숙제</span>
-            <span>끝까지 = {full}개</span>
-          </p>
           {ranks.length === 0 ? <p className="mt-2 text-sm text-slate-400">아직 스티커를 모은 학생이 없어요.</p> : (
             <ol className="mt-3 space-y-3">
               {ranks.map((g) => (
@@ -72,13 +68,20 @@ export default async function GiftAdmin({ cohort, q }: { cohort: string; q: stri
                   <span className={`rounded-full py-1 text-center text-sm font-extrabold ${g.rank === 1 ? "bg-sky-ink text-white" : "bg-sky-soft text-sky-ink"}`}>{g.rank}등</span>
                   <div className="min-w-0">
                     <p className="text-sm font-extrabold leading-7 text-sky-ink">{g.score}개 <span className="font-bold text-slate-400">· {g.people.length}명</span></p>
-                    <div className="grid gap-x-6 lg:grid-cols-2">{g.people.slice(0, 12).map(person)}</div>
-                    {g.people.length > 12 && (
-                      <details>
-                        <summary className="cursor-pointer text-xs text-sky-deep">+{g.people.length - 12}명</summary>
-                        <div className="grid gap-x-6 lg:grid-cols-2">{g.people.slice(12).map(person)}</div>
-                      </details>
-                    )}
+                    <div className="space-y-2">
+                      {splitGroups(g.people).map((sg) => (
+                        <div key={`${sg.att}-${sg.hw}`} className="space-y-1">
+                          <div className="grid max-w-md gap-0.5">{bar("출석", sg.att, attFull, "bg-sky-deep")}{bar("숙제", sg.hw, hwFull, "bg-amber-400")}</div>
+                          <div className="flex flex-wrap gap-1">{names(sg.people.slice(0, 30))}</div>
+                          {sg.people.length > 30 && (
+                            <details>
+                              <summary className="cursor-pointer text-xs text-sky-deep">+{sg.people.length - 30}명</summary>
+                              <div className="mt-1 flex flex-wrap gap-1">{names(sg.people.slice(30))}</div>
+                            </details>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </li>
               ))}
