@@ -359,7 +359,7 @@
 ## 도메인 이사 (2026-12-23, vellatoeic.vercel.app → www.vellatoeic.com)
 - 정식 주소는 https://www.vellatoeic.com (lib/config.ts SITE_URL 한곳: 출석 QR · sitemap · robots · canonical · 미리보기 이미지 · 구조화 데이터). vellatoeic.com은 Vercel 설정에서 www로 이동.
 - 옛 주소(config OLD_SITE_URL)로 오면 같은 화면의 새 주소로 영구 이동(308, next.config.ts redirects · 옛 주소 host일 때만, 미리보기 주소는 해당 없음). /api/ 아래는 옮기지 않아요: 입금 문자 단축어 POST /api/bank-sms · 첫토익 성적 POST /api/firsttoeic은 옛 주소에서도 그대로 받고(POST가 이동되면 깨질 수 있음), 로그인 /api/auth는 옛 주소로 등록된 돌아오는 주소가 계속 받아요. 새 API를 만들어도 /api/ 아래면 자동으로 예외.
-- 로그인 다리(lib/oauthBridge.ts, config OAUTH_VIA_OLD): 카카오·구글 콘솔에 새 도메인의 돌아오는 주소(https://www.vellatoeic.com/api/auth/kakao/callback · …/google/callback)를 추가하기 전까지 true → 새 주소에서 누른 로그인이 옛 주소(등록된 주소)로 카카오·구글에 다녀온 뒤, 서버 열쇠로 암호화한 꾸러미(2분 · 새 주소 쿠키의 확인값과 묶임)로 새 주소에서 로그인 완료. Vella가 콘솔에 추가했다고 하면 false로 바꿔 새 주소에서 바로 로그인(옛 주소 등록은 지우지 않기). 유튜브 방송 자동 연결(admin=yt)은 다리를 안 타서 새 주소 등록 뒤에만 다시 연결돼요(이미 연결된 것은 그대로).
+- 로그인: 2026-12-23 Vella가 카카오·구글 콘솔에 새 도메인의 돌아오는 주소(https://www.vellatoeic.com/api/auth/kakao/callback · …/google/callback)를 추가해서 새 주소에서 바로 로그인해요(config OAUTH_VIA_OLD = false). 옛 주소의 로그인 시작(/api/auth/{p})은 새 주소에서 다시 시작하게 보내요. 옛 주소 등록(https://vellatoeic.vercel.app/api/auth/…/callback)은 콘솔에서 지우지 않기. 로그인 다리(lib/oauthBridge.ts: 새 주소 로그인을 옛 주소로 다녀오게 하고, 암호화한 꾸러미(2분 · 새 주소 쿠키의 확인값과 묶임)로 새 주소에서 로그인 완료)는 꺼 둔 예비 장치 — 새 주소 등록이 빠지는 일이 생기면 OAUTH_VIA_OLD를 true로. 유튜브 방송 자동 연결(admin=yt)은 다리를 안 타요.
 - 주소가 바뀌면 브라우저는 다른 사이트로 봐요: 학생·관리자 모두 새 주소에서 한 번 다시 로그인, 기기에 저장한 표시(음원 '받음', 공지·팝업 '확인했어요', 자동 새로고침)는 처음부터, 알림은 새 주소에서 다시 허용, 홈 화면 아이콘은 새 주소로 다시 추가. DB에 저장된 옛 주소 링크(settings study_board_url 등)는 이동으로 계속 열려요. 테스트 tests/domain-move.test.ts.
 
 ## 기술 구성

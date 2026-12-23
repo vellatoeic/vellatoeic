@@ -1,9 +1,9 @@
 // 도메인 이사 (vellatoeic.vercel.app → www.vellatoeic.com) · 새 도메인 로그인 다리 테스트 (DB 없이)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OLD_SITE_URL, SITE_URL } from "@/lib/config";
+import { OAUTH_VIA_OLD, OLD_SITE_URL, SITE_URL } from "@/lib/config";
 import { boxOpen, boxSeal } from "@/lib/auth";
-import { randomToken } from "@/lib/socialAuth";
+import { callbackUrl, randomToken } from "@/lib/socialAuth";
 import { BRIDGE_MS, bridgeStart, isBridgeId, openBridge, packBridge } from "@/lib/oauthBridge";
 import nextConfig from "../next.config";
 
@@ -76,4 +76,17 @@ test("로그인 시작: 콘솔 등록 뒤(스위치 끔)에는 새 주소에서 
   assert.equal(bridgeStart(SITE_URL, false, null, true), "direct");
   assert.equal(bridgeStart(OLD_SITE_URL, false, randomToken(), true), "to-new");
   assert.equal(bridgeStart(OLD_SITE_URL, false, null, true), "to-new");
+});
+
+test("콘솔에 등록한 돌아오는 주소와 글자까지 같아요 (2026-12-23 Vella가 새 주소 추가 · 옛 주소 유지)", () => {
+  assert.equal(callbackUrl(SITE_URL, "kakao"), "https://www.vellatoeic.com/api/auth/kakao/callback");
+  assert.equal(callbackUrl(SITE_URL, "google"), "https://www.vellatoeic.com/api/auth/google/callback");
+  assert.equal(callbackUrl(OLD_SITE_URL, "kakao"), "https://vellatoeic.vercel.app/api/auth/kakao/callback");
+  assert.equal(callbackUrl(OLD_SITE_URL, "google"), "https://vellatoeic.vercel.app/api/auth/google/callback");
+});
+
+test("지금은 새 주소에서 바로 로그인해요 (다리 스위치 꺼짐)", () => {
+  assert.equal(OAUTH_VIA_OLD, false);
+  assert.equal(bridgeStart(SITE_URL, OAUTH_VIA_OLD, null, true), "direct");
+  assert.equal(bridgeStart(OLD_SITE_URL, OAUTH_VIA_OLD, null, true), "to-new");
 });
