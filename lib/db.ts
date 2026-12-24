@@ -36,6 +36,7 @@ export type Application = {
   pending_from?: string | null; // 30분 입금 타이머 시작 (비어 있으면 신청 시각, 관리자가 되살리면 그 시각)
   books_adjusted?: boolean; // 관리자가 교재를 직접 고른 신청 (회차 재계산·반 변경에서 교재를 자동으로 바꾸지 않아요)
   audio_extended_until?: string | null; // 관리자가 음원 기간을 다시 열어준 마지막 날
+  view_extended_until?: string | null; // 강의 열람 연장권: 이 날짜까지 강의를 볼 수 있어요 (SQL 140, 기수 마감일보다 늦을 때만 적용)
   account_id?: string | null; // 구글·카카오 로그인으로 묶인 학생 번호 (연결 전 신청은 비어 있어요, SQL 39)
   receipt_status?: ReceiptStatus | "retry" | null; // retry = 선생님이 수강증을 다시 올려 달라고 함 // 수강증 확인 (비어 있음 = 수강증 없이 받은 예전 신청)
   student_no?: string | null; // 개인번호 6자리 (모의고사 답안지 '수험번호' 칸, 같은 학생 = 같은 번호, SQL 43)
@@ -44,7 +45,7 @@ export type Application = {
 export type NewApplication = Omit<Application, "id" | "status" | "created_at">;
 
 // 신청 조회에 쓰는 칸 (비밀번호 해시 pin_hash는 로그인 확인 때만 읽어요)
-const APP_COLS = "id,cohort,kind,course,track,continuing,slot,pickup_date,pickup_time,books,pickup,name,phone,depositor,address,amount,status,created_at,paid_at,cancelled_at,cancel_reason,pending_from,books_adjusted,audio_extended_until,account_id,receipt_status,address_detail,student_no";
+const APP_COLS = "id,cohort,kind,course,track,continuing,slot,pickup_date,pickup_time,books,pickup,name,phone,depositor,address,amount,status,created_at,paid_at,cancelled_at,cancel_reason,pending_from,books_adjusted,audio_extended_until,view_extended_until,account_id,receipt_status,address_detail,student_no";
 
 // ── 수강증 자동 확인 (SQL 40) ──
 // auto = 수강증대로 자동 확인 · review = 선생님 확인 필요 · approved = 선생님이 확인함

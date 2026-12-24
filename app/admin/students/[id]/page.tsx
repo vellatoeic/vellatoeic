@@ -170,6 +170,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           {a.address && <><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>}
           <dt className="text-slate-500">신청</dt><dd>{new Date(a.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</dd>
         </dl>
+        {a.view_extended_until && (
+          <p className="rounded-2xl bg-[#fff8dc] p-3 text-sm text-[#7a5a00]"><Icon name="book" size={18} className="mr-1" />강의 열람 연장권 <b>{specialDay(a.view_extended_until)}까지</b>{a.view_extended_until < today ? " (지남)" : ""}</p>
+        )}
         {audioWin && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-sky-soft p-3 text-sm">
             <span><Icon name="headphones" size={18} className="mr-1" />LC 음원 기간 <b className="text-sky-ink">{specialDay(audioWin.start)} ~ {specialDay(audioWin.end)}</b>{audioWin.end < today ? " (지남)" : ""}{a.audio_extended_until ? " · 다시 열어 줌" : ""}</span>

@@ -1,7 +1,7 @@
 // 강의·특강 열람 기간 · 종강일 연장 공지 테스트
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { courseEndPopupOpen, viewOpen, viewPhase, viewUntil, viewableCohorts } from "@/lib/viewWindow";
+import { extendedUntil, courseEndPopupOpen, viewOpen, viewPhase, viewUntil, viewableCohorts } from "@/lib/viewWindow";
 import { courseEndNotices } from "@/lib/courseEndPopups";
 import { canSeeSpecialMaterials } from "@/lib/special";
 import { cohortUntil, studentEnd } from "@/lib/viewWindowServer";
@@ -84,4 +84,15 @@ test("강의실 강의 기수: 열람 가능한 신청 기수만 (종강 후 다
   assert.deepEqual(viewableCohorts([{ id: "x", cohort: "2026-11" }], new Map(), "2026-11-02"), []);
   // 계산 실패 시 강의실은 모두 열어 둬요 (9999-12-31)
   assert.deepEqual(viewableCohorts(apps, new Map(apps.map((a) => [a.id, { until: "9999-12-31" }])), "2026-11-13"), ["2026-09", "2026-10", "2026-11"]);
+});
+
+test("열람 연장권: 학생별 날짜가 기수 마감일보다 늦을 때만 늦춰요", () => {
+  assert.equal(extendedUntil("2027-01-03", "2027-01-21"), "2027-01-21");
+  assert.equal(extendedUntil("2027-01-03", null), "2027-01-03");
+  assert.equal(extendedUntil("2027-01-03", "2026-12-30"), "2027-01-03"); // 더 이른 날짜로 줄이지 않아요
+  assert.equal(extendedUntil("2027-01-03", "엉뚱한 값"), "2027-01-03");
+  // 연장권 학생은 1/21까지 열리고 1/22에 닫혀요, 다른 학생은 1/4에 닫혀요
+  assert.equal(viewOpen(extendedUntil("2027-01-03", "2027-01-21"), "2027-01-21"), true);
+  assert.equal(viewOpen(extendedUntil("2027-01-03", "2027-01-21"), "2027-01-22"), false);
+  assert.equal(viewOpen(extendedUntil("2027-01-03", undefined), "2027-01-04"), false);
 });

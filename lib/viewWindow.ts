@@ -13,6 +13,9 @@ export function viewUntil(nextFirstDay: string | null, lastClassDays: string[]):
   return last ? addDays(last, 7) : "9999-12-31";
 }
 
+// 열람 연장권(2026-12-24 Vella: 연장권을 신청한 학생만 더 늦게까지): 학생별 날짜가 기수 마감일보다 늦을 때만 그 날짜로
+export const extendedUntil = (until: string, ext?: string | null) => (ext && /^\d{4}-\d{2}-\d{2}$/.test(ext) && ext > until ? ext : until);
+
 export const viewOpen = (until: string, today: string) => today <= until;
 
 // ── 권한 오픈: 개강일 오전 9시 (2026-11-27 Vella: 첫 수업 10시보다 1시간 전) ──

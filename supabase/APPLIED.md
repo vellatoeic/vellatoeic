@@ -146,6 +146,7 @@
 | `137_homework_post_1223_start.sql` | 완료 · 2026-12-23 · npm run sql | 12/23(DAY 15) 시작반 숙제 글 올리기 (이미 글이 있으면 그대로, 빈 글이면 채워요). 지우는 것은 없어요. |
 | `138_homework_post_1223_solve.sql` | 완료 · 2026-12-23 · npm run sql | 12/23(DAY 15) 문풀반 숙제 글 올리기 (이미 글이 있으면 그대로, 빈 글이면 채워요). 지우는 것은 없어요. |
 | `139_homework_post_1223_solve_fix.sql` | 완료 · 2026-12-23 · npm run sql | 12/23 문풀반 숙제 글 고치기: 해석집 DAY 10 → DAY 11, 문제집 ~74p '(3문)' → '(part 5-6 16분)'. 글만 바꿔요 · 지우는 것은 없어요. |
+| `140_view_extended.sql` | 완료 · 2026-12-24 · npm run sql | 강의 열람 연장권: 학생별 열람 마감일(applications.view_extended_until) + 12월 연장권 14명 1/21까지 |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

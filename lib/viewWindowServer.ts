@@ -3,7 +3,7 @@ import { getSetting, type Application } from "./db";
 import { classDaysOf, holidaysOf } from "./classCalendar";
 import { SCHEDULE_CLASSES, scheduleKey, schoolDaysFor, type ScheduleClass } from "./schedule";
 import { shiftMonth } from "./signupMonths";
-import { openAtOf, viewUntil } from "./viewWindow";
+import { extendedUntil, openAtOf, viewUntil } from "./viewWindow";
 
 const realDays = async (cohort: string, k: ScheduleClass) => {
   const [raw, holidays] = await Promise.all([getSetting(scheduleKey(cohort, k)), holidaysOf(cohort)]);
@@ -44,7 +44,7 @@ export async function viewInfo(apps: Application[]) {
   const out = new Map<string, { end: string; until: string; openAt: string | null }>();
   for (const a of apps) {
     const end = apps.filter((x) => x.cohort === a.cohort).map((x) => ends.get(x.id)!).sort().at(-1)!;
-    out.set(a.id, { end, until: untils.get(a.cohort)!, openAt: opens.get(a.cohort) ?? null });
+    out.set(a.id, { end, until: extendedUntil(untils.get(a.cohort)!, a.view_extended_until), openAt: opens.get(a.cohort) ?? null });
   }
   return out;
 }
