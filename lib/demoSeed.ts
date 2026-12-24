@@ -3,7 +3,7 @@ import { todayKST } from "./config";
 import { hashPin } from "./auth";
 import {
   addAttendance, addHomeworkSticker, addLecture, createApplication, createAudioLink, createSpecialLecture, getApplication,
-  isPreview, saveMission, saveTestResult, updateApplication,
+  isPreview, listCohortApplications, saveMission, saveReplayPasses, saveTestResult, setSetting, updateApplication,
 } from "./db";
 import { classDaysOf } from "./classCalendar";
 import { planFor } from "./dailyTests";
@@ -78,6 +78,32 @@ async function seed() {
     cohort: next, kind: "online", course: "start", track: "all", continuing: false, slot: "am", pickup_date: `${next}-02`, pickup_time: "10:00",
     books: ["concept", "start_rc", "lc2"], pickup: "classroom", name: "정하린", phone: "01034567890", depositor: "정하린", address: null, amount: 30000, pin_hash: hashPin("1234"),
   });
+
+  // 지난달 다시보기 수강권 화면 확인용 (VELLA_DEMO_REPLAY=1 일 때만): 이번 달 수업을 오늘 종강으로 맞추고(→ 이번 달 강의의 수강권을 넣을 수 있음),
+  // 날짜별 예시 강의 + 학생 4명(주 4일 · 주 2일 두 달 · 주 2일 한 달 · 단과) + 박지은에게 문풀반 수강권
+  if (process.env.VELLA_DEMO_REPLAY === "1") {
+    const days: string[] = [];
+    for (let d = `${cohort}-01`; d <= today; d = addDays(d, 1)) if ([1, 2, 3, 4].includes(new Date(`${d}T00:00:00Z`).getUTCDay())) days.push(d);
+    for (const k of ["start-all", "solve-all", "intensive-all"]) await setSetting(`schooldays_${cohort}_${k}`, JSON.stringify(days));
+    await setSetting(`schooldays_${cohort}_start-mw`, JSON.stringify(days.filter((_, i) => i % 2 === 0)));
+    await setSetting(`schooldays_${cohort}_solve-mw`, JSON.stringify(days.filter((_, i) => i % 2 === 0)));
+    await setSetting(`schooldays_${cohort}_start-tt`, JSON.stringify(days.filter((_, i) => i % 2 === 1)));
+    await setSetting(`schooldays_${cohort}_solve-tt`, JSON.stringify(days.filter((_, i) => i % 2 === 1)));
+    for (const d of days.slice(0, 6)) for (const course of ["start", "solve"] as const) for (const part of ["rc", "lc"] as const) for (const slot of ["am", "pm"] as const)
+      await addLecture({ cohort, course, part, slot, title: `${d} ${course} ${part} (예시)`, youtube_id: "M7lc1UVf-VE", class_day: d, created_at: `${d}T03:00:00Z` });
+    const mk = async (name: string, c: string, course: "start" | "solve", track: "all" | "rc" | "alt_mw" | "alt_tt") => {
+      const id = await createApplication({ cohort: c, kind: "onsite", course, track, continuing: false, slot: "am", pickup_date: null, pickup_time: null, books: ["lc2"], pickup: "classroom", name, phone: null, depositor: name, address: null, amount: 10000, pin_hash: hashPin("1234") });
+      await updateApplication(id, { status: "paid" });
+      return id;
+    };
+    await mk("문가온", cohort, "start", "all");
+    await mk("배두리", shiftMonth(cohort, -1), "solve", "alt_mw");
+    await mk("배두리", cohort, "solve", "alt_tt");
+    await mk("서한결", cohort, "start", "alt_mw");
+    await mk("유다온", cohort, "solve", "rc");
+    const me = (await listCohortApplications(cohort)).find((a) => a.name === "박지은");
+    if (me) await saveReplayPasses([{ app_id: me.id, cohort, course: "solve", until: addDays(today, 30) }]);
+  }
 
   // 스티커 순위 화면 확인용 (VELLA_DEMO_RANK=1 일 때만): 이번 달 시작반 종합 오전 학생 8명, 출석·숙제를 조금씩 다르게
   if (process.env.VELLA_DEMO_RANK === "1") {

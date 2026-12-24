@@ -1,4 +1,6 @@
 import { crossEligible } from "@/lib/cross";
+import { replayState } from "@/lib/replayServer";
+import ClassTabs from "./ClassTabs";
 import Link from "next/link";
 import { studentNudges, studentPopups } from "@/lib/studentNudges";
 import StudentPopups from "@/components/StudentPopups";
@@ -310,6 +312,8 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const repickApp = apps.find((a) => repickIds.includes(a.id) && a.kind === "online" && a.pickup === "classroom" && a.status === "paid");
   const repickMin = repickApp ? deskMinDay(repickApp.cohort, today, await safe("cohortFirstDay", () => cohortFirstDay(repickApp.cohort), null)) : "";
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
+  // 지난달 다시보기 (SQL 140): 수강권이 있거나 구매 안내 대상(지난달 수강생)이면 맨 위에 [이번 달 강의실 | 지난달 다시보기] 선택
+  const replay = await safe("replayState", () => replayState(apps, today), { passes: [], teaser: null, show: false });
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
       {repickApp && <PickupRepick id={repickApp.id} name={repickApp.name} month={Number(repickApp.cohort.slice(5))} picked={repickApp.pickup_date ? `${specialDay(repickApp.pickup_date)} ${repickApp.pickup_time ?? ""}`.trim() : "날짜"} minDay={repickMin} minLabel={specialDay(repickMin)} desk={DESK} />}
@@ -329,6 +333,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           <button className="text-sm text-slate-500 underline">로그아웃</button>
         </form>
       </div>
+      {replay.show && <ClassTabs active="class" />}
 
 
 

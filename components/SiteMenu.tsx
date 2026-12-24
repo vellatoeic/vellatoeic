@@ -27,6 +27,7 @@ const STUDENT: [string, string, string][] = [
   ["/me", "people", "내 정보"],
   ["/class", "star", "강의실"],
   ["/class/files", "headphones", "자료실"],
+  ["/class/replay", "live", "지난달 다시보기"],
   ["/class/cross", "calendar", "교차수강 신청"],
   ["/class/scores", "trophy", "모의고사 결과"],
   ["/mission", "clipboard", "첫 수업 미션"],

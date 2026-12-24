@@ -2820,3 +2820,30 @@ export async function deleteCross(app_id: string, day: string) {
   if (sb) { const { error } = await sb.from("cross_requests").delete().eq("app_id", app_id).eq("day", day); if (error) throw error; return; }
   mem.cross = (mem.cross ?? []).filter((x) => !(x.app_id === app_id && x.day === day));
 }
+
+// ── 지난달 다시보기 수강권 (SQL 140) ── 신청·반마다 하나. 규칙은 lib/replay.ts
+export type { ReplayPass } from "./replay";
+import type { ReplayPass } from "./replay";
+const memReplay = (): ReplayPass[] => ((globalThis as { __vellaReplay?: ReplayPass[] }).__vellaReplay ??= []);
+export async function listReplayPasses(by: { appIds: string[] } | { cohort: string }): Promise<ReplayPass[]> {
+  if ("appIds" in by) {
+    const ids = by.appIds.filter(isUuid);
+    if (sb) return ids.length ? inChunks(ids, async (part) => { const { data, error } = await sb!.from("replay_passes").select("*").in("app_id", part); if (error) throw error; return data as ReplayPass[]; }) : [];
+    return memReplay().filter((p) => by.appIds.includes(p.app_id));
+  }
+  if (sb) return allRows<ReplayPass>((from, to) => sb!.from("replay_passes").select("*").eq("cohort", by.cohort).order("created_at").range(from, to));
+  return memReplay().filter((p) => p.cohort === by.cohort);
+}
+export async function saveReplayPasses(rows: Pick<ReplayPass, "app_id" | "cohort" | "course" | "until">[]) {
+  if (rows.length === 0) return;
+  if (sb) { const { error } = await sb.from("replay_passes").upsert(rows, { onConflict: "app_id,course" }); if (error) throw error; return; }
+  const m = memReplay();
+  for (const r of rows) {
+    const old = m.find((x) => x.app_id === r.app_id && x.course === r.course);
+    if (old) Object.assign(old, r); else m.push({ ...r, id: crypto.randomUUID(), created_at: new Date().toISOString() });
+  }
+}
+export async function deleteReplayPass(id: string) {
+  if (sb) { if (!isUuid(id)) return; const { error } = await sb.from("replay_passes").delete().eq("id", id); if (error) throw error; return; }
+  const m = memReplay(); const i = m.findIndex((x) => x.id === id); if (i >= 0) m.splice(i, 1);
+}
