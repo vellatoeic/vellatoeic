@@ -89,3 +89,14 @@ test("최근 접속 표시", () => {
   assert.equal(seenLabel("2026-11-24T03:00:00Z", "2026-11-27"), "3일 전");
   assert.equal(seenLabel("2026-11-02T03:00:00Z", "2026-11-27"), "11/2");
 });
+
+test("다시보기권: 종강 뒤에는 일반, 다시보기권 학생만 연장 날짜까지 수강생", () => {
+  const win = new Map([["2026-12", { openAt: "2026-12-01T09:00:00+09:00", until: "2026-12-24" }]]);
+  const now = Date.parse("2026-12-26T12:00:00+09:00");
+  const plain = { cohort: "2026-12", status: "shipped" };
+  const pass = { ...plain, view_extended_until: "2027-01-21" };
+  assert.deepEqual(gradeOf([plain] as never, win, "2026-12-24", now).current, ["2026-12"]);
+  assert.deepEqual(gradeOf([plain] as never, win, "2026-12-26", now).current, []);
+  assert.deepEqual(gradeOf([pass] as never, win, "2026-12-26", now).current, ["2026-12"]);
+  assert.deepEqual(gradeOf([pass] as never, win, "2027-01-22", now).current, []);
+});

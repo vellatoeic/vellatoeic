@@ -1,3 +1,4 @@
+import { extendedUntil } from "./viewWindow";
 import { isOpened } from "./viewWindow";
 
 // ── 학생 등급 (학생 명단, 2026-11-27 Vella) ──
@@ -29,7 +30,8 @@ export function gradeOf(apps: AppLike[], windows: Map<string, CohortWindow>, tod
   for (const a of apps) {
     if (!live(a.status)) continue;
     const w = windows.get(a.cohort);
-    if (!w || today > w.until) continue; // 열람 기간이 끝난 신청 → 일반 쪽
+    // 열람 기간(종강일 · 다시보기권 학생은 연장 날짜)이 끝난 신청 → 일반 쪽
+    if (!w || today > extendedUntil(w.until, (a as { view_extended_until?: string | null }).view_extended_until)) continue;
     const opened = isOpened(w.openAt, nowMs);
     if (opened && paid(a.status)) current.add(a.cohort);
     else if (!opened || a.status === "pending") pre.set(a.cohort, (pre.get(a.cohort) ?? true) && a.status === "pending");

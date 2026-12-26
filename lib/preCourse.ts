@@ -10,7 +10,7 @@ import { todayKST } from "./config";
 import { getSetting, type Application } from "./db";
 import { canWatch, isActive } from "./access";
 import { classDaysOf } from "./classCalendar";
-import { cohortUntil } from "./viewWindowServer";
+import { cohortLectureUntil } from "./viewWindowServer";
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 export const CHAT_OPEN_DAYS_BEFORE = 1; // 개강 전날부터
@@ -41,7 +41,7 @@ export async function chatRoomFor(apps: Application[], today = todayKST()): Prom
   const cohorts = [...new Set(paid.map((a) => a.cohort))];
   const rows = await Promise.all(cohorts.map(async (cohort) => {
     const firsts = (await Promise.all(paid.filter((a) => a.cohort === cohort).map(async (a) => (await classDaysOf(a))[0] ?? null))).filter((d): d is string => !!d).sort();
-    const [until, url] = await Promise.all([cohortUntil(cohort).catch(() => null), getSetting(chatUrlKey(cohort))]);
+    const [until, url] = await Promise.all([cohortLectureUntil(cohort).catch(() => null), getSetting(chatUrlKey(cohort))]);
     return { cohort, first: firsts[0] ?? null, until, hasLink: !!url };
   }));
   const pick = pickChat(rows, today);

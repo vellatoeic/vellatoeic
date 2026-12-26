@@ -18,7 +18,7 @@ export async function cohortUntil(cohort: string) {
 }
 
 // 강의·자료 열람 마감 = 그 기수 종강일(모든 반 중 가장 늦은 마지막 수업일, 2026-12-26 Vella). 연장권은 viewInfo에서 학생별로.
-// cohortUntil(다음 달 개강 전날)은 학생 명단 등급·단톡방·관리 화면 '지난 기수 숨김'에만 써요.
+// 학생 명단 등급 · 단톡방 카드도 이 날짜(2026-12-26 Vella: 다시보기권 도입 → 종강일에 맞춤). cohortUntil(다음 달 개강 전날)은 관리 화면 '지난 기수 숨김'에만 써요.
 export async function cohortLectureUntil(cohort: string) {
   const lasts = await Promise.all((Object.keys(SCHEDULE_CLASSES) as ScheduleClass[]).map(async (k) => (await realDays(cohort, k)).at(-1) ?? ""));
   return lectureUntil(lasts, await cohortUntil(cohort));
@@ -59,5 +59,5 @@ export async function viewInfo(apps: Application[]) {
 // 기수마다 { 개강 시각, 열람 마감일 } (학생 명단 등급 계산용)
 export async function cohortWindows(cohorts: string[]) {
   const list = [...new Set(cohorts)];
-  return new Map(await Promise.all(list.map(async (c) => [c, { openAt: await cohortOpenAt(c), until: await cohortUntil(c) }] as const)));
+  return new Map(await Promise.all(list.map(async (c) => [c, { openAt: await cohortOpenAt(c), until: await cohortLectureUntil(c) }] as const)));
 }
