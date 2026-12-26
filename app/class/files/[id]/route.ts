@@ -4,7 +4,7 @@ import { activeStudentApps } from "@/lib/student";
 import { audioDownloadUrl, getClassFile } from "@/lib/db";
 import { canSeeFile } from "@/lib/classFiles";
 import { downloadName } from "@/lib/uploadRules";
-import { cohortWindows } from "@/lib/viewWindowServer";
+import { viewInfo } from "@/lib/viewWindowServer";
 import { todayKST } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!ok) {
     const { apps } = await activeStudentApps();
     const mine = apps.filter((a) => a.cohort === file.cohort);
-    ok = mine.length > 0 && canSeeFile(mine, file, await cohortWindows([file.cohort]), todayKST());
+    ok = mine.length > 0 && canSeeFile(mine, file, await viewInfo(mine), todayKST());
   }
   if (!ok) return NextResponse.redirect(new URL("/class/files", request.url));
   const url = file.storage_path ? await audioDownloadUrl(file.storage_path, downloadName(file.title, file.file_name)).catch(() => null) : file.link_url || null;

@@ -13,6 +13,10 @@ export function viewUntil(nextFirstDay: string | null, lastClassDays: string[]):
   return last ? addDays(last, 7) : "9999-12-31";
 }
 
+// 강의·자료 열람 마감(2026-12-26 Vella: 연장권을 산 학생이 있어서 다른 학생은 종강일까지만): 그 기수 종강일(모든 반 중 가장 늦은 마지막 수업일).
+// 수업일을 모르면 예전 계산값(fallback)을 써요.
+export const lectureUntil = (lastClassDays: string[], fallback: string) => [...lastClassDays].filter(Boolean).sort().at(-1) ?? fallback;
+
 // 열람 연장권(2026-12-24 Vella: 연장권을 신청한 학생만 더 늦게까지): 학생별 날짜가 기수 마감일보다 늦을 때만 그 날짜로
 export const extendedUntil = (until: string, ext?: string | null) => (ext && /^\d{4}-\d{2}-\d{2}$/.test(ext) && ext > until ? ext : until);
 

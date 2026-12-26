@@ -7,7 +7,7 @@ import { canWatch } from "@/lib/access";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { listAudios, listClassFiles } from "@/lib/db";
 import { fileCohortOpen, fileFor } from "@/lib/classFiles";
-import { cohortWindows } from "@/lib/viewWindowServer";
+import { viewInfo } from "@/lib/viewWindowServer";
 import { BOOKS, COURSES, TRACKS, todayKST } from "@/lib/config";
 import { cohortOpenAt } from "@/lib/viewWindowServer";
 import { isOpened, openLabel } from "@/lib/viewWindow";
@@ -54,8 +54,8 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
     return { a, period, open, openAt, books, list };
   })), [])).filter((x) => x !== null);
   // 그 달 강의실이 열려 있는 신청(실제 수강생)만 자료실을 봐요
-  const windows = await safe("files.windows", () => cohortWindows(paid.map((a) => a.cohort)), new Map());
-  const openApps = paid.filter((a) => fileCohortOpen(a, windows.get(a.cohort), today));
+  const windows = await safe("files.windows", () => viewInfo(paid), new Map());
+  const openApps = paid.filter((a) => fileCohortOpen(a, windows.get(a.id), today));
   if (openApps.length === 0 && boxes.length === 0) return <Gate loggedIn />;
   const files = await safe("files.list", () => listClassFiles([...new Set(openApps.map((a) => a.cohort))]), []);
   const mine = files.filter((f) => openApps.some((a) => fileFor(a, f)));

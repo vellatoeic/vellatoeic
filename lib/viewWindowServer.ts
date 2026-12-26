@@ -3,7 +3,7 @@ import { getSetting, type Application } from "./db";
 import { classDaysOf, holidaysOf } from "./classCalendar";
 import { SCHEDULE_CLASSES, scheduleKey, schoolDaysFor, type ScheduleClass } from "./schedule";
 import { shiftMonth } from "./signupMonths";
-import { extendedUntil, openAtOf, viewUntil } from "./viewWindow";
+import { extendedUntil, lectureUntil, openAtOf, viewUntil } from "./viewWindow";
 
 const realDays = async (cohort: string, k: ScheduleClass) => {
   const [raw, holidays] = await Promise.all([getSetting(scheduleKey(cohort, k)), holidaysOf(cohort)]);
@@ -15,6 +15,13 @@ export async function cohortUntil(cohort: string) {
   const next = (await realDays(shiftMonth(cohort, 1), "start-all"))[0] ?? null;
   const lasts = await Promise.all((Object.keys(SCHEDULE_CLASSES) as ScheduleClass[]).map(async (k) => (await realDays(cohort, k)).at(-1) ?? ""));
   return viewUntil(next, lasts.filter(Boolean));
+}
+
+// 강의·자료 열람 마감 = 그 기수 종강일(모든 반 중 가장 늦은 마지막 수업일, 2026-12-26 Vella). 연장권은 viewInfo에서 학생별로.
+// cohortUntil(다음 달 개강 전날)은 학생 명단 등급·단톡방·관리 화면 '지난 기수 숨김'에만 써요.
+export async function cohortLectureUntil(cohort: string) {
+  const lasts = await Promise.all((Object.keys(SCHEDULE_CLASSES) as ScheduleClass[]).map(async (k) => (await realDays(cohort, k)).at(-1) ?? ""));
+  return lectureUntil(lasts, await cohortUntil(cohort));
 }
 
 // 그 기수 권한 오픈 시각 = 개강일(모든 반 중 가장 이른 수업일, 공휴일 제외) 오전 9시. 수업일이 하나도 없으면 null(막지 않음)
@@ -38,7 +45,7 @@ export async function viewInfo(apps: Application[]) {
   const ends = new Map(await Promise.all(apps.map(async (a) => [a.id, await studentEnd(a)] as const)));
   const cohorts = [...new Set(apps.map((a) => a.cohort))];
   const [untils, opens] = await Promise.all([
-    Promise.all(cohorts.map(async (c) => [c, await cohortUntil(c)] as const)).then((x) => new Map(x)),
+    Promise.all(cohorts.map(async (c) => [c, await cohortLectureUntil(c)] as const)).then((x) => new Map(x)),
     Promise.all(cohorts.map(async (c) => [c, await cohortOpenAt(c)] as const)).then((x) => new Map(x)),
   ]);
   const out = new Map<string, { end: string; until: string; openAt: string | null }>();

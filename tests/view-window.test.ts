@@ -56,7 +56,7 @@ test("종강일 팝업: 종강일 당일 ~ 마감일, 격일반 종강일 기준
 test("종강일 팝업 문구: 다음 달 신청이 없으면 신청 버튼, 있으면 없음", () => {
   const base = { cohort: "2026-10", end: "2026-10-29", until: "2026-11-01", kind: "online" as const };
   const [no] = courseEndNotices([{ ...base, hasNext: false }], "2026-10-30");
-  assert.equal(no.title, "종강 기념! 10월 강의를 11/1(일)까지 열어 둘게요");
+  assert.equal(no.title, "연장권 · 10월 강의를 11/1(일)까지 볼 수 있어요");
   assert.equal(no.link_label, "11월 수강 신청하기");
   assert.equal(no.link_url, "/guide/online");
   const [yes] = courseEndNotices([{ ...base, hasNext: true }], "2026-10-30");
@@ -95,4 +95,19 @@ test("열람 연장권: 학생별 날짜가 기수 마감일보다 늦을 때만
   assert.equal(viewOpen(extendedUntil("2027-01-03", "2027-01-21"), "2027-01-21"), true);
   assert.equal(viewOpen(extendedUntil("2027-01-03", "2027-01-21"), "2027-01-22"), false);
   assert.equal(viewOpen(extendedUntil("2027-01-03", undefined), "2027-01-04"), false);
+});
+
+test("강의는 종강일까지만: 연장 안내 팝업은 연장권 학생에게만", async () => {
+  const { lectureUntil } = await import("@/lib/viewWindow");
+  assert.equal(lectureUntil(["2026-12-23", "2026-12-24", ""], "2027-01-03"), "2026-12-24"); // 모든 반 중 가장 늦은 종강일
+  assert.equal(lectureUntil([], "2027-01-03"), "2027-01-03"); // 수업일을 모르면 예전 계산값
+  const base = { cohort: "2026-12", end: "2026-12-24", kind: "online" as const, hasNext: false };
+  // 연장권 없음: 종강일에도 그 뒤에도 '열어 둘게요' 팝업이 없어요
+  assert.equal(courseEndNotices([{ ...base, until: "2026-12-24" }], "2026-12-24").length, 0);
+  assert.equal(viewOpen("2026-12-24", "2026-12-24"), true);
+  assert.equal(viewOpen("2026-12-24", "2026-12-25"), false);
+  // 연장권: 1/21까지 안내
+  const [n] = courseEndNotices([{ ...base, until: "2027-01-21" }], "2026-12-26");
+  assert.equal(n.title, "연장권 · 12월 강의를 1/21(목)까지 볼 수 있어요");
+  assert.equal(courseEndNotices([{ ...base, until: "2027-01-21" }], "2027-01-22").length, 0);
 });
