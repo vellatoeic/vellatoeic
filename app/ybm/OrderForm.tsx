@@ -1,6 +1,7 @@
 "use client";
 
 import Icon from "@/components/Icon";
+import AddressSearch from "@/components/AddressSearch";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { createYbmOrderAction, type FormState } from "@/app/actions";
 
@@ -9,7 +10,6 @@ const formatPhone = (v: string) => {
   return d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
 };
 
-type PostcodeWindow = Window & { daum?: { Postcode: new (o: { oncomplete: (d: { zonecode: string; roadAddress: string; jibunAddress: string; buildingName: string }) => void }) => { open: () => void } } };
 
 // 사진을 휴대폰에서 줄여서(긴 쪽 1600px, JPG) 올려요. 큰 사진도 빠르게 올라가요.
 async function shrink(file: File): Promise<File> {
@@ -38,19 +38,6 @@ export default function OrderForm({ amountLabel }: { amountLabel: string }) {
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<FormData | null>(null);
   const detailRef = useRef<HTMLInputElement>(null);
-
-  function searchAddress() {
-    const w = window as PostcodeWindow;
-    const open = () => new w.daum!.Postcode({
-      oncomplete: (d) => { setZip(d.zonecode); setBase((d.roadAddress || d.jibunAddress) + (d.buildingName ? ` (${d.buildingName})` : "")); setTimeout(() => detailRef.current?.focus(), 50); },
-    }).open();
-    if (w.daum?.Postcode) return open();
-    const s = document.createElement("script");
-    s.src = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
-    s.onload = open;
-    s.onerror = () => setManual(true);
-    document.head.appendChild(s);
-  }
 
   async function pickProof(f: File | undefined) {
     if (!f) return;
@@ -100,10 +87,11 @@ export default function OrderForm({ amountLabel }: { amountLabel: string }) {
         <div className="space-y-2">
           <span className="label">택배 받을 주소</span>
           {manual ? <input name="address_manual" className="input" placeholder="도로명 주소" /> : (
-            <div className="flex gap-2">
-              <input readOnly value={zip ? `[${zip}] ${base}` : ""} placeholder="주소 검색을 눌러 주세요" onClick={searchAddress} className="input flex-1 bg-slate-50" />
-              <button type="button" onClick={searchAddress} className="btn-ghost shrink-0 !py-2">주소 검색</button>
-            </div>
+            <AddressSearch
+              value={zip ? `[${zip}] ${base}` : ""}
+              onPick={(z, b) => { setZip(z); setBase(b); setTimeout(() => detailRef.current?.focus(), 50); }}
+              onManual={() => setManual(true)}
+            />
           )}
           <input ref={detailRef} name="address_detail" className="input" placeholder="상세 주소 (예: 101동 1001호)" />
           <span className="block text-sm font-bold text-red-600">* 교재를 받을 수 있도록 동·호수까지 정확한 주소를 입력해 주세요.</span>

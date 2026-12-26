@@ -2,6 +2,7 @@
 
 import { DESK, deskMinDay, dayLabel } from "@/lib/config";
 import Icon from "@/components/Icon";
+import AddressSearch from "@/components/AddressSearch";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { previewApplication, submitApplication, type FormState } from "@/app/actions";
 import type { ReceiptResult } from "@/app/receiptActions";
@@ -34,9 +35,6 @@ const formatPhone = (v: string) => {
   return d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
 };
 
-type Postcode = { open: () => void };
-type PostcodeWindow = Window & { daum?: { Postcode: new (o: { oncomplete: (d: { zonecode: string; roadAddress: string; jibunAddress: string; buildingName: string }) => void }) => Postcode } };
-const POSTCODE_SRC = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
 
 const choice = (on: boolean) =>
   `rounded-2xl border-2 p-4 text-left transition ${on ? "border-sky-deep bg-sky-soft" : "border-sky-main/50 bg-white"}`;
@@ -108,24 +106,6 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   const amount = calcAmount(books, pickup);
   const online = kind === "online";
   const blocked = !receipt?.id || wrongPage || needOverride || !month || !course || !slot || (askContinuing && continuing === null);
-
-  // 카카오 우편번호 검색 (불러오지 못하면 직접 입력으로 바꿔요)
-  function searchAddress() {
-    const w = window as PostcodeWindow;
-    const open = () => new w.daum!.Postcode({
-      oncomplete: (d) => {
-        setZip(d.zonecode);
-        setBaseAddress((d.roadAddress || d.jibunAddress) + (d.buildingName ? ` (${d.buildingName})` : ""));
-        setTimeout(() => detailRef.current?.focus(), 50);
-      },
-    }).open();
-    if (w.daum?.Postcode) return open();
-    const script = document.createElement("script");
-    script.src = POSTCODE_SRC;
-    script.onload = open;
-    script.onerror = () => setManualAddress(true);
-    document.head.appendChild(script);
-  }
 
   // 제출 전에 한 번 더 확인해요. 잘못된 칸이 있으면 확인 화면 대신 안내를 보여줘요.
   async function review(e: FormEvent<HTMLFormElement>) {
@@ -386,10 +366,11 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             {manualAddress ? (
               <input name="address_manual" className="input" placeholder="도로명 주소 (예: 부산 부산진구 중앙대로 000)" autoComplete="street-address" />
             ) : (
-              <div className="flex gap-2">
-                <input readOnly value={zip ? `[${zip}] ${baseAddress}` : ""} placeholder="주소 검색을 눌러 주세요" onClick={searchAddress} className="input flex-1 bg-slate-50" />
-                <button type="button" onClick={searchAddress} className="btn-ghost shrink-0 !py-2">주소 검색</button>
-              </div>
+              <AddressSearch
+                value={zip ? `[${zip}] ${baseAddress}` : ""}
+                onPick={(z, b) => { setZip(z); setBaseAddress(b); setTimeout(() => detailRef.current?.focus(), 50); }}
+                onManual={() => setManualAddress(true)}
+              />
             )}
             <input ref={detailRef} name="address_detail" className="input" placeholder="상세 주소 (예: 101동 1001호)" />
             <span className="block text-sm font-bold text-red-600">* 교재를 받을 수 있도록 동·호수까지 정확한 주소를 입력해 주세요.</span>
