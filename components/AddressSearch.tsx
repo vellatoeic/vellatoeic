@@ -57,7 +57,6 @@ export default function AddressSearch({ value, onPick, onManual }: { value: stri
           <div ref={box} className="h-[420px] w-full" />
         </div>
       )}
-      <button type="button" onClick={onManual} className="text-xs text-slate-500 underline">주소 검색이 안 되나요? 직접 입력하기</button>
     </div>
   );
 }
