@@ -5,6 +5,7 @@ import { activeStudentApps } from "@/lib/student";
 import { COURSES, TIME_SLOTS, TRACKS, cohortLabel } from "@/lib/config";
 import Icon from "@/components/Icon";
 import RetryForm from "./RetryForm";
+import { BRAND } from "@/lib/homeContent";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "수강증 다시 올리기 · vella_toeic", robots: { index: false } };
@@ -28,7 +29,7 @@ export default async function ReceiptRetryPage({ searchParams }: { searchParams:
     <div className="mx-auto max-w-md space-y-4 pt-8">
       <h1 className="flex items-center gap-2 font-jua text-3xl text-sky-ink"><Icon name="clipboard" size={34} />수강증 다시 올리기</h1>
       <p className="rounded-2xl bg-red-50 p-3 text-sm font-bold leading-relaxed text-red-600">안내된 수강증 확인 후 재업로드 해 주세요!<br /><span className="font-normal text-red-500">전에 올린 사진은 YBM 수강증(파란 카드) 화면이 아니었어요.</span></p>
-      <RetryForm appId={app.id} kind={app.kind} menu={await getSetting("receipt_menu")} classText={`${cohortLabel(app.cohort)} ${COURSES[app.course].label} ${TRACKS[app.track]}${app.slot ? ` · ${TIME_SLOTS[app.slot]}` : ""}`} />
+      <RetryForm channel={(await getSetting("kakao_channel_url")) || BRAND.kakaoUrl} appId={app.id} kind={app.kind} menu={await getSetting("receipt_menu")} classText={`${cohortLabel(app.cohort)} ${COURSES[app.course].label} ${TRACKS[app.track]}${app.slot ? ` · ${TIME_SLOTS[app.slot]}` : ""}`} />
     </div>
   );
 }

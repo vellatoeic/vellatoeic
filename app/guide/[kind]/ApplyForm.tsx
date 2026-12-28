@@ -43,7 +43,7 @@ const choice = (on: boolean) =>
 type MonthOption = { cohort: string; label: string; range: string; round: 1 | 2; windows: Record<string, { first: string | null; last: string | null }> };
 
 // account: 구글·카카오만 방식에서 로그인한 계정 이름 (있으면 비밀번호 칸이 없어요)
-export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false, preview = false }: { early?: boolean; preview?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
+export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false, preview = false, channel }: { channel?: string; early?: boolean; preview?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
   const pinFields = !account;
   const [state, action, pending] = useActionState<FormState, FormData>(submitApplication, {});
   // 수강 월: 하나뿐이면 자동, 둘이면 기본 선택 없이 꼭 고르기
@@ -181,7 +181,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
       {receipt?.id && <input type="hidden" name="receipt_id" value={receipt.id} />}
       {override && <input type="hidden" name="receipt_override" value="1" />}
 
-      <ReceiptStep kind={kind} result={receipt} onResult={onReceipt} menu={receiptMenu} sample={preview ? sampleReceipt() : undefined} />
+      <ReceiptStep channel={channel} kind={kind} result={receipt} onResult={onReceipt} menu={receiptMenu} sample={preview ? sampleReceipt() : undefined} />
       {(locked || wrongPage || needOverride) && (
         <button type="button" onClick={() => setOverride(true)} className="-mt-3 block text-left text-xs text-slate-500 underline underline-offset-2">
           {needOverride ? "수강증이 맞는데 계속 안 되나요? 반을 직접 고를게요" : "수강증과 다른 반이 나왔나요? 반을 직접 고를게요"}
