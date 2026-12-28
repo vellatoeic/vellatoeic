@@ -100,7 +100,11 @@ export function deskDay(cohort: string, pickupDate: string | null | undefined): 
   const open = DESK_OPEN[cohort];
   return open && open > pickupDate ? open : pickupDate;
 }
-export const DESK = "8층 데스크"; // 불라방 현장 수령 장소 (바꾸면 학생·관리 화면 전체에 반영돼요, 2026-11-26 1층 → 8층)
+export const DESK = "1층 데스크"; // 교재 데스크 수령 장소 (불라방 + 현장 미리 수령, 바꾸면 학생·관리 화면 전체에 반영돼요, 2026-12-28 8층 → 1층)
+/** 데스크에서 교재를 받는 신청: 불라방 데스크 수령 + 첫날 못 와서 미리 받는 현장 학생(현장 신청에 수령 날짜가 있음, 2026-12-28 Vella) */
+export const isDeskPickup = (a: { kind: Kind; pickup: Pickup; pickup_date?: string | null }) => a.pickup === "classroom" && (a.kind === "online" || !!a.pickup_date);
+/** 문자로 보내는 현장 '교재 미리 받기' 신청 주소 */
+export const EARLY_PATH = "/guide/onsite?early=1";
 // 특강 현장 신청 보증금 (참여하면 100% 환급)
 export const SPECIAL_DEPOSIT = 10000;
 export const DEPOSIT_MINUTES = 30; // 신청 후 이 시간(분) 안에 입금이 없으면 자동 취소
@@ -130,14 +134,14 @@ export const PICKUPS: Record<Pickup, { label: string; desc: string }> = {
   delivery: { label: "택배 수령", desc: `택배비 ${SHIPPING_FEE.toLocaleString("ko-KR")}원` },
 };
 
-export function pickupLabel(kind: Kind, pickup: Pickup) {
-  if (kind === "onsite") return `첫 수업 날 ${CLASSROOM}에서 일괄 지급`;
+export function pickupLabel(kind: Kind, pickup: Pickup, pickupDate?: string | null) {
+  if (kind === "onsite" && !pickupDate) return `첫 수업 날 ${CLASSROOM}에서 일괄 지급`;
   return PICKUPS[pickup].label;
 }
 
 // 불라방 교재 진행 상태 (현장은 첫 수업 날 일괄 지급이라 따로 없어요)
-export function bookStatusLabel(a: { kind: Kind; pickup: Pickup; status: Status }) {
-  if (a.kind === "onsite") return "첫날 지급";
+export function bookStatusLabel(a: { kind: Kind; pickup: Pickup; status: Status; pickup_date?: string | null }) {
+  if (a.kind === "onsite" && !isDeskPickup(a)) return "첫날 지급";
   const delivery = a.pickup === "delivery";
   if (a.status === "refunded") return "환불";
   if (a.status === "cancelled") return "취소";

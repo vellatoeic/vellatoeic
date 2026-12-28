@@ -3,7 +3,7 @@ import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
-import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal } from "@/lib/config";
+import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
 import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
@@ -49,11 +49,11 @@ function chipCount(key: "k" | "p" | "b" | "r", v: string, all: Application[], wi
   if (v === "all") return all.length;
   if (key === "k") return all.filter((a) => a.kind === v).length;
   if (key === "p") return v === "cancelled" ? withCancelled.filter((a) => a.status === "cancelled").length : all.filter((a) => (v === "paid" ? isPaid(a) : a.status === v)).length;
-  if (key === "b") return all.filter((a) => (v === "todo" ? bookTodo(a) : a.kind === "online" && a.status === "shipped")).length;
+  if (key === "b") return all.filter((a) => (v === "todo" ? bookTodo(a) : (a.kind === "online" || isDeskPickup(a)) && a.status === "shipped")).length;
   return all.filter((a) => receiptIs(a, v)).length;
 }
 
-const bookTodo = (a: Application) => a.kind === "online" && a.status === "paid";
+const bookTodo = (a: Application) => (a.kind === "online" || isDeskPickup(a)) && a.status === "paid";
 
 function Badge({ tone, children }: { tone: "amber" | "sky" | "slate" | "green"; children: React.ReactNode }) {
   const color = {
@@ -75,9 +75,9 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
           <div className="flex flex-wrap items-center gap-1.5">
             <Link href={`/admin/students/${a.id}`} className="font-bold text-sky-ink underline decoration-sky-main underline-offset-2">{a.name}</Link>
             {a.depositor !== a.name && <span className="text-sm text-slate-500">(입금자 {a.depositor})</span>}
-            <Badge tone={a.kind === "onsite" ? "slate" : "sky"}>{KINDS[a.kind].short}{a.kind === "online" ? ` · ${a.pickup === "delivery" ? "택배" : "현장 수령"}` : ""}</Badge>
+            <Badge tone={a.kind === "onsite" ? "slate" : "sky"}>{KINDS[a.kind].short}{a.kind === "online" ? ` · ${a.pickup === "delivery" ? "택배" : "현장 수령"}` : isDeskPickup(a) ? " · 데스크 미리 수령" : ""}</Badge>
             <Badge tone={a.status === "pending" ? "amber" : a.status === "refunded" || a.status === "cancelled" ? "slate" : "green"}>{a.status === "pending" ? "미납" : a.status === "refunded" ? "환불" : a.status === "cancelled" ? "취소" : "납부 완료"}</Badge>
-            {a.kind === "online" && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
+            {(a.kind === "online" || isDeskPickup(a)) && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
             {a.receipt_status === "retry" ? <Badge tone="amber">수강증 다시 요청함</Badge> : a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
@@ -122,7 +122,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
             <CloseOnSubmitForm action={changeStatus} className="flex flex-wrap justify-end gap-2">
               <input type="hidden" name="id" value={a.id} />
               {a.status === "pending" && <button name="status" value="paid" className="btn !px-4 !py-1.5 !text-sm">납부 확인</button>}
-              {a.status === "paid" && a.kind === "online" && (
+              {a.status === "paid" && (a.kind === "online" || isDeskPickup(a)) && (
                 <button name="status" value="shipped" className="btn !px-4 !py-1.5 !text-sm">{a.pickup === "delivery" ? "발송 완료" : "수령 완료"}</button>
               )}
               {isPaid(a) && (
@@ -272,7 +272,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
     if (p === "paid" && !isPaid(a)) return false;
     if (p === "refunded" && a.status !== "refunded") return false;
     if (b === "todo" && !bookTodo(a)) return false;
-    if (b === "done" && !(a.kind === "online" && a.status === "shipped")) return false;
+    if (b === "done" && !((a.kind === "online" || isDeskPickup(a)) && a.status === "shipped")) return false;
     if (r !== "all" && !receiptIs(a, r)) return false;
     if (q && !`${a.name} ${a.depositor} ${a.phone ?? ""}`.includes(q)) return false;
     return true;

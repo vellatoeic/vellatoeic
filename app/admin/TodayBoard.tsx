@@ -2,7 +2,7 @@
 // ① 교재 줄 학생(아직 못 받은 현장 학생: 첫 수업 · 계속 결석 · 2회차부터 나오는 격일반) ② 계속 결석 ③ 오늘 출석(수업이 시작된 시간대만)
 // 수업 기수(날짜 기준) 학생만. 카드를 누르면 이름이 펼쳐지고, 이름을 누르면 학생 통합 화면으로 가요.
 import Link from "next/link";
-import { BOOKS, COURSES, TIME_SLOTS, isTimeSlot, TRACKS, dayLabel, todayKST, type BookId } from "@/lib/config";
+import { BOOKS, COURSES, TIME_SLOTS, isTimeSlot, TRACKS, dayLabel, todayKST, isDeskPickup, type BookId } from "@/lib/config";
 import { getStudentProfiles, listStamps, listCohortApplications } from "@/lib/db";
 import CopyText from "./CopyText";
 import { classCohortNow } from "@/lib/classCohort";
@@ -24,7 +24,7 @@ async function load(): Promise<Board | null> {
   for (const a of apps) {
     const k = `${a.course}:${a.track}`;
     if (!dayCache.has(k)) dayCache.set(k, await classDaysOf(a));
-    students.push({ id: a.id, name: a.name, course: a.course, track: a.track, slot: a.slot ?? null, kind: a.kind, status: a.status, books: a.books as BookId[], days: studentDays(dayCache.get(k)!, a.created_at) });
+    students.push({ id: a.id, name: a.name, course: a.course, track: a.track, slot: a.slot ?? null, kind: a.kind, desk: isDeskPickup(a), status: a.status, books: a.books as BookId[], days: studentDays(dayCache.get(k)!, a.created_at) });
   }
   const attended = new Map<string, Set<string>>();
   const homework = new Map<string, Set<string>>();

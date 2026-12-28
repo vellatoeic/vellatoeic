@@ -1,4 +1,5 @@
-import { DESK } from "@/lib/config";
+import Link from "next/link";
+import { DESK, EARLY_PATH } from "@/lib/config";
 import { notFound } from "next/navigation";
 import { CLASSROOM, KINDS, todayKST, type Kind } from "@/lib/config";
 import { getSetting, listLoginLinks, roundFor } from "@/lib/db";
@@ -33,6 +34,13 @@ const NOTICE: Record<Kind, string[]> = {
   ],
 };
 
+const EARLY_NOTICE = [
+  `교재는 고른 날짜에 ${DESK}에서 받아요. 첫 수업 날 강의실에서는 따로 드리지 않아요.`,
+  "교재비 납부가 확인된 뒤에 받을 수 있어요.",
+  `수업은 ${CLASSROOM}에서 해요. 교재를 챙겨 수강 시간에 맞춰 등원해 주세요.`,
+  "입금자명이 신청자 이름과 다르면 아래 '입금자명' 칸에 꼭 적어 주세요.",
+];
+
 // 검색·미리보기용 제목·설명
 export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
@@ -41,10 +49,12 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
     : pageMeta("현장 수강 교재 신청 | 부산 서면 토익 벨라토익", `부산 서면 토익 벨라토익 현장(${CLASSROOM}) 수강생 필독 사항과 교재 신청. 교재는 첫 수업 날 강의실에서 받아요.`, "/guide/onsite");
 }
 
-export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string }> }) {
+export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string; early?: string }> }) {
   const { kind } = await params;
-  const { pin: pinParam } = await searchParams;
+  const { pin: pinParam, early: earlyParam } = await searchParams;
   if (kind !== "onsite" && kind !== "online") notFound();
+  // 문자 링크(/guide/onsite?early=1): 첫 수업 날 못 오는 현장 학생의 데스크 미리 수령 신청 (2026-12-28 Vella). 메뉴에는 걸지 않아요
+  const early = kind === "onsite" && earlyParam === "1";
   // 신청서에서 고를 수 있는 수강 월 (이번 달: 2주차 마지막 수업일까지 / 다음 달: 15일부터)
   // 반별 첫·마지막 수업일 (개강 직전 택배 안내용)
   const windowsOf = async (cohort: string) => {
@@ -75,8 +85,9 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
     <div className="stagger wide space-y-5 pt-8">
       <div className="text-center">
         <span className="rounded-full bg-sky-main px-4 py-1.5 text-sm font-bold text-sky-ink">{KINDS[kind].label}</span>
-        <h1 className="font-jua mt-4 text-4xl text-sky-ink">교재 신청</h1>
-        <p className="mt-2 text-[15px] text-slate-600">학원 수강 등록을 마쳤다면 이렇게 끝나요</p>
+        <h1 className="font-jua mt-4 text-4xl text-sky-ink">{early ? "교재 미리 받기" : "교재 신청"}</h1>
+        <p className="mt-2 text-[15px] text-slate-600">{early ? <>첫 수업 날 오기 어려운 현장 수강생용이에요.<br />고른 날짜에 {DESK}에서 교재를 받아요.</> : "학원 수강 등록을 마쳤다면 이렇게 끝나요"}</p>
+        {early && <Link href="/guide/onsite" className="mt-2 inline-block text-sm text-sky-deep underline underline-offset-2">첫 수업 날 올 수 있어요 · 일반 교재 신청</Link>}
       </div>
 
       {/* 컴퓨터(1024px 이상): 왼쪽 신청서 / 오른쪽 1·2·3 · 시간표 · 불라방 안내 (휴대폰은 위아래 같은 순서) */}
@@ -98,10 +109,10 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
         <section className="card space-y-4 text-center">
           <p className="font-jua text-2xl text-sky-ink">먼저 로그인해 주세요</p>
           <p className="text-sm text-slate-600">카카오 또는 구글로 로그인하면 비밀번호 없이 신청하고, 강의실·특강도 같은 버튼으로 들어와요.</p>
-          <SocialButtons providers={login.providers} next={`/guide/${kind}`} />
+          <SocialButtons providers={login.providers} next={early ? EARLY_PATH : `/guide/${kind}`} />
         </section>
       ) : (
-        <ApplyForm kind={kind} months={months} today={todayKST()} account={accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={NOTICE[kind]} />
+        <ApplyForm kind={kind} months={months} today={todayKST()} account={accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} />
       )}
       </div>
 

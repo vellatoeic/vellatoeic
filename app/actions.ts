@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
-  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, deskMinDay, dayLabel, missionHasChat, HEARD_FROM, HEARD_ETC } from "@/lib/config";
+  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, deskMinDay, dayLabel, missionHasChat, HEARD_FROM, HEARD_ETC, isDeskPickup } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, rotateHomeworkPhoto, saveLeadNote, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
@@ -112,7 +112,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   const address = clean(fd.get("address"));
   const addressDetail = clean(fd.get("address_detail")).slice(0, 100); // 상세주소는 따로도 저장 (택배 칸별 복사, SQL 41)
   // 불라방 현장(데스크) 수령 희망 날짜·시간 (미리 준비할 수 있게)
-  const deskPickup = kind === "online" && pickup === "classroom";
+  const early = kind === "onsite" && clean(fd.get("early")) === "1"; // 첫날 못 오는 현장 학생의 데스크 미리 수령 (문자 링크)
+  const deskPickup = (kind === "online" && pickup === "classroom") || early;
   const pickupDate = clean(fd.get("pickup_date"));
   const pickupTime = clean(fd.get("pickup_time"));
   const pin = clean(fd.get("pin"));
@@ -167,6 +168,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   const account = accountId ?? mine.find((a) => a.account_id)?.account_id ?? null;
   const existing = mine.find((a) => a.cohort === cohort);
   if (existing) {
+    // 이미 신청한 학생이 미리 받기 링크로 또 내면: 날짜가 저장된 줄 알지 않게 알려요 (신청 뒤 날짜는 쌤만 바꿔요)
+    if (early && existing.kind === "onsite" && !existing.pickup_date) return { error: `이미 ${Number(cohort.slice(5))}월 교재를 신청했어요. 새로 신청하지 말고, 받고 싶은 날짜와 시간을 Vella쌤에게 알려 주세요.` };
     await setStudent(mine.map((a) => a.id));
     redirect(`/my/${existing.id}?again=1`);
   }
@@ -1437,7 +1440,7 @@ export async function confirmBookReceived(fd: FormData) {
   const id = clean(fd.get("id"));
   const { apps } = await activeStudentApps();
   const app = apps.find((a) => a.id === id);
-  if (!app || app.kind !== "online" || app.pickup !== "classroom" || app.status !== "paid") return;
+  if (!app || !isDeskPickup(app) || app.status !== "paid") return;
   await updateApplication(app.id, { status: "shipped" });
   revalidatePath(`/my/${app.id}`);
   revalidatePath("/class");
@@ -1759,12 +1762,27 @@ export async function setPickupWhen(id: string, date: string, time: string): Pro
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return { error: "날짜를 골라 주세요." };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
   const [a] = await getApplications([id]);
-  if (!a || a.kind !== "online" || a.pickup !== "classroom") return { error: "데스크 수령 신청이 아니에요." };
+  if (!a || a.pickup !== "classroom") return { error: "데스크 수령 신청이 아니에요." }; // 현장 학생은 날짜를 넣으면 데스크 미리 수령이 돼요
   await updateApplication(id, { pickup_date: date, pickup_time: time });
   // 쌤이 고쳐 주면 '다시 고르기' 예외도 끝나요
   const repick = (await getSetting("pickup_repick")).split(",").map((x) => x.trim()).filter(Boolean);
   if (repick.includes(id)) await setSetting("pickup_repick", repick.filter((x) => x !== id).join(","));
   revalidatePath("/admin/delivery");
+  revalidatePath("/admin/roster");
+  revalidatePath(`/admin/students/${id}`);
+  return { ok: true };
+}
+
+// 관리자: 현장 학생의 데스크 미리 수령을 취소하고 첫 수업 날 강의실 지급으로 되돌려요 (받기 전까지만)
+export async function clearOnsitePickup(id: string): Promise<{ ok?: true; error?: string }> {
+  if (!(await isAdmin())) return { error: "관리자 로그인이 필요해요." };
+  const [a] = await getApplications([id]);
+  if (!a || a.kind !== "onsite" || !a.pickup_date) return { error: "데스크 미리 수령 신청이 아니에요." };
+  if (a.status === "shipped") return { error: "이미 교재를 받은 학생이에요." };
+  await updateApplication(id, { pickup_date: null, pickup_time: null });
+  revalidatePath("/admin/delivery");
+  revalidatePath("/admin/roster");
+  revalidatePath(`/admin/students/${id}`);
   return { ok: true };
 }
 
@@ -1927,7 +1945,7 @@ export async function bulkMarkBooksDone(fd: FormData) {
   const ids = all.filter((v) => !v.startsWith("ybm:"));
   if (ids.length > 0) {
     const apps = await getApplications(ids);
-    const ready = apps.filter((app) => app.status === "paid" && app.kind === "online").map((app) => app.id);
+    const ready = apps.filter((app) => app.status === "paid" && (app.kind === "online" || isDeskPickup(app))).map((app) => app.id);
     await updateApplications(ready, { status: "shipped" });
   }
   if (ybmIds.length > 0) {

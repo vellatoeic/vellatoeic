@@ -1,4 +1,4 @@
-import { DESK, DESK_OPEN, deskDay } from "@/lib/config";
+import { DESK, DESK_OPEN, EARLY_PATH, isDeskPickup, deskDay } from "@/lib/config";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,7 +28,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
   const a = await getApplication(id);
   if (!a) notFound();
   if (a.status === "cancelled") {
-    return <CancelledNotice reason={a.cancel_reason} retryHref={`/guide/${a.kind}`} kakao={await getSetting("kakao_channel_url")} />;
+    return <CancelledNotice reason={a.cancel_reason} retryHref={a.kind === "onsite" && a.pickup_date ? EARLY_PATH : `/guide/${a.kind}`} kakao={await getSetting("kakao_channel_url")} />;
   }
   if (a.status === "refunded") {
     return (
@@ -50,13 +50,14 @@ export default async function MyPage({ params, searchParams }: { params: Promise
   })();
   // 본인으로 로그인돼 있을 때만 '교재 받았어요' 버튼을 보여줘요.
   const isMine = (await activeStudentApps()).apps.some((x) => x.id === a.id);
-  const deskWaiting = a.kind === "online" && a.pickup === "classroom" && a.status === "paid";
+  const desk = isDeskPickup(a);
+  const deskWaiting = desk && a.status === "paid";
 
   const online = a.kind === "online";
-  const steps = !online
+  const steps = !online && !desk
     ? ["신청서 제출", "납부 확인", "수업 준비 완료"]
     : ["신청서 제출", "납부 확인", a.pickup === "delivery" ? "교재 발송" : "교재 수령"];
-  const done = a.status === "pending" ? 1 : a.status === "paid" && online ? 2 : 3;
+  const done = a.status === "pending" ? 1 : a.status === "paid" && (online || desk) ? 2 : 3;
 
   return (
     <div className="stagger wide space-y-6 pt-8">
@@ -125,7 +126,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
               ? a.status === "shipped"
                 ? <>교재를 택배로 보냈어요.<br />곧 도착해요!</>
                 : <><b className="font-jua text-xl text-sky-ink">불라방 택배 접수 완료!</b><br />다다다닥 달려갑니다 <Icon name="parcel" size={20} /><br /><span className="text-base text-slate-500">{!lateDelivery && <><b className="text-sky-ink">{BULK_DELIVERY_TEXT}</b><br /></>}발송 이후 수령일까지 평일 기준 2~3일 소요됩니다.</span></>
-              : a.kind === "onsite"
+              : !desk
                 ? <>납부가 확인됐어요.<br />첫 수업 날 {CLASSROOM}에서 교재를 일괄 지급해요.<br />수강 시간에 맞춰 등원해 주세요!</>
                 : a.status === "shipped"
                   ? "교재 수령이 확인됐어요. 수업 준비 완료!"
@@ -156,7 +157,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <dt className="text-slate-500">반</dt><dd>{COURSES[a.course].label} {TRACKS[a.track]}</dd>
           {a.slot && (<><dt className="text-slate-500">수강 시간</dt><dd>{slotLabel(a, a.slot)}</dd></>)}
           <dt className="text-slate-500">교재</dt><dd>{a.books.map((b) => BOOKS[b]).join(", ")}</dd>
-          <dt className="text-slate-500">수령 방법</dt><dd>{pickupLabel(a.kind, a.pickup)}</dd>
+          <dt className="text-slate-500">수령 방법</dt><dd>{pickupLabel(a.kind, a.pickup, a.pickup_date)}</dd>
           {a.address && (<><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>)}
           {a.pickup_date && (<><dt className="text-slate-500">수령 희망</dt><dd>{specialDay(a.pickup_date)} {a.pickup_time} · {DESK}</dd></>)}
           <dt className="text-slate-500">교재비</dt><dd className="font-bold">{won(a.amount)}</dd>

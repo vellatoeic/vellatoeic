@@ -1,5 +1,5 @@
 import { bookCohorts } from "./signupMonthsServer";
-import { COURSES, TRACKS, TIME_SLOTS, KINDS } from "./config";
+import { COURSES, TRACKS, TIME_SLOTS, KINDS, isDeskPickup } from "./config";
 import { currentCohort, getSetting, listApplications, listDepositEvents, listReceiptChecks, listYbmOrders } from "./db";
 import { specialRefundsDue } from "./specialRefunds";
 import { classCohortNow } from "./classCohort";
@@ -46,8 +46,8 @@ export async function adminAlerts() {
   const delivery =
     apps.filter((a) => bookSet.has(a.cohort) && a.kind === "online" && a.pickup === "delivery" && a.status === "paid").length +
     ybm.filter((o) => o.status === "paid").length;
-  // 불라방 현장 수령(데스크) 준비: 납부 완료 · 아직 안 받아 간 학생 (받아 가면 학생 [교재 받았어요] 또는 [불라방] 탭 [수령 완료])
-  const desk = apps.filter((a) => bookSet.has(a.cohort) && a.kind === "online" && a.pickup === "classroom" && a.status === "paid").length;
+  // 데스크 수령 준비(불라방 + 현장 미리 수령): 납부 완료 · 아직 안 받아 간 학생 (받아 가면 학생 [교재 받았어요] 또는 [불라방] 탭 [수령 완료])
+  const desk = apps.filter((a) => bookSet.has(a.cohort) && isDeskPickup(a) && a.status === "paid").length;
   // 선생님 확인이 필요한 수강증 (취소·환불된 신청 제외)
   const byId = new Map(apps.map((a) => [a.id, a]));
   const receipts = (await listReceiptChecks("review").catch(() => [])).filter((c) => {

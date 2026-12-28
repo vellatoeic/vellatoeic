@@ -74,7 +74,7 @@ export default async function AdminTabs({ active, home = false, more = [] }: { a
           {receipts > 0 && <Link href="/admin#receipts" className={chip}>수강증 확인 <b className="text-red-500">{receipts}</b></Link>}
           {more.map((x) => <a key={x.href} href={x.href} className={chip}>{x.label} <b className="text-red-500">{x.n}</b></a>)}
           {delivery > 0 && <Link href="/admin/delivery?pick=ship" className={chip}>택배 발송 대기 <b className="text-red-500">{delivery}</b></Link>}
-          {desk > 0 && <Link href="/admin/delivery?pick=desk" className={chip}>현장 수령 준비 <b className="text-red-500">{desk}</b></Link>}
+          {desk > 0 && <Link href="/admin/delivery?pick=desk" className={chip}>데스크 수령 준비 <b className="text-red-500">{desk}</b></Link>}
           {fresh.length > 0 && (
             <form action={markAppsSeen} className="flex w-full flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-sm">
               <Link href="/admin#recent" className="font-bold text-sky-ink">새 신청 <b className="text-red-500">{fresh.length}</b></Link>

@@ -42,7 +42,7 @@ const choice = (on: boolean) =>
 type MonthOption = { cohort: string; label: string; range: string; round: 1 | 2; windows: Record<string, { first: string | null; last: string | null }> };
 
 // account: 구글·카카오만 방식에서 로그인한 계정 이름 (있으면 비밀번호 칸이 없어요)
-export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [] }: { kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
+export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false }: { early?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
   const pinFields = !account;
   const [state, action, pending] = useActionState<FormState, FormData>(submitApplication, {});
   // 수강 월: 하나뿐이면 자동, 둘이면 기본 선택 없이 꼭 고르기
@@ -105,6 +105,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   const books = course ? booksFor(course, track, round, askContinuing && continuing === true) : [];
   const amount = calcAmount(books, pickup);
   const online = kind === "online";
+  const deskPick = pickup === "classroom" && (online || early); // 불라방 데스크 수령 · 첫날 못 오는 현장 학생 미리 수령
   const blocked = !receipt?.id || wrongPage || needOverride || !month || !course || !slot || (askContinuing && continuing === null);
 
   // 제출 전에 한 번 더 확인해요. 잘못된 칸이 있으면 확인 화면 대신 안내를 보여줘요.
@@ -155,6 +156,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
     <form onSubmit={review} id="apply" className="card scroll-mt-24 space-y-6">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="pickup" value={pickup} />
+      {early && <input type="hidden" name="early" value="1" />}
       <input type="hidden" name="track" value={track} />
       {course && <input type="hidden" name="course" value={course} />}
       {askContinuing && continuing === true && <input type="hidden" name="continuing" value="1" />}
@@ -348,7 +350,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           </div>
           <span className="mt-1 block text-xs text-slate-500">강의실·특강 신청에 계속 쓰니 꼭 기억해 주세요. <b className="text-sky-deep">지난달에 신청했다면 같은 비밀번호를 써 주세요.</b></span>
         </label>}
-        {online && pickup === "classroom" && (
+        {deskPick && (
           <div className="space-y-2 sm:col-span-2">
             <span className="label">{DESK} 교재 수령 희망 날짜·시간</span>
             <div className="grid grid-cols-2 gap-2">
@@ -454,7 +456,8 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
               {online && (<><dt className="text-slate-500">연락처</dt><dd className="font-bold">{phone}</dd></>)}
               <dt className="text-slate-500">입금자명</dt><dd>{String(confirm.get("depositor") ?? "").trim() || String(confirm.get("name")).trim()}</dd>
               {online && (<><dt className="text-slate-500">교재 수령</dt><dd>{PICKUPS[pickup].label}</dd></>)}
-              {online && pickup === "classroom" && (<><dt className="text-slate-500">수령 희망</dt><dd className="font-bold">{String(confirm.get("pickup_date"))} {String(confirm.get("pickup_time"))} · {DESK}</dd></>)}
+              {early && (<><dt className="text-slate-500">교재 수령</dt><dd>{DESK}에서 미리 받기</dd></>)}
+              {deskPick && (<><dt className="text-slate-500">수령 희망</dt><dd className="font-bold">{String(confirm.get("pickup_date"))} {String(confirm.get("pickup_time"))} · {DESK}</dd></>)}
               {pickup === "delivery" && (<><dt className="text-slate-500">택배 주소</dt><dd className="font-bold">{String(confirm.get("address"))}</dd></>)}
               <dt className="text-slate-500">교재</dt><dd>{(plan?.books ?? books.map((b) => BOOKS[b])).join(", ")}</dd>
               <dt className="text-slate-500">교재비</dt><dd className="font-jua text-xl text-sky-ink">{won(plan?.amount ?? amount)}</dd>

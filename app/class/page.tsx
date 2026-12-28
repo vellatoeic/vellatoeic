@@ -5,7 +5,7 @@ import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo, answerSetName, answerSetCourse } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, deskMinDay } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, isDeskPickup, deskMinDay } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Reload from "@/components/Reload";
@@ -307,7 +307,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
 
   // 교재 수령 날짜 다시 고르기: 쌤이 열어 준 신청(settings pickup_repick)만 (2026-12-17 Vella)
   const repickIds = (await safe("pickupRepick", () => getSetting("pickup_repick"), "")).split(",").map((x) => x.trim()).filter(Boolean);
-  const repickApp = apps.find((a) => repickIds.includes(a.id) && a.kind === "online" && a.pickup === "classroom" && a.status === "paid");
+  const repickApp = apps.find((a) => repickIds.includes(a.id) && isDeskPickup(a) && a.status === "paid");
   const repickMin = repickApp ? deskMinDay(repickApp.cohort, today, await safe("cohortFirstDay", () => cohortFirstDay(repickApp.cohort), null)) : "";
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
@@ -484,11 +484,11 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid").map((a) => (
+      {apps.filter((a) => isDeskPickup(a) && a.status === "paid").map((a) => (
         <BookReceived key={a.id} id={a.id} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
       {/* 수령 희망일이 됐는데 아직 인증하지 않은 학생: 하루에 한 번 팝업 (보기 전용 중에는 안 떠요) */}
-      {apps.filter((a) => a.kind === "online" && a.pickup === "classroom" && a.status === "paid" && deskMinDay(a.cohort, today) === today && (!a.pickup_date || a.pickup_date <= today)).slice(0, 1).map((a) => (
+      {apps.filter((a) => isDeskPickup(a) && a.status === "paid" && deskMinDay(a.cohort, today) === today && (!a.pickup_date || a.pickup_date <= today)).slice(0, 1).map((a) => (
         <BookReceivedPopup key={a.id} id={a.id} desk={DESK} today={today} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
 

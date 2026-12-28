@@ -1,4 +1,4 @@
-import { BOOKS, DESK, cohortLabel, klassLabel } from "@/lib/config";
+import { BOOKS, DESK, EARLY_PATH, SITE_URL, isDeskPickup, cohortLabel, klassLabel } from "@/lib/config";
 import { listApplications, listYbmOrders, cleanupYbmProofs, cleanupYbmOrders, currentCohort, isPreview } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { phoneLabel } from "@/lib/csv";
@@ -23,6 +23,10 @@ export const metadata = { title: "불라방 · vella_toeic", robots: { index: fa
 // 택배 쪽(학원 불라방 · YBM 인강 · 복사 · CSV · 발송 완료)은 예전 그대로, 현장 수령 표는 예전 [현장 명단] 아래 표를 옮겨 왔어요.
 const PICKS = { all: "전체", desk: "현장 수령", ship: "택배" } as const;
 type Pick = keyof typeof PICKS;
+const EARLY_SMS = `[벨라토익] 첫 수업 날 등원이 어려운 현장 수강생은 교재를 미리 받을 수 있어요.
+아래 주소에서 신청하고 교재비를 입금한 뒤, 고른 날짜에 YBM 서면센터 ${DESK}에서 받아 가세요.
+${SITE_URL}${EARLY_PATH}
+* 이미 교재 신청을 마쳤다면 새로 신청하지 말고 Vella쌤에게 받을 날짜를 알려 주세요.`;
 const SOURCES = { all: "전체", academy: "학원 불라방", ybm: "YBM 인강" } as const;
 type Source = keyof typeof SOURCES;
 
@@ -47,6 +51,8 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const month = monthChips.includes(rawMonth ?? "") ? rawMonth! : "";
   const inMonth = (c: string) => (month ? c === month : cohorts.has(c));
   const onlineAll = allApps.filter((a) => a.kind === "online" && isActive(a));
+  // 첫날 못 와서 데스크에서 미리 받는 현장 학생도 데스크 표에 함께 (2026-12-28 Vella)
+  const earlyOnsite = allApps.filter((a) => a.kind === "onsite" && isDeskPickup(a) && isActive(a) && inMonth(a.cohort));
   const online = onlineAll.filter((a) => inMonth(a.cohort));
   const keep: Record<string, string> = month ? { m: month } : {};
   // 학원 전달용 택배 명단 (2026-11-26 Vella): 그 달 수업 신청(= 전달 중순 ~ 그 달 2주차 접수) 중 택배로 받은 학원 불라방 학생,
@@ -59,10 +65,10 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const reportText = regionLines(reportRows.map((a) => ({ name: a.name, address: a.address })));
   const reportHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...keep, ...(pick === "ship" ? { pick } : {}), report: m }).toString()}#report`;
   // 현장 수령(데스크): 수령 희망 날짜·시간 순 (미정은 맨 뒤) → 같으면 이름순
-  const desk: DeskRow[] = online
-    .filter((a) => a.pickup === "classroom")
+  const desk: DeskRow[] = [...online, ...earlyOnsite]
+    .filter(isDeskPickup)
     .sort((a, b) => `${a.pickup_date ?? "9999"} ${a.pickup_time ?? ""}`.localeCompare(`${b.pickup_date ?? "9999"} ${b.pickup_time ?? ""}`) || a.name.localeCompare(b.name, "ko"))
-    .map((a) => ({ id: a.id, name: a.name, depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, date: a.pickup_date ?? null, time: a.pickup_time ?? null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
+    .map((a) => ({ id: a.id, name: a.name, onsite: a.kind === "onsite", depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, date: a.pickup_date ?? null, time: a.pickup_time ?? null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
   const academy: Row[] = online
     .filter((a) => a.pickup === "delivery")
     .map((a) => ({ id: a.id, name: a.name, klass: klassOf(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
@@ -90,7 +96,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
       <div>
         <p className="text-slate-500">{(month ? [month] : cohortList).map((c) => cohortLabel(c)).join(" · ")} 수업 신청</p>
         <h2 className="font-jua text-3xl text-sky-ink">불라방 교재 수령</h2>
-        <p className="mt-1 text-sm text-slate-600">현장 수령 · 택배 수령으로 나눠 봐요. 현장 학생 교재는 [현장 명단]에 있어요.</p>
+        <p className="mt-1 text-sm text-slate-600">현장 수령 · 택배 수령으로 나눠 봐요. 현장 학생 교재는 [현장 명단]에 있고, 첫날 못 와서 미리 받는 현장 학생만 여기 데스크 표에 함께 나와요.</p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-sm text-slate-500">수강 월</span>
           <a href={monthHref("")} aria-current={!month ? "page" : undefined} className={chipCls(!month)}>지금 처리할 달 {onlineAll.filter((a) => cohorts.has(a.cohort)).length}</a>
@@ -114,6 +120,11 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             <h3 className="font-jua text-2xl text-sky-ink">현장 수령 · {DESK} <span className="text-base text-slate-400">· {desk.length}명</span></h3>
             <p className="text-sm text-slate-600">준비 {deskCount("paid")}명 · 미납 {deskCount("pending")}명 · 수령 완료 {deskCount("shipped")}명</p>
           </div>
+          <details className="rounded-2xl bg-sky-soft px-4 py-3 text-sm">
+            <summary className="cursor-pointer font-bold text-sky-ink">첫날 못 오는 현장 학생에게 보낼 문자</summary>
+            <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-white p-3 font-sans text-slate-700">{EARLY_SMS}</pre>
+            <CopyText text={EARLY_SMS} label="문자 복사" className="btn mt-2 !py-2 !text-sm" />
+          </details>
           {desk.length > 0 ? <DeskList rows={desk} desk={DESK} /> : <p className="text-center text-slate-500">현장 수령 신청자가 아직 없어요.</p>}
         </section>
       )}

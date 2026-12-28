@@ -1,5 +1,5 @@
 import Icon from "@/components/Icon";
-import { BOOKS, CLASSROOM, COURSES, TRACKS, TRACK_ORDER, cohortLabel, slotTag, slotIcon, TIME_SLOTS, type BookId, type CourseId, type TimeSlot } from "@/lib/config";
+import { BOOKS, isDeskPickup, CLASSROOM, COURSES, TRACKS, TRACK_ORDER, cohortLabel, slotTag, slotIcon, TIME_SLOTS, type BookId, type CourseId, type TimeSlot } from "@/lib/config";
 import { listCohortApplications, currentCohort, isPreview, type Application } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import LoginForm from "../LoginForm";
@@ -55,7 +55,10 @@ export default async function Roster({ searchParams }: { searchParams: Promise<{
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const cohort = await currentCohort();
   const apps = (await listCohortApplications(cohort)).filter(isActive);
-  const onsite = apps.filter((a) => a.kind === "onsite");
+  const allOnsite = apps.filter((a) => a.kind === "onsite");
+  // 데스크에서 미리 받는 학생은 첫날 지급 명단·권수에서 빼고 아래에 이름만 (교재가 두 번 준비되지 않게, 2026-12-28)
+  const early = allOnsite.filter(isDeskPickup);
+  const onsite = allOnsite.filter((a) => !isDeskPickup(a));
   // 화면은 탭으로 한 묶음씩 (2026-12-16 Vella) — 시간대 탭 → 반 탭. 인쇄는 탭과 상관없이 예전처럼 전체/시간대별로 다 나와요(숨긴 칸은 화면에서만 숨김)
   const sp = await searchParams;
   const slotKeys: string[] = ([...SLOTS, null] as (TimeSlot | null)[]).filter((sl) => onsite.some((a) => (a.slot ?? null) === sl)).map((sl) => sl ?? "none");
@@ -105,6 +108,14 @@ export default async function Roster({ searchParams }: { searchParams: Promise<{
           미납 {onsite.filter((a) => a.status === "pending").length}명은 노란색으로 표시돼요.<br />납부 확인 후 지급하세요.
         </p>
       </div>
+
+      {early.length > 0 && (
+        <div className="card text-sm" data-slot-part="other">
+          <p className="font-jua text-lg text-sky-ink">데스크에서 미리 받는 현장 학생 {early.length}명</p>
+          <p className="mt-1 text-slate-600">첫날 강의실 교재 권수에서 뺐어요. 수령 확인은 [불라방] 탭 데스크 표에서 해요.</p>
+          <p className="mt-2 text-slate-700">{early.map((a) => `${a.name} (${Number(a.pickup_date!.slice(5, 7))}/${Number(a.pickup_date!.slice(8, 10))} ${a.pickup_time ?? ""}${a.status === "shipped" ? " · 받음" : a.status === "pending" ? " · 미납" : ""})`).join(", ")}</p>
+        </div>
+      )}
 
       {/* 시간대(☀️ 오전 → 🌙 저녁 → 🕒 미정)로 크게 나누고, 그 안은 반 → 과정 순서 */}
       {([...SLOTS, null] as (TimeSlot | null)[]).map((slot) => {

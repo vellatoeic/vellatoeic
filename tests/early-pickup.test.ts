@@ -1,0 +1,32 @@
+// 첫날 못 오는 현장 학생의 데스크 미리 수령 (2026-12-28 Vella)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
+import { isSignupNext, safeNext } from "../lib/socialLogin";
+import { buildTodayBoard, type BoardStudent } from "../lib/todayBoard";
+
+test("데스크 수령 판단: 불라방 데스크 · 날짜 있는 현장만, 일반 현장·택배는 아님", () => {
+  assert.equal(isDeskPickup({ kind: "online", pickup: "classroom", pickup_date: null }), true);
+  assert.equal(isDeskPickup({ kind: "online", pickup: "delivery" }), false);
+  assert.equal(isDeskPickup({ kind: "onsite", pickup: "classroom", pickup_date: null }), false);
+  assert.equal(isDeskPickup({ kind: "onsite", pickup: "classroom", pickup_date: "2026-12-30" }), true);
+});
+test("화면 문구: 일반 현장은 첫날 지급 그대로, 미리 수령은 데스크", () => {
+  assert.equal(DESK, "1층 데스크");
+  assert.match(pickupLabel("onsite", "classroom"), /첫 수업 날/);
+  assert.match(pickupLabel("onsite", "classroom", "2026-12-30"), /1층 데스크/);
+  assert.equal(bookStatusLabel({ kind: "onsite", pickup: "classroom", status: "paid" }), "첫날 지급");
+  assert.equal(bookStatusLabel({ kind: "onsite", pickup: "classroom", status: "paid", pickup_date: "2026-12-30" }), "수령 대기");
+});
+test("문자 링크: 로그인하고도 미리 받기 신청서로 돌아와요 (다른 값은 막음)", () => {
+  assert.equal(safeNext(EARLY_PATH), EARLY_PATH);
+  assert.equal(isSignupNext(EARLY_PATH), true);
+  assert.equal(safeNext("/guide/online?early=1"), "/go");
+  assert.equal(safeNext("/guide/onsite?early=1&x=//evil.com"), "/go");
+});
+test("오늘 한눈에: 데스크에서 받는 현장 학생은 교재 줄에서 빠져요", () => {
+  const s = (id: string, desk: boolean): BoardStudent => ({ id, name: id, course: "start", track: "all", slot: "am", kind: "onsite", status: "paid", books: ["concept"], days: ["2027-01-04", "2027-01-05"], desk });
+  const b = buildTodayBoard([s("a", false), s("b", true)], new Map(), "2027-01-04");
+  assert.deepEqual(b.give.map((g) => g.s.id), ["a"]);
+  assert.equal(b.todayBySlot[0].total, 2); // 출석은 그대로 둘 다
+});

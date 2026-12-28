@@ -1,7 +1,7 @@
 // 개강 전 학생의 강의실·홈 맨 위 카드 (2026-11-27 Vella): '○월 수업 준비 중' + 개강일 + 지금 할 일.
 // 11월 말에 미리 들어온 12월 학생이 지난달 공지·단톡방 안내를 보고 헷갈리지 않게, 이번 달 안내는 개강 전날부터 열린다고 알려 줘요.
 import Icon from "@/components/Icon";
-import { CLASSROOM, COURSES, DESK, deskDay, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
+import { CLASSROOM, COURSES, DESK, deskDay, isDeskPickup, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
 import { timeBlockOf } from "@/lib/receipt/classes";
 import { dayLabelKo } from "@/lib/viewWindow";
 import type { ChatRoom, PreCourse } from "@/lib/preCourse";
@@ -18,7 +18,7 @@ export default function PreCourseCard({ pre, chat }: { pre: PreCourse; chat: Cha
     rows.push({ icon: "doc", done: a.receipt_status !== "review", title: "YBM 수강증", sub: a.receipt_status === "review" ? "선생님이 확인하고 있어요" : "확인됐어요" });
   }
   rows.push({ icon: "coins", done: paid, title: "교재비", sub: paid ? "입금 확인됐어요" : "입금 확인 중이에요 (위 안내대로 입금해 주세요)" });
-  if (a.kind === "onsite") {
+  if (a.kind === "onsite" && !isDeskPickup(a)) {
     rows.push({ icon: "book", done: false, title: "교재", sub: `첫 수업 날 ${CLASSROOM}에서 받아요` });
   } else if (a.pickup === "delivery") {
     rows.push({ icon: "parcel", done: a.status === "shipped", title: "교재 택배", sub: a.status === "shipped" ? "발송했어요 (평일 2~3일)" : paid ? "발송 준비 중이에요 (발송 이후 평일 2~3일)" : "입금 확인 뒤 보내 드려요" });

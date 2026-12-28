@@ -12,6 +12,7 @@ export type BoardStudent = {
   books: BookId[];
   days: string[]; // 이 학생이 실제로 듣는 수업일 (중간 등록생은 첫 수업일부터)
   phone?: string | null;
+  desk?: boolean; // 데스크에서 교재를 받는 학생 (교재 줄 학생에서 빼요)
 };
 export type GiveRow = { s: BoardStudent; when: "today" | "next" | "later"; day: string | null; reason: string };
 export type BookCount = { slot: TimeSlot | null; students: number; counts: Partial<Record<BookId, number>> };
@@ -58,7 +59,7 @@ export function buildTodayBoard(students: BoardStudent[], attended: Map<string, 
 
   // 교재를 아직 못 받은 현장 학생
   const give: GiveRow[] = students
-    .filter((s) => s.kind === "onsite" && s.status === "paid" && !everCame(s) && s.days.length > 0)
+    .filter((s) => s.kind === "onsite" && !s.desk && s.status === "paid" && !everCame(s) && s.days.length > 0)
     .map((s) => {
       const missed = s.days.filter((d) => d < today || (d === today && startedSlots.has(s.slot ?? null))).length;
       const day = s.days.find((d) => d >= today) ?? null;
