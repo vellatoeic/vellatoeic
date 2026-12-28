@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeReceipt, nameOnReceipt } from "@/lib/receipt/analyze";
+import { analyzeReceipt, looksLikeOurReceipt, nameOnReceipt } from "@/lib/receipt/analyze";
 import { sectionsFor, timeBlockOf, type ReceiptClass } from "@/lib/receipt/classes";
 import type { Section } from "@/lib/receipt/match";
 import { receiptVerdict, type CheckForVerdict } from "@/lib/receipt/verdict";
@@ -167,4 +167,14 @@ test("수강요일 줄의 개강 달: '주'가 숫자로 뭉개져도 읽어요 
   // 실물 글자(이름 가림)로 통째로 읽으면 1월 과정
   const text = "< 수강증\n현재시간 2026-12-16 16:59:05\n벨라토익 [종합반]\n750 목표\n수강생 _ 홍길동\n수강센터 부산 서면센터\n강사 벨라(김지민)\n레벨 _ 실전속성\n강의실 온라인 강의\n수강요일 [47-01/04] 월화수목 프리미어반\n(월16회 라이브방송)\n수강시간 14:00~17:20\n수강료 _ 374,400원";
   assert.equal(parseReceipt(text).startMonth, 1);
+});
+
+test("카톡 문의 버튼: 벨라토익 수강증 같은데 못 읽은 경우만 (다른 화면·지난달·다른 강의·정상은 아님)", () => {
+  const ours = (t: string) => looksLikeOurReceipt(analyzeReceipt(t, DEC, TODAY));
+  const cut = card().split("\n").filter((l) => !l.includes("수강시간")).join("\n"); // 아래가 잘린 수강증
+  assert.equal(analyzeReceipt(cut, DEC, TODAY).reading.card, false);
+  assert.equal(ours(cut), true);
+  assert.equal(ours(card()), false);
+  assert.equal(ours(card({ month: "11월 과정", days: "[4주-11/02] 월화수목 (월16회)" })), false);
+  assert.equal(ours("쌤 저 12월 수강 신청 완료했어요! 벨라토익 750 목표 저녁반 18:00~20:10으로 들을게요 서면 가는 길에 교재비도 입금할게요 감사합니다"), false);
 });

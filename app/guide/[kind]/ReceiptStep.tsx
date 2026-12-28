@@ -29,6 +29,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
   const [slow, setSlow] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [warning, setWarning] = useState(false);
+  const [fails, setFails] = useState(0); // 이 화면에서 못 읽은 횟수 (3번째부터, 우리 수강증으로 보일 때만 카톡 버튼)
   const inputRef = useRef<HTMLInputElement>(null);
   // 수강증을 읽으면 이름·수강반·수강 시간이 맞는지 한 번 더 확인하는 창 (잘못 등록하면 수강에 차질이 생겨요)
   const [confirming, setConfirming] = useState(false);
@@ -48,7 +49,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
       const r = await readReceiptAction(fd);
       onResult(r);
       if (r.status === "match" && !(r.kind === "online" && kind === "onsite")) setConfirming(true);
-      if (r.notReceipt || r.status === "reject") setWarning(true); // 다른 화면을 올렸어요 → 경고 창
+      if (r.notReceipt || r.status === "reject") { setWarning(true); setFails((n) => n + 1); } // 다른 화면을 올렸어요 → 경고 창
     } catch {
       onResult({ status: "error", message: "수강증을 보내지 못했어요. 잠시 뒤 다시 올려 주세요.", classes: [], kind: null });
     } finally {
@@ -130,6 +131,9 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
             </div>
             {result.status !== "reject" && <p className="text-center text-xs text-slate-500">마이페이지 · 결제 내역 · 수강 신청 화면은 수강증이 아니에요.</p>}
             <button type="button" onClick={() => { setWarning(false); onResult(null); setPreview(null); }} className="btn w-full">수강증 다시 올릴게요</button>
+            {fails >= 3 && result.channel && (
+              <a href={result.channel} target="_blank" rel="noreferrer" className="block rounded-2xl bg-[#fee500] py-2.5 text-center text-sm font-bold text-[#3c1e1e]">수강증이 맞는데도 안 되면 카톡 문의</a>
+            )}
             <p className="text-center text-xs text-slate-400">수강증이 확인돼야 교재 신청을 할 수 있어요.</p>
           </div>
         </div>

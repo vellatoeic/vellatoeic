@@ -5,9 +5,10 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { todayKST, type Kind } from "@/lib/config";
-import { createReceiptCheck } from "@/lib/db";
+import { createReceiptCheck, getSetting } from "@/lib/db";
+import { BRAND } from "@/lib/homeContent";
 import { allow } from "@/lib/rateLimit";
-import { analyzeReceipt, type ReceiptAnalysis } from "@/lib/receipt/analyze";
+import { analyzeReceipt, looksLikeOurReceipt, type ReceiptAnalysis } from "@/lib/receipt/analyze";
 import type { ReceiptClass } from "@/lib/receipt/classes";
 import { ocrReceipt, shrinkForReview } from "@/lib/receipt/server";
 import { ocrAllowed } from "@/lib/receipt/usage";
@@ -37,6 +38,7 @@ export type ReceiptResult = {
   kind: Kind | null;
   receiptName?: string | null; // 수강증 수강생 칸에서 읽은 이름 (올린 본인 확인 창에만 보여줘요)
   notReceipt?: boolean; // 수강증 카드(수강생·강사·수강시간 칸)가 안 보이는 다른 화면 → 경고 창 (2026-12-01)
+  channel?: string; // 벨라토익 수강증 같은데 못 읽어 막혔을 때만: 카톡 채널 주소 (3번째 실패부터 화면에 보여요)
   schedules?: string[]; // classes와 같은 순서: [일정표] 기준 그 반 수업 기간 (예: 수업 12/1(화) ~ 12/24(목) · 16회)
 };
 
@@ -108,6 +110,7 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
 
   const classes = analysis?.classes ?? [];
   const notReceipt = !!analysis && analysis.status !== "match" && !analysis.reading.card;
-  return { id, status: outcome, message, classes, notReceipt, kind: analysis?.kind ?? null, receiptName: analysis?.receiptName ?? null, schedules: table ? classes.map(table.line) : [] };
+  const channel = analysis && looksLikeOurReceipt(analysis) ? (await getSetting("kakao_channel_url").catch(() => "")) || BRAND.kakaoUrl : undefined;
+  return { id, status: outcome, message, classes, notReceipt, channel, kind: analysis?.kind ?? null, receiptName: analysis?.receiptName ?? null, schedules: table ? classes.map(table.line) : [] };
 }
 

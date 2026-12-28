@@ -104,6 +104,17 @@ export function analyzeReceipt(text: string, cohorts: readonly string[], today: 
   return { ...base, status: "review", message, classes, reasons };
 }
 
+/**
+ * 벨라토익 수강증이 맞아 보이는데 못 읽어서 신청이 막힌 경우인가 → 여러 번 실패하면 카톡 채널 버튼을 보여줘요 (2026-12-28 Vella: 문의가 많지 않게)
+ * 다른 화면·다른 강의·지난달 수강증은 false (될 때까지 다시 올리는 안내만)
+ */
+export function looksLikeOurReceipt(a: Pick<ReceiptAnalysis, "status" | "reading">): boolean {
+  const { gates, card } = a.reading;
+  if (!gates.brand) return false; // 벨라토익·강사명이 안 보여요
+  if (!gates.academy) return card; // 카드 칸은 다 보이는데 서면센터 글자만 못 읽음
+  return a.status === "review" && !card; // 벨라토익·서면센터는 보이는데 카드 칸 일부를 못 읽음
+}
+
 /** 제출할 때: 신청서 이름이 수강증 수강생 칸과 같은가 (띄어쓰기 무시, 칸 값이 같아야 해요) */
 export function nameOnReceipt(ocrText: string, name: string): boolean {
   return receiptHasName(ocrText, name);
