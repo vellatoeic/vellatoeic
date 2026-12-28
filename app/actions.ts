@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   BOOKS, COURSES, PARTS, LECTURE_COURSES, DEPOSIT_MINUTES, YBM_ORDER_AMOUNT, CLASSROOM, booksFor, isAlt, isTimeSlot, slotsFor, TIME_SLOTS, calcAmount, youtubeId, todayKST,
-  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, deskMinDay, dayLabel, missionHasChat, HEARD_FROM, HEARD_ETC, isDeskPickup } from "@/lib/config";
+  type CourseId, type Kind, type Part, type Pickup, type Status, type Track, PIN_LINK_UNTIL, deskMinDay, dayLabel, missionHasChat, HEARD_FROM, HEARD_ETC, isDeskPickup, canPickEarly, EARLY_PATH } from "@/lib/config";
 import {
   createApplication, listApplications, deleteApplication, deleteApplications, getApplication, getApplications, addHomeworkSticker, deleteHomeworkSticker, saveHomeworkPhotos, saveHomeworkPost, rotateHomeworkPhoto, saveLeadNote, saveStudentNote, addHomeworkFeedback as saveHomeworkFeedback, setHomeworkReview, setFeedbackReply, setStudyFeatured, saveStudyProof, deleteStudyProof, listMyStudyProofs, saveHomeworkRequest, deleteHomeworkFeedback as dropHomeworkFeedback, listHomeworkPosts, addHomeworkPostPhotos as savePostPhotos, removeHomeworkPostPhoto as dropPostPhoto, setHomeworkStar, drawGift, getGiftDraw, saveGiftItem, deleteGiftItem, setGiftSent, type GiftDraw, deletePhotosBefore, findApplicationsByName, updateApplication, updateApplications, setSetting, addLecture, updateLecture, deleteLecture, currentCohort, roundFor, addAttendance, getSetting,
   appsByAccount, getLoginLink, saveLoginLink, linkAccount, deleteLoginLink, reserveStudentNo, getProspectByAccount, createProspect, updateProspect, specialRegistrationsOfProspect, listSpecialRegistrations, appsByStudentNos, updateExamResult, deleteExamResults, saveStudentProfile, listExamResults, listExams, upsertExamInfo, setExamPublished, type Application,
@@ -26,6 +26,7 @@ import { classDaysOf, planFor, takesTests } from "@/lib/dailyTests";
 import { classDaysOf as calendarDaysOf } from "@/lib/classCalendar";
 import { noticeIdentity } from "@/lib/noticeView";
 import type { NoticeSection, NoticeTarget } from "@/lib/notices";
+import { listAttendance } from "@/lib/db";
 import { activeStudentApps } from "@/lib/student";
 import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, homeworkStampTime, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
 import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, lateFor, specialWhen } from "@/lib/special";
@@ -168,9 +169,9 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   const account = accountId ?? mine.find((a) => a.account_id)?.account_id ?? null;
   const existing = mine.find((a) => a.cohort === cohort);
   if (existing) {
-    // 이미 신청한 학생이 미리 받기 링크로 또 내면: 날짜가 저장된 줄 알지 않게 알려요 (신청 뒤 날짜는 쌤만 바꿔요)
-    if (early && existing.kind === "onsite" && !existing.pickup_date) return { error: `이미 ${Number(cohort.slice(5))}월 교재를 신청했어요. 새로 신청하지 말고, 받고 싶은 날짜와 시간을 Vella쌤에게 알려 주세요.` };
     await setStudent(mine.map((a) => a.id));
+    // 이미 신청한 현장 학생이 미리 받기 링크로 또 내면: 새로 만들지 않고 '날짜 고르기' 화면으로 (2026-12-28 Vella: 학생이 직접)
+    if (early && canPickEarly(existing)) redirect(EARLY_PATH);
     redirect(`/my/${existing.id}?again=1`);
   }
   // 개인번호 6자리: 같은 학생(같은 이름+비밀번호 또는 같은 카카오·구글 계정)의 예전 신청 번호를 그대로, 없으면 새로 (만들지 못해도 신청은 받고 나중에 채워요)
@@ -1753,6 +1754,23 @@ export async function repickPickup(id: string, date: string, time: string): Prom
   await updateApplication(a.id, { pickup_date: date, pickup_time: time });
   await setSetting("pickup_repick", allowed.filter((x) => x !== a.id).join(","));
   revalidatePath("/class"); revalidatePath(`/my/${a.id}`); revalidatePath("/admin/delivery");
+  return { ok: true };
+}
+
+// 학생: 이미 신청한 현장 학생이 문자 링크에서 데스크 미리 수령 날짜를 직접 골라요 — 한 번만, 그 뒤에는 쌤만 (2026-12-28 Vella)
+export async function pickEarlyPickup(id: string, date: string, time: string): Promise<{ ok?: true; error?: string }> {
+  if (await isViewOnly()) return { error: "보기 전용 중에는 바꿀 수 없어요." };
+  const { apps } = await activeStudentApps();
+  const a = apps.find((x) => x.id === id);
+  if (!a || !canPickEarly(a)) return { error: "수령 날짜를 고를 수 없는 신청이에요. Vella쌤에게 문의해 주세요." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return { error: "날짜를 골라 주세요." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
+  const minDay = deskMinDay(a.cohort, todayKST(), await cohortFirstDay(a.cohort).catch(() => null));
+  if (date < minDay) return { error: `${dayLabel(minDay)} 이후 날짜로 골라 주세요.` };
+  // 이미 수업에 나온 학생은 강의실에서 교재를 받았어요
+  if ((await listAttendance([a.id])).length > 0) return { error: "이미 수업에 출석해서 교재를 받은 것으로 되어 있어요. 아니라면 Vella쌤에게 알려 주세요." };
+  await updateApplication(a.id, { pickup_date: date, pickup_time: time });
+  revalidatePath("/class"); revalidatePath(`/my/${a.id}`); revalidatePath("/admin/delivery"); revalidatePath("/admin/roster");
   return { ok: true };
 }
 

@@ -359,7 +359,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             </div>
             {month && deskMin > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 개강 일주일 전인 {dayLabel(deskMin)}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
             <span className="block rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">수령 날짜·시간은 신청한 뒤에 바꿀 수 없어요. 신중하게 골라 주세요.</span>
-            <span className="block text-xs text-slate-500">미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
+            <span className="block text-xs text-slate-500">학원 운영시간 안에서 골라 주세요. 미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
           </div>
         )}
         {pickup === "delivery" && (

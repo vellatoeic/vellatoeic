@@ -103,6 +103,9 @@ export function deskDay(cohort: string, pickupDate: string | null | undefined): 
 export const DESK = "1층 데스크"; // 교재 데스크 수령 장소 (불라방 + 현장 미리 수령, 바꾸면 학생·관리 화면 전체에 반영돼요, 2026-12-28 8층 → 1층)
 /** 데스크에서 교재를 받는 신청: 불라방 데스크 수령 + 첫날 못 와서 미리 받는 현장 학생(현장 신청에 수령 날짜가 있음, 2026-12-28 Vella) */
 export const isDeskPickup = (a: { kind: Kind; pickup: Pickup; pickup_date?: string | null }) => a.pickup === "classroom" && (a.kind === "online" || !!a.pickup_date);
+/** 문자 링크에서 학생이 직접 날짜를 고를 수 있는 신청: 현장 · 입금 대기/납부 완료 · 아직 날짜 없음 (교재 받은 학생은 제외) */
+export const canPickEarly = (a: { kind: Kind; pickup: Pickup; status: Status; pickup_date?: string | null }) =>
+  a.kind === "onsite" && a.pickup === "classroom" && !a.pickup_date && (a.status === "pending" || a.status === "paid");
 /** 문자로 보내는 현장 '교재 미리 받기' 신청 주소 */
 export const EARLY_PATH = "/guide/onsite?early=1";
 // 특강 현장 신청 보증금 (참여하면 100% 환급)

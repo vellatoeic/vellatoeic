@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { DESK, EARLY_PATH } from "@/lib/config";
+import EarlyPick from "./EarlyPick";
+import { activeStudentApps } from "@/lib/student";
+import { specialDay } from "@/lib/special";
+import { canPickEarly, COURSES, DESK, deskMinDay, EARLY_PATH, isDeskPickup, TRACKS } from "@/lib/config";
 import { notFound } from "next/navigation";
 import { CLASSROOM, KINDS, todayKST, type Kind } from "@/lib/config";
 import { getSetting, listLoginLinks, roundFor } from "@/lib/db";
@@ -75,6 +78,13 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
   const link = accountId ? (await listLoginLinks([accountId])).sort((a, b) => (b.last_login_at ?? "").localeCompare(a.last_login_at ?? ""))[0] : null;
   const accountLabel = accountId ? (link ? `${PROVIDER_LABEL[link.provider]}${link.email || link.nickname ? ` (${link.email ?? link.nickname})` : ""}` : "로그인한") : null;
 
+  // 미리 받기 링크로 온 학생이 이미 이번에 신청받는 달 현장 신청을 했으면: 신청서 대신 날짜만 고르기 (한 번) / 이미 골랐으면 고른 날짜 안내
+  const mine = early ? (await activeStudentApps()).apps.filter((a) => a.kind === "onsite" && months.some((m) => m.cohort === a.cohort)).sort((a, b) => b.cohort.localeCompare(a.cohort)) : [];
+  const toPick = mine.find(canPickEarly) ?? null;
+  const picked = toPick ? null : mine.find((a) => isDeskPickup(a)) ?? null;
+  const pickMonth = toPick ? months.find((m) => m.cohort === toPick.cohort) : null;
+  const openDay = pickMonth ? Object.values(pickMonth.windows).map((w) => w.first).filter((d): d is string => !!d).sort()[0] ?? null : null;
+
   const STEPS = [
     { n: 1, title: "YBM 수강증 올리기", sub: "캡처 한 장이면 반이 자동으로" },
     { n: 2, title: "교재비 확인", sub: "내 반 교재와 금액이 바로 나와요" },
@@ -92,7 +102,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
 
       {/* 컴퓨터(1024px 이상): 왼쪽 신청서 / 오른쪽 1·2·3 · 시간표 · 불라방 안내 (휴대폰은 위아래 같은 순서) */}
       <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6 lg:space-y-0">
-      <ol className="grid grid-cols-3 gap-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
+      {!toPick && !picked && <ol className="grid grid-cols-3 gap-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1">
         {STEPS.map((st) => (
           <li key={st.n} className="rounded-2xl bg-white p-3 text-center shadow-[0_4px_14px_rgba(18,64,92,0.06)] lg:flex lg:items-center lg:gap-3 lg:p-4 lg:text-left">
             <span className="mx-auto grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-deep text-sm font-bold text-white lg:mx-0">{st.n}</span>
@@ -102,10 +112,18 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
             </span>
           </li>
         ))}
-      </ol>
+      </ol>}
       <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
 
-      {gate ? (
+      {toPick ? (
+        <EarlyPick id={toPick.id} title={`${Number(toPick.cohort.slice(5))}월 ${COURSES[toPick.course].label} ${TRACKS[toPick.track]}`} name={toPick.name} minDay={deskMinDay(toPick.cohort, todayKST(), openDay)} desk={DESK} pending={toPick.status === "pending"} />
+      ) : picked ? (
+        <section className="card space-y-3 text-center">
+          <p className="font-jua text-2xl text-sky-ink">{picked.status === "shipped" ? "교재를 받았어요" : "수령 날짜를 정했어요"}</p>
+          <p className="text-[15px] text-slate-600"><b className="text-sky-ink">{specialDay(picked.pickup_date!)} {picked.pickup_time}</b> · {DESK}<br />날짜를 바꿔야 하면 Vella쌤에게 알려 주세요.</p>
+          <Link href={`/my/${picked.id}`} className="btn w-full">내 신청 보기</Link>
+        </section>
+      ) : gate ? (
         <section className="card space-y-4 text-center">
           <p className="font-jua text-2xl text-sky-ink">먼저 로그인해 주세요</p>
           <p className="text-sm text-slate-600">카카오 또는 구글로 로그인하면 비밀번호 없이 신청하고, 강의실·특강도 같은 버튼으로 들어와요.</p>

@@ -1,7 +1,7 @@
 // 첫날 못 오는 현장 학생의 데스크 미리 수령 (2026-12-28 Vella)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
+import { canPickEarly, bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
 import { isSignupNext, safeNext } from "../lib/socialLogin";
 import { buildTodayBoard, type BoardStudent } from "../lib/todayBoard";
 
@@ -29,4 +29,13 @@ test("오늘 한눈에: 데스크에서 받는 현장 학생은 교재 줄에서
   const b = buildTodayBoard([s("a", false), s("b", true)], new Map(), "2027-01-04");
   assert.deepEqual(b.give.map((g) => g.s.id), ["a"]);
   assert.equal(b.todayBySlot[0].total, 2); // 출석은 그대로 둘 다
+});
+test("학생이 직접 고르기: 현장 · 날짜 없음 · 입금 대기/납부 완료만 (한 번)", () => {
+  const a = { kind: "onsite", pickup: "classroom", status: "paid", pickup_date: null } as const;
+  assert.equal(canPickEarly(a), true);
+  assert.equal(canPickEarly({ ...a, status: "pending" }), true);
+  assert.equal(canPickEarly({ ...a, pickup_date: "2026-12-30" }), false);
+  assert.equal(canPickEarly({ ...a, status: "shipped" }), false);
+  assert.equal(canPickEarly({ ...a, status: "cancelled" }), false);
+  assert.equal(canPickEarly({ ...a, kind: "online" }), false);
 });
