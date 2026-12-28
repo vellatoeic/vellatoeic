@@ -156,7 +156,8 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
 
   function submit() {
     if (!confirm) return;
-    if (preview) { setConfirm(null); setCheckError("미리보기는 여기까지예요. 학생은 이다음에 입금 계좌와 30분 남은 시간이 나오는 화면으로 넘어가요."); return; }
+    if (preview) { setConfirm(null); const g = (k: string) => String(confirm.get(k) ?? ""); // 이름·연락처는 주소에 싣지 않아요 (예시 학생으로 보여줘요)
+      window.location.assign(`/my/preview?${new URLSearchParams({ kind, cohort: g("cohort"), course: g("course"), track: g("track"), slot: g("slot"), pickup: g("pickup"), desk: g("pickup_date") ? "1" : "0", d: g("pickup_date"), t: g("pickup_time") })}`); return; }
     const fd = confirm;
     setConfirm(null);
     startTransition(() => action(fd));

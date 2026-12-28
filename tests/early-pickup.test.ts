@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canPickEarly, bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
+import { sampleApplication } from "../lib/previewApp";
 import { deskSlots, deskOpenDays, deskTimeError } from "../lib/deskHours";
 import { isSignupNext, safeNext } from "../lib/socialLogin";
 import { buildTodayBoard, type BoardStudent } from "../lib/todayBoard";
@@ -51,4 +52,11 @@ test("데스크 운영시간: 평일 8:30~21:30 · 토 9~18시, 일요일·공�
   assert.ok(deskTimeError("2027-01-01", "15:00", now)); assert.equal(deskTimeError("2027-01-02", "15:00", now), null);
   assert.ok(deskTimeError("2026-12-30", "08:00", now)); assert.ok(deskTimeError("2026-12-30", "21:30", now));
   assert.ok(deskTimeError("2026-12-28", "09:00", now)); // 오늘 이미 지난 시간
+});
+test("관리자 미리보기 예시 신청: 고른 값 그대로, 이상한 값은 기본값", () => {
+  const a = sampleApplication({ course: "solve", track: "all", d: "2027-01-02", t: "10:00" }, "2027-01", "2027-01-04");
+  assert.equal(isDeskPickup(a), true); assert.equal(a.pickup_time, "10:00"); assert.equal(a.amount, 20000); assert.equal(a.status, "pending"); assert.equal(a.name, "홍길동");
+  const b = sampleApplication({ course: "x", track: "y", slot: "z", d: "2027-01-03", t: "99", st: "refunded" }, "2027-01", null);
+  assert.equal(b.course, "start"); assert.equal(b.status, "pending"); assert.notEqual(b.pickup_date, "2027-01-03");
+  assert.equal(isDeskPickup(sampleApplication({ desk: "0" }, "2027-01", null)), false);
 });

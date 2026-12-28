@@ -2,7 +2,7 @@ import { DESK, DESK_OPEN, EARLY_PATH, isDeskPickup, deskDay } from "@/lib/config
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BOOKS, CLASSROOM, COURSES, KINDS, TRACKS, cohortLabel, pickupLabel, slotLabel, won } from "@/lib/config";
+import { todayKST, BOOKS, CLASSROOM, COURSES, KINDS, TRACKS, cohortLabel, pickupLabel, slotLabel, won } from "@/lib/config";
 import { getApplication, getSetting } from "@/lib/db";
 import { classDaysLabel, classTimes } from "@/lib/live";
 import { specialDay } from "@/lib/special";
@@ -10,6 +10,10 @@ import HowToWatch from "@/components/HowToWatch";
 import AddToHome from "@/components/AddToHome";
 import BookReceived from "@/components/BookReceived";
 import { activeStudentApps } from "@/lib/student";
+import { isAdmin } from "@/lib/auth";
+import { sampleApplication } from "@/lib/previewApp";
+import { signupMonths } from "@/lib/signupMonthsServer";
+import { cohortFirstDay } from "@/lib/viewWindowServer";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
 import { BRING_BOOKS_TEXT, BULK_DELIVERY_TEXT, lateDeliveryWarning, LATE_DELIVERY_TEXT } from "@/lib/altContinue";
 import { kstDate } from "@/lib/studentDays";
@@ -21,11 +25,18 @@ import { loginSetup } from "@/lib/socialServer";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ again?: string }> }) {
+export default async function MyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
-  const { again } = await searchParams;
+  const q = await searchParams;
+  const { again } = q;
+  const preview = id === "preview"; // 관리자 미리보기: 예시 신청으로 제출 후 화면을 봐요 (저장 안 함)
+  if (preview && !(await isAdmin())) notFound();
   await safe("expireUnpaid", () => expireUnpaid(Date.now()), null); // 30분 지난 입금 대기는 먼저 자동 취소
-  const a = await getApplication(id);
+  const a = preview ? await (async () => {
+    const months = (await signupMonths()).map((m) => m.cohort);
+    const cohort = months.find((c) => c === q.cohort) ?? months.at(-1) ?? todayKST().slice(0, 7);
+    return sampleApplication(q, cohort, await safe("cohortFirstDay", () => cohortFirstDay(cohort), null));
+  })() : await getApplication(id);
   if (!a) notFound();
   if (a.status === "cancelled") {
     return <CancelledNotice reason={a.cancel_reason} retryHref={a.kind === "onsite" && a.pickup_date ? EARLY_PATH : `/guide/${a.kind}`} kakao={await getSetting("kakao_channel_url")} />;
@@ -61,6 +72,16 @@ export default async function MyPage({ params, searchParams }: { params: Promise
 
   return (
     <div className="stagger wide space-y-6 pt-8">
+      {preview && (
+        <div className="space-y-2 rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-800">
+          <p>관리자 미리보기예요. 예시 학생이라 신청은 저장되지 않아요.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {([["pending", "제출 직후"], ["paid", "입금 확인 뒤"], ["shipped", "교재 받은 뒤"]] as const).filter(([st]) => st !== "shipped" || a.pickup === "delivery" || isDeskPickup(a)).map(([st, label]) => (
+              <Link key={st} scroll={false} href={`/my/preview?${new URLSearchParams({ kind: a.kind, cohort: a.cohort, course: a.course, track: a.track, slot: a.slot ?? "", pickup: a.pickup, desk: a.pickup_date ? "1" : "0", d: a.pickup_date ?? "", t: a.pickup_time ?? "", st })}`} className={`rounded-xl py-2 ${a.status === st ? "bg-amber-300 text-amber-900" : "bg-white"}`}>{label}</Link>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="text-center">
         <p className="mb-2 inline-block rounded-full bg-sky-deep px-5 py-1.5 font-jua text-2xl text-white">{Number(a.cohort.slice(5, 7))}월 수업</p>
         <h1 className="font-jua text-4xl text-sky-ink">
@@ -143,7 +164,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
         </div>
       )}
 
-      {deskWaiting && isMine && <BookReceived id={a.id} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />}
+      {deskWaiting && (isMine || preview) && <BookReceived id={a.id} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />}
 
       </div>
       <div className="space-y-6">
