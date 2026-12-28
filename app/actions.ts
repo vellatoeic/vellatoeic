@@ -27,6 +27,7 @@ import { classDaysOf as calendarDaysOf } from "@/lib/classCalendar";
 import { noticeIdentity } from "@/lib/noticeView";
 import type { NoticeSection, NoticeTarget } from "@/lib/notices";
 import { listAttendance } from "@/lib/db";
+import { deskTimeError, nowKstMinute } from "@/lib/deskHours";
 import { activeStudentApps } from "@/lib/student";
 import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, homeworkStampTime, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
 import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, lateFor, specialWhen } from "@/lib/special";
@@ -139,6 +140,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
     if (pickupDate < minDay) return { error: `${Number(cohort.slice(5))}월 교재는 ${dayLabel(minDay)}부터 받을 수 있어요(개강 일주일 전부터). 그날 이후로 골라 주세요.` };
   }
   if (deskPickup && !/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupTime)) return { error: "교재 받을 시간을 골라 주세요." };
+  const deskClosed = deskPickup ? deskTimeError(pickupDate, pickupTime, nowKstMinute()) : null; // 학원 운영시간 (lib/deskHours.ts)
+  if (deskClosed) return { error: deskClosed };
   if (pickup === "delivery" && address.length < 10) return { error: "택배 받을 주소를 입력해 주세요." };
   if (!social && !/^\d{4}$/.test(pin)) return { error: "강의실 비밀번호를 숫자 4자리로 정해 주세요." };
   if (!social && pin !== clean(fd.get("pin2"))) return { error: "비밀번호 확인이 맞지 않아요. 같은 숫자 4자리를 두 번 입력해 주세요." };
@@ -1751,6 +1754,8 @@ export async function repickPickup(id: string, date: string, time: string): Prom
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
   const minDay = deskMinDay(a.cohort, todayKST(), await cohortFirstDay(a.cohort).catch(() => null));
   if (date < minDay) return { error: `${dayLabel(minDay)} 이후 날짜로 골라 주세요.` };
+  const closed = deskTimeError(date, time, nowKstMinute());
+  if (closed) return { error: closed };
   await updateApplication(a.id, { pickup_date: date, pickup_time: time });
   await setSetting("pickup_repick", allowed.filter((x) => x !== a.id).join(","));
   revalidatePath("/class"); revalidatePath(`/my/${a.id}`); revalidatePath("/admin/delivery");
@@ -1767,6 +1772,8 @@ export async function pickEarlyPickup(id: string, date: string, time: string): P
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "시간을 골라 주세요." };
   const minDay = deskMinDay(a.cohort, todayKST(), await cohortFirstDay(a.cohort).catch(() => null));
   if (date < minDay) return { error: `${dayLabel(minDay)} 이후 날짜로 골라 주세요.` };
+  const closed = deskTimeError(date, time, nowKstMinute());
+  if (closed) return { error: closed };
   // 이미 수업에 나온 학생은 강의실에서 교재를 받았어요
   if ((await listAttendance([a.id])).length > 0) return { error: "이미 수업에 출석해서 교재를 받은 것으로 되어 있어요. 아니라면 Vella쌤에게 알려 주세요." };
   await updateApplication(a.id, { pickup_date: date, pickup_time: time });

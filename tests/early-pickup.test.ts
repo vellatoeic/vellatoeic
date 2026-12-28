@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canPickEarly, bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
+import { DESK_SLOTS, deskOpenDays, deskTimeError } from "../lib/deskHours";
 import { isSignupNext, safeNext } from "../lib/socialLogin";
 import { buildTodayBoard, type BoardStudent } from "../lib/todayBoard";
 
@@ -38,4 +39,13 @@ test("학생이 직접 고르기: 현장 · 날짜 없음 · 입금 대기/납�
   assert.equal(canPickEarly({ ...a, status: "shipped" }), false);
   assert.equal(canPickEarly({ ...a, status: "cancelled" }), false);
   assert.equal(canPickEarly({ ...a, kind: "online" }), false);
+});
+test("데스크 운영시간: 평일 8:30~21:30, 공휴일·주말 제외", () => {
+  const now = "2026-12-28T10:00";
+  assert.deepEqual(deskOpenDays("2026-12-30", 4), ["2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"]); // 1/1 신정 · 주말 빠짐
+  assert.equal(DESK_SLOTS[0], "08:30"); assert.equal(DESK_SLOTS.at(-1), "21:00");
+  assert.equal(deskTimeError("2026-12-30", "15:00", now), null);
+  assert.ok(deskTimeError("2027-01-01", "15:00", now)); assert.ok(deskTimeError("2027-01-02", "15:00", now));
+  assert.ok(deskTimeError("2026-12-30", "08:00", now)); assert.ok(deskTimeError("2026-12-30", "21:30", now));
+  assert.ok(deskTimeError("2026-12-28", "09:00", now)); // 오늘 이미 지난 시간
 });

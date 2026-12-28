@@ -24,7 +24,7 @@ async function shrink(file: File): Promise<Blob> {
   return file;
 }
 
-export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Kind; result: ReceiptResult | null; onResult: (r: ReceiptResult | null) => void; menu?: string | null }) {
+export default function ReceiptStep({ kind, result, onResult, menu, sample }: { sample?: ReceiptResult; kind: Kind; result: ReceiptResult | null; onResult: (r: ReceiptResult | null) => void; menu?: string | null }) {
   const [reading, setReading] = useState(false);
   const [slow, setSlow] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -69,6 +69,9 @@ export default function ReceiptStep({ kind, result, onResult, menu }: { kind: Ki
       <p className="text-[15px] leading-relaxed text-slate-600">
         YBM 앱·홈페이지의 <b className="text-sky-ink">수강증 화면(파란 카드)</b>을 캡처해서 올려 주세요. 반·과정·시간·수강 월이 자동으로 채워져요.
       </p>
+      {sample && !result && (
+        <button type="button" onClick={() => { onResult(sample); setConfirming(true); }} className="w-full rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-800">관리자용 · 예시 수강증으로 다음 화면 보기</button>
+      )}
       <ReceiptHowTo menu={menu} open={!(result?.status === "match")} />
 
       <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />

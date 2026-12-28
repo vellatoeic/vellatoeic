@@ -13,6 +13,7 @@ import { isActive } from "@/lib/access";
 import { adminReviveYbm } from "@/app/actions";
 import { regionLines, splitAddress } from "@/lib/address";
 import { shiftMonth } from "@/lib/signupMonths";
+import { DESK_HOURS_TEXT } from "@/lib/deskHours";
 import CopyText from "../CopyText";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export const metadata = { title: "불라방 · vella_toeic", robots: { index: fa
 const PICKS = { all: "전체", desk: "현장 수령", ship: "택배" } as const;
 type Pick = keyof typeof PICKS;
 const EARLY_SMS = `[벨라토익] 첫 수업 날 등원이 어려운 현장 수강생은 교재를 미리 받을 수 있어요.
-아래 주소에서 받을 날짜를 고르고 신청해 주세요. 교재비 입금이 확인되면 고른 날짜에 YBM 서면센터 ${DESK}에서 받아 가면 돼요. (학원 운영시간 안)
+아래 주소에서 받을 날짜를 고르고 신청해 주세요. 교재비 입금이 확인되면 고른 날짜에 YBM 서면센터 ${DESK}에서 받아 가면 돼요. (${DESK_HOURS_TEXT})
 ${SITE_URL}${EARLY_PATH}
 * 이미 교재 신청을 마쳤다면 같은 주소에서 로그인하고 날짜만 고르면 돼요.`;
 const SOURCES = { all: "전체", academy: "학원 불라방", ybm: "YBM 인강" } as const;

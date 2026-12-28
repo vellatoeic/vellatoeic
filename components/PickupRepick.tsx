@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import DeskWhen from "./DeskWhen";
 import { repickPickup } from "@/app/actions";
 
 // 교재 수령 날짜 다시 고르기 (2026-12-17 Vella: 수령 시작일보다 이른 날을 이미 고른 학생에게만 예외로 — settings pickup_repick에 적힌 신청만).
@@ -10,7 +11,7 @@ import { repickPickup } from "@/app/actions";
 export default function PickupRepick({ id, name, month, picked, minDay, minLabel, desk }: { id: string; name: string; month: number; picked: string; minDay: string; minLabel: string; desk: string }) {
   const router = useRouter();
   const [show, setShow] = useState(true);
-  const [date, setDate] = useState(minDay);
+  const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -31,10 +32,7 @@ export default function PickupRepick({ id, name, month, picked, minDay, minLabel
         </>) : (<>
           <p className="font-jua text-2xl text-red-600">교재 수령 날짜를 다시 골라 주세요</p>
           <p className="text-[15px] leading-relaxed text-slate-600">{name}님, {month}월 교재는 <b className="text-sky-ink">{minLabel}부터</b> 받을 수 있어요.<br />신청할 때 고른 <b>{picked}</b>에는 교재가 아직 준비되지 않아요.<br />번거롭게 해서 미안해요. 수령 날짜를 {minLabel} 이후로 조정 부탁드려요!</p>
-          <div className="grid grid-cols-2 gap-2 text-left">
-            <input type="date" value={date} min={minDay} onChange={(e) => setDate(e.target.value)} className="input" aria-label="수령 희망 날짜" />
-            <input type="time" step={1800} value={time} onChange={(e) => setTime(e.target.value)} className="input" aria-label="수령 희망 시간" />
-          </div>
+          <DeskWhen minDay={minDay} date={date} time={time} onDate={setDate} onTime={setTime} />
           <p className="text-xs font-bold text-red-600">한 번 정하면 다시 바꿀 수 없어요. 신중하게 골라 주세요.</p>
           {error && <p className="text-sm font-bold text-red-500">{error}</p>}
           <button type="button" onClick={save} disabled={pending} className="btn block w-full">{pending ? "저장 중이에요" : "이 날짜로 받을게요"}</button>
