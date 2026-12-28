@@ -13,6 +13,7 @@ import CopyText from "../CopyText";
 import { bulkStamp, cleanupPhotos, cycleAttendance, cycleHomework, removeHomeworkPostPhoto, saveHomeworkPosts } from "@/app/actions";
 import CloseOnSubmitForm from "../CloseOnSubmitForm";
 import PostPhotoUpload from "./PostPhotoUpload";
+import { oldAnswerKey, oldBookIds, oldBookKey, usesSolveRc } from "@/lib/oldBook";
 import { requestItems, tallyRequests } from "@/lib/homeworkFormat";
 import SelectAll from "../SelectAll";
 import GiftAdmin from "./GiftAdmin";
@@ -43,6 +44,8 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const cohort = await classCohortNow(); // 수업 기수(날짜 기준)
   const hwPosts = await listHomeworkPosts(cohort).catch(() => []); // 그날 숙제 글 (SQL 55)
   const answerUrls = { start: await getSetting(`answer_url:${cohort}:start`), solve: await getSetting(`answer_url:${cohort}:solve`) }; // 답안 확인 링크 (반별)
+  const oldAnswerUrl = await getSetting(oldAnswerKey(cohort)); // 이전 버전 교재 학생용 단어 테스트 답안 (lib/oldBook.ts)
+  const oldIds = oldBookIds(await getSetting(oldBookKey(cohort)));
   const today = todayKST();
   const t = sp.t ?? "am";
   // 이 달의 시간대 (방학 시간표 달은 오전·오후·저녁)
@@ -50,6 +53,9 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const SLOT_FILTERS: [string, string][] = [...monthSlots.map((sl) => [sl, TIME_SLOTS[sl]] as [string, string]), ["all", "전체"]];
 
   const everyone = (await listCohortApplications(cohort)).filter(canWatch);
+  // 이전 교재 표시 후보: 문풀반 RC 교재를 받는 불라방 학생 (이미 표시한 학생이 먼저, 그다음 최신 신청순)
+  const oldPick = everyone.filter((a) => oldIds.includes(a.id) || (a.kind === "online" && usesSolveRc(a)))
+    .sort((a, b) => Number(oldIds.includes(b.id)) - Number(oldIds.includes(a.id)) || b.created_at.localeCompare(a.created_at));
   const holidays = await holidaysOf(cohort);
   const { attendance, homework } = await listStamps(everyone.map((a) => a.id));
   const rec = (id: string, day: string) => attendance.find((x) => x.app_id === id && x.day === day);
@@ -217,6 +223,24 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
                 <input type="url" name={`answer_${c}`} defaultValue={answerUrls[c]} placeholder="https://blog.naver.com/vella_toeic/…" className="input" />
               </label>
             ))}
+            <details className="rounded-2xl bg-sky-soft/60 p-3 lg:col-span-2" open={oldIds.length > 0 && !oldAnswerUrl}>
+              <summary className="cursor-pointer text-sm font-bold text-sky-ink">이전 교재를 받은 학생 {oldIds.length}명 <span className="font-normal text-slate-500">· 문풀반 RC · 단어 테스트 답안만 따로 보여줘요</span></summary>
+              {oldIds.length > 0 && !oldAnswerUrl && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-700">이전 교재 단어 테스트 답안 링크를 넣어 주세요. 아직 학생에게 안 보여요.</p>}
+              <label className="mt-2 block">
+                <span className="label">이전 교재 단어 테스트 답안 링크 <span className="font-normal text-slate-400">(아래 체크한 학생에게만 보여요)</span></span>
+                <input type="url" name="old_answer" defaultValue={oldAnswerUrl} placeholder="https://blog.naver.com/vella_toeic/…" className="input" />
+              </label>
+              <p className="label mt-2">이전 교재를 보낸 학생 체크 <span className="font-normal text-slate-400">({cohortLabel(cohort)} 불라방 · 문풀반·속성반 {oldPick.length}명)</span></p>
+              <div className="mt-1 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+                {oldPick.length === 0 && <p className="text-sm text-slate-400">아직 학생이 없어요</p>}
+                {oldPick.map((a) => (
+                  <label key={a.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-sky-main/50">
+                    <input type="checkbox" name="old_ids" value={a.id} defaultChecked={oldIds.includes(a.id)} />
+                    <b className="text-sky-ink">{a.name}</b><span className="text-xs text-slate-500">{COURSES[a.course].label} · {a.pickup === "delivery" ? "택배" : "데스크"}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
             <div className="lg:col-span-2">
               <button className="btn w-full !py-3">숙제 저장</button>
               <p className="mt-1.5 text-xs text-slate-500">카페에 쓰던 글을 그대로 붙여 넣으면 돼요: 'RC' / 'LC'만 쓴 줄은 과목 제목, '1. …'로 시작하는 줄은 숙제 항목, 그 아래 줄은 설명으로 보여요. RC·LC 단과 학생은 자기 과목만 봐요. 글에 주소(https://…)를 쓰면 버튼으로 바뀌고, '답안 확인 링크'를 넣으면 학생 숙제 칸에 [답안 확인] 버튼이 항상 보여요. 사진은 고르면 바로 붙어요(글은 [숙제 저장]). 학생은 강의실 스티커판에서 이 날짜를 누르면 숙제를 보고 사진으로 내요. 속성반은 두 반 숙제를 모두 봐요. 비워서 저장하면 숙제 글이 사라져요.</p>

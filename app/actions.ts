@@ -1,5 +1,6 @@
 "use server";
 
+import { oldAnswerKey, oldBookIds, oldBookKey } from "@/lib/oldBook";
 import { cohortFirstDay } from "@/lib/viewWindowServer";
 import { recordingDue } from "@/lib/homeworkFormat";
 import { addClassFile, deleteClassFile, listClassFiles } from "@/lib/db";
@@ -1840,6 +1841,12 @@ export async function saveHomeworkPosts(fd: FormData) {
     if (!fd.has(`answer_${course}`)) continue;
     const url = clean(fd.get(`answer_${course}`));
     if (!url || /^https:\/\/\S+$/.test(url)) await setSetting(`answer_url:${cohort}:${course}`, url.slice(0, 500));
+  }
+  // 이전 버전 교재 학생 표시 + 그 학생들에게만 보일 단어 테스트 답안 링크 (lib/oldBook.ts)
+  if (fd.has("old_answer")) {
+    const url = clean(fd.get("old_answer"));
+    if (!url || /^https:\/\/\S+$/.test(url)) await setSetting(oldAnswerKey(cohort), url.slice(0, 500));
+    await setSetting(oldBookKey(cohort), oldBookIds(fd.getAll("old_ids").map(String).join(",")).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).join(","));
   }
   revalidatePath("/admin/stamps");
   revalidatePath("/class");

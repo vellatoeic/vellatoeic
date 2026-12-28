@@ -20,6 +20,7 @@ import TestForm from "@/components/tests/TestForm";
 import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
 import { specialConfirmed, specialDay } from "@/lib/special";
+import { oldAnswerKey, oldBookAnswer, oldBookKey } from "@/lib/oldBook";
 import { listAudios, listHomeworkFeedback, listHomeworkPosts, listMyHomeworkRequests, listVocaKeys, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
@@ -129,6 +130,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       const url = await getSetting(`answer_url:${a.cohort}:${c}`);
       if (url) out.push({ label: courses.length > 1 ? `${c === "start" ? "시작반" : "문풀반"} 답안 확인` : "답안 확인", url, course: c });
     }
+    // 이전 버전 교재를 받은 학생: 단어 테스트 답안만 따로 (lib/oldBook.ts)
+    const old = oldBookAnswer(a, await getSetting(oldBookKey(a.cohort)), await getSetting(oldAnswerKey(a.cohort)));
+    if (old && !out.some((x) => x.url === old.url)) out.push(old);
     return out;
   };
   const answersByApp = new Map(await safe("homeworkAnswers", () => Promise.all(paid.map(async (a) => [a.id, await answersFor(a)] as const)), []));
