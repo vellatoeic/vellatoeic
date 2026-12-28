@@ -1,6 +1,5 @@
 import Link from "next/link";
 import EarlyPick from "./EarlyPick";
-import { BRAND } from "@/lib/homeContent";
 import { activeStudentApps } from "@/lib/student";
 import { specialDay } from "@/lib/special";
 import { canPickEarly, COURSES, DESK, deskMinDay, EARLY_PATH, isDeskPickup, TRACKS } from "@/lib/config";
@@ -134,7 +133,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
           <SocialButtons providers={login.providers} next={early ? EARLY_PATH : `/guide/${kind}`} />
         </section>
       ) : (
-        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} channel={(await getSetting("kakao_channel_url")) || BRAND.kakaoUrl} early={early} preview={preview} />
+        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} preview={preview} />
       )}
       </div>
 

@@ -24,17 +24,7 @@ async function shrink(file: File): Promise<Blob> {
   return file;
 }
 
-// 수강증이 계속 인식되지 않을 때: 카톡 채널로 문의 (2026-12-28 Vella)
-function ChannelHelp({ url }: { url: string }) {
-  return (
-    <p className="text-center text-sm text-slate-600">
-      다시 올려도 안 되면 카카오톡 채널 <b>‘벨라토익’</b>으로 수강증 캡처와 이름을 보내 주세요.
-      <a href={url} target="_blank" rel="noreferrer" className="mt-1.5 block rounded-2xl bg-[#fee500] py-2.5 font-bold text-[#3c1e1e]">벨라토익 채널에 문의하기</a>
-    </p>
-  );
-}
-
-export default function ReceiptStep({ kind, result, onResult, menu, sample, channel }: { channel?: string; sample?: ReceiptResult; kind: Kind; result: ReceiptResult | null; onResult: (r: ReceiptResult | null) => void; menu?: string | null }) {
+export default function ReceiptStep({ kind, result, onResult, menu, sample }: { sample?: ReceiptResult; kind: Kind; result: ReceiptResult | null; onResult: (r: ReceiptResult | null) => void; menu?: string | null }) {
   const [reading, setReading] = useState(false);
   const [slow, setSlow] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -120,9 +110,6 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample, chan
           ) : (
             <p className={`text-sm font-bold ${result.status === "reject" || result.status === "error" ? "text-red-700" : "text-amber-800"}`}>{result.message}</p>
           )}
-          {(result.status === "reject" || result.status === "error") && channel && (
-            <ChannelHelp url={channel} />
-          )}
         </div>
       )}
 
@@ -143,7 +130,6 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample, chan
             </div>
             {result.status !== "reject" && <p className="text-center text-xs text-slate-500">마이페이지 · 결제 내역 · 수강 신청 화면은 수강증이 아니에요.</p>}
             <button type="button" onClick={() => { setWarning(false); onResult(null); setPreview(null); }} className="btn w-full">수강증 다시 올릴게요</button>
-            {channel && <ChannelHelp url={channel} />}
             <p className="text-center text-xs text-slate-400">수강증이 확인돼야 교재 신청을 할 수 있어요.</p>
           </div>
         </div>
