@@ -177,6 +177,7 @@
 - 카카오·구글 프로필 사진: login_links.photo_url (카카오 profile_image_url → 없으면 thumbnail, 기본 이미지면 비움, http는 https로 / 구글 id_token picture). 처음 연결(/login 이름+비밀번호 연결·새 학생)까지 vella_link 쿠키로 사진을 넘겨요.
 - 마지막 로그인: student_profiles.last_login_at · last_login_via(pin · kakao · google) — 이름+비밀번호 로그인·카카오·구글 로그인·처음 연결·강의실 [연결하기] 모두 (lib/loginActivity recordLogin, 실패해도 로그인은 그대로). 최근 접속: student_profiles.last_seen_at — 학생 첫 화면·강의실·내 정보·/welcome·/go를 열 때 하루 한 번(myProfileState, 응답 뒤 after, 보기 전용 제외).
 
+- 신청서 '수강생 이름' 칸은 수강증에서 읽은 이름으로 자동으로 채워져요(2026-12-28 Vella · 현장·불라방 공통 · 실제 61건 중 57건 정확 · 2건 한 글자 오인식 · 2건 못 읽음): 학생이 고칠 수 있고 아래 빨간 안내로 확인, 고치면 예전처럼 '수강증 확인 필요', 못 읽으면 빈칸. 학생이 직접 쓴 이름은 덮어쓰지 않아요.
 - 수강증 확인 창(2026-11-29 Vella): 수강증이 자동으로 읽히면(match) 바로 '수강증 내용이 맞나요?' 창 — 이름(수강증 수강생 칸)·수강반·수강 시간·수업 기간 + 빨간 강조 '잘못 등록하면 수강에 차질이 생길 수 있어요. 꼼꼼히 확인해 주세요!' + [다시 올릴게요]/[모두 맞아요] (app/guide/[kind]/ReceiptStep.tsx).
 - 로그인 방식 예약 전환(SQL 50): settings.login_mode_schedule = "방식|시각"(지금 social|2026-12-01T00:00:00+09:00). 그 시각부터 예약 방식으로 동작(lib/socialLogin.ts scheduledMode), 관리 '학생 로그인 방식'에 예약 안내, 방식을 골라 [저장]하면 예약이 지워져요. 현재 모집 기수 2026-12(SQL 50). 네이버 로그인은 추가하지 않아요(Vella 결정).
 - [모의고사] 확인 필요 후보에 비수강생(prospects, 개인번호 있음)도 나와요('비수강생 · 카카오·구글 가입'). 가입 전이면 /special?guest=1 가입 안내.

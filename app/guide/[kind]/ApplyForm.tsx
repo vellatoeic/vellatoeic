@@ -61,6 +61,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   const slotChoices = course ? slotsFor(month, { course, track }) : [];
   const slot = slotRaw && slotChoices.includes(slotRaw) ? slotRaw : null;
   const [pickup, setPickup] = useState<Pickup>(kind === "onsite" ? "classroom" : "delivery");
+  // 수강생 이름: 수강증에서 읽은 이름을 먼저 채워요 (가끔 한 글자를 잘못 읽어서 학생이 고칠 수 있게 · 직접 쓴 이름은 덮어쓰지 않아요, 2026-12-28 Vella)
+  const [name, setName] = useState("");
+  const [readName, setReadName] = useState("");
   const [phone, setPhone] = useState("");
   const [zip, setZip] = useState("");
   const [baseAddress, setBaseAddress] = useState("");
@@ -90,6 +93,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   function onReceipt(r: ReceiptResult | null) {
     setReceipt(r);
     setOverride(false);
+    const read = (r?.receiptName ?? "").trim();
+    const good = /^[가-힣a-zA-Z ]{2,20}$/.test(read) ? read : "";
+    if (!name.trim() || name.trim() === readName) setName(good);
+    setReadName(good);
     const usable = (r?.classes ?? []).filter((c) => months.some((m) => m.cohort === c.cohort));
     // 격일반 2개월 과정처럼 두 달이 다 열려 있으면 학생이 달을 고를 때 그 달 반으로 채워요
     const one = usable.find((c) => c.cohort === month) ?? (usable.length === 1 ? usable[0] : null);
@@ -332,8 +339,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={online ? "" : "sm:col-span-2"}>
-          <span className="label">이름</span>
-          <input name="name" className="input" placeholder="홍길동" autoComplete="name" />
+          <span className="label">수강생 이름</span>
+          <input name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="홍길동" autoComplete="name" />
+          {readName && <span className="mt-1 block text-xs font-bold text-red-600">{name.trim() === readName ? "수강증에서 읽은 이름이에요. 한 글자라도 다르면 고쳐 주세요." : `수강증에서는 '${readName}'으로 읽었어요. 본인 이름이 맞는지 확인해 주세요.`}</span>}
         </label>
         {online && (
           <label>
@@ -458,7 +466,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             </p>
             {plan?.notice && <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">{plan.notice}</p>}
             <dl className="grid grid-cols-[5.5rem_1fr] gap-y-2 text-[15px]">
-              <dt className="text-slate-500">이름</dt><dd className="font-bold">{String(confirm.get("name")).trim()}</dd>
+              <dt className="text-slate-500">수강생 이름</dt><dd className="font-bold">{String(confirm.get("name")).trim()}</dd>
               {online && (<><dt className="text-slate-500">연락처</dt><dd className="font-bold">{phone}</dd></>)}
               <dt className="text-slate-500">입금자명</dt><dd>{String(confirm.get("depositor") ?? "").trim() || String(confirm.get("name")).trim()}</dd>
               {online && (<><dt className="text-slate-500">교재 수령</dt><dd>{PICKUPS[pickup].label}</dd></>)}

@@ -143,7 +143,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
               잘못 등록하면 수강에 차질이 생길 수 있어요.<br />이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!
             </p>
             <dl className="space-y-2 rounded-2xl bg-sky-soft p-4 text-[15px]">
-              <div className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-slate-500">이름</dt><dd className="font-jua text-xl text-sky-ink">{result.receiptName ?? "수강증에서 이름을 못 읽었어요"}</dd></div>
+              <div className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-slate-500">수강생</dt><dd className="font-jua text-xl text-sky-ink">{result.receiptName ?? "수강증에서 이름을 못 읽었어요"}</dd></div>
               {result.classes.map((c, i) => (
                 <div key={c.cohort} className="space-y-2 border-t border-sky-main/40 pt-2 first:border-0 first:pt-0">
                   <div className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-slate-500">수강반</dt><dd className="font-bold text-slate-800">{classTextWithLevel(c).split(" · ").slice(0, -1).join(" · ")}{result.kind ? ` · ${KINDS[result.kind].short}` : ""}</dd></div>
