@@ -23,7 +23,7 @@ export default function EarlyPick({ id, title, name, minDay, desk, pending: unpa
         <p className="font-jua text-2xl text-sky-ink">{name}님, 언제 받을까요?</p>
         <p className="mt-1 text-sm text-slate-600">{title} · 이미 신청했으니 날짜만 고르면 돼요.</p>
       </div>
-      <DeskWhen minDay={minDay} date={date} time={time} onDate={setDate} onTime={setTime} />
+      <DeskWhen minDay={minDay} onDate={setDate} onTime={setTime} />
       <p className="text-xs text-slate-500">{desk}에서 받고, 첫 수업 날 강의실에서는 따로 드리지 않아요.</p>
       <p className="rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">한 번 정하면 바꿀 수 없어요. 신중하게 골라 주세요.</p>
       {unpaid && <p className="rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">아직 교재비 입금 확인 전이에요. 입금이 확인된 뒤에 받을 수 있어요.</p>}

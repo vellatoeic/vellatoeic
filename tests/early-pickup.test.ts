@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canPickEarly, bookStatusLabel, isDeskPickup, pickupLabel, DESK, EARLY_PATH } from "../lib/config";
-import { DESK_SLOTS, deskOpenDays, deskTimeError } from "../lib/deskHours";
+import { deskSlots, deskOpenDays, deskTimeError } from "../lib/deskHours";
 import { isSignupNext, safeNext } from "../lib/socialLogin";
 import { buildTodayBoard, type BoardStudent } from "../lib/todayBoard";
 
@@ -40,12 +40,15 @@ test("학생이 직접 고르기: 현장 · 날짜 없음 · 입금 대기/납�
   assert.equal(canPickEarly({ ...a, status: "cancelled" }), false);
   assert.equal(canPickEarly({ ...a, kind: "online" }), false);
 });
-test("데스크 운영시간: 평일 8:30~21:30, 공휴일·주말 제외", () => {
+test("데스크 운영시간: 평일 8:30~21:30 · 토 9~18시, 일요일·공휴일 제외", () => {
   const now = "2026-12-28T10:00";
-  assert.deepEqual(deskOpenDays("2026-12-30", 4), ["2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"]); // 1/1 신정 · 주말 빠짐
-  assert.equal(DESK_SLOTS[0], "08:30"); assert.equal(DESK_SLOTS.at(-1), "21:00");
+  assert.deepEqual(deskOpenDays("2026-12-30", 4), ["2026-12-30", "2026-12-31", "2027-01-02", "2027-01-04"]); // 1/1 신정 · 일요일 빠짐, 1/2 토요일은 열어요
+  assert.equal(deskSlots("2026-12-30")[0], "08:30"); assert.equal(deskSlots("2026-12-30").at(-1), "21:00");
+  assert.equal(deskSlots("2027-01-02")[0], "09:00"); assert.equal(deskSlots("2027-01-02").at(-1), "17:30");
+  assert.deepEqual(deskSlots("2027-01-03"), []); assert.deepEqual(deskSlots("2027-02-06"), []); // 일요일 · 설 연휴 토요일
+  assert.ok(deskTimeError("2027-01-02", "08:30", now)); assert.ok(deskTimeError("2027-01-02", "18:00", now)); assert.ok(deskTimeError("2027-01-03", "15:00", now));
   assert.equal(deskTimeError("2026-12-30", "15:00", now), null);
-  assert.ok(deskTimeError("2027-01-01", "15:00", now)); assert.ok(deskTimeError("2027-01-02", "15:00", now));
+  assert.ok(deskTimeError("2027-01-01", "15:00", now)); assert.equal(deskTimeError("2027-01-02", "15:00", now), null);
   assert.ok(deskTimeError("2026-12-30", "08:00", now)); assert.ok(deskTimeError("2026-12-30", "21:30", now));
   assert.ok(deskTimeError("2026-12-28", "09:00", now)); // 오늘 이미 지난 시간
 });

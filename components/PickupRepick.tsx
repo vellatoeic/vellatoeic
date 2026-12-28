@@ -32,7 +32,7 @@ export default function PickupRepick({ id, name, month, picked, minDay, minLabel
         </>) : (<>
           <p className="font-jua text-2xl text-red-600">교재 수령 날짜를 다시 골라 주세요</p>
           <p className="text-[15px] leading-relaxed text-slate-600">{name}님, {month}월 교재는 <b className="text-sky-ink">{minLabel}부터</b> 받을 수 있어요.<br />신청할 때 고른 <b>{picked}</b>에는 교재가 아직 준비되지 않아요.<br />번거롭게 해서 미안해요. 수령 날짜를 {minLabel} 이후로 조정 부탁드려요!</p>
-          <DeskWhen minDay={minDay} date={date} time={time} onDate={setDate} onTime={setTime} />
+          <DeskWhen minDay={minDay} onDate={setDate} onTime={setTime} />
           <p className="text-xs font-bold text-red-600">한 번 정하면 다시 바꿀 수 없어요. 신중하게 골라 주세요.</p>
           {error && <p className="text-sm font-bold text-red-500">{error}</p>}
           <button type="button" onClick={save} disabled={pending} className="btn block w-full">{pending ? "저장 중이에요" : "이 날짜로 받을게요"}</button>
