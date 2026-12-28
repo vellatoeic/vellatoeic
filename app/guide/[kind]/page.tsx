@@ -6,7 +6,7 @@ import { canPickEarly, COURSES, DESK, deskMinDay, EARLY_PATH, isDeskPickup, TRAC
 import { notFound } from "next/navigation";
 import { CLASSROOM, KINDS, todayKST, type Kind } from "@/lib/config";
 import { getSetting, listLoginLinks, roundFor } from "@/lib/db";
-import { getAccountId } from "@/lib/auth";
+import { getAccountId, isAdmin } from "@/lib/auth";
 import { loginSetup } from "@/lib/socialServer";
 import { PROVIDER_LABEL } from "@/lib/socialLogin";
 import SocialButtons from "@/components/SocialButtons";
@@ -74,6 +74,8 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
   const login = await loginSetup();
   const accountId = login.mode !== "pin" ? await getAccountId() : null;
   const gate = login.mode !== "pin" && !accountId; // 새 신청은 카카오·구글로만 (이름+비밀번호 신청은 닫았어요, 2026-11-30)
+  // 관리자 카카오·구글은 로그인하면 늘 관리 화면으로 가요 → 관리자 상태면 로그인 없이 신청서를 미리 보여줘요 (학생 번호가 없어 서버가 제출을 막아요, 2026-12-28)
+  const preview = gate && (await isAdmin());
   void pinParam;
   const link = accountId ? (await listLoginLinks([accountId])).sort((a, b) => (b.last_login_at ?? "").localeCompare(a.last_login_at ?? ""))[0] : null;
   const accountLabel = accountId ? (link ? `${PROVIDER_LABEL[link.provider]}${link.email || link.nickname ? ` (${link.email ?? link.nickname})` : ""}` : "로그인한") : null;
@@ -115,6 +117,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
       </ol>}
       <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
 
+      {preview && !toPick && !picked && <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-800">관리자 미리보기예요. 화면만 볼 수 있고 제출은 되지 않아요. 학생에게는 이 화면 전에 카카오·구글 로그인이 먼저 나와요.</p>}
       {toPick ? (
         <EarlyPick id={toPick.id} title={`${Number(toPick.cohort.slice(5))}월 ${COURSES[toPick.course].label} ${TRACKS[toPick.track]}`} name={toPick.name} minDay={deskMinDay(toPick.cohort, todayKST(), openDay)} desk={DESK} pending={toPick.status === "pending"} />
       ) : picked ? (
@@ -123,14 +126,14 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
           <p className="text-[15px] text-slate-600"><b className="text-sky-ink">{specialDay(picked.pickup_date!)} {picked.pickup_time}</b> · {DESK}<br />날짜를 바꿔야 하면 Vella쌤에게 알려 주세요.</p>
           <Link href={`/my/${picked.id}`} className="btn w-full">내 신청 보기</Link>
         </section>
-      ) : gate ? (
+      ) : gate && !preview ? (
         <section className="card space-y-4 text-center">
           <p className="font-jua text-2xl text-sky-ink">먼저 로그인해 주세요</p>
           <p className="text-sm text-slate-600">카카오 또는 구글로 로그인하면 비밀번호 없이 신청하고, 강의실·특강도 같은 버튼으로 들어와요.</p>
           <SocialButtons providers={login.providers} next={early ? EARLY_PATH : `/guide/${kind}`} />
         </section>
       ) : (
-        <ApplyForm kind={kind} months={months} today={todayKST()} account={accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} />
+        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} />
       )}
       </div>
 
