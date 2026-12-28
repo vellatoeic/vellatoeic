@@ -1,6 +1,7 @@
 "use client";
 
 import { DESK, deskMinDay, dayLabel } from "@/lib/config";
+import DeskWhen from "@/components/DeskWhen";
 import Icon from "@/components/Icon";
 import AddressSearch from "@/components/AddressSearch";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
@@ -42,7 +43,7 @@ const choice = (on: boolean) =>
 type MonthOption = { cohort: string; label: string; range: string; round: 1 | 2; windows: Record<string, { first: string | null; last: string | null }> };
 
 // account: 구글·카카오만 방식에서 로그인한 계정 이름 (있으면 비밀번호 칸이 없어요)
-export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false }: { early?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
+export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false, preview = false }: { early?: boolean; preview?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
   const pinFields = !account;
   const [state, action, pending] = useActionState<FormState, FormData>(submitApplication, {});
   // 수강 월: 하나뿐이면 자동, 둘이면 기본 선택 없이 꼭 고르기
@@ -94,6 +95,13 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
     const one = usable.find((c) => c.cohort === month) ?? (usable.length === 1 ? usable[0] : null);
     if (one) applyClass(one);
   }
+  // 관리자 미리보기용 예시 수강증 결과 (수강증이 없어도 다음 화면을 볼 수 있게 · 저장되지 않아요)
+  function sampleReceipt(): ReceiptResult | undefined {
+    const m = months.at(-1);
+    if (!m) return undefined;
+    const c = { cohort: m.cohort, course: "start", track: "all", slot: slotsFor(m.cohort, { course: "start", track: "all" })[0] } as ReceiptClass;
+    return { id: "preview", status: "match", message: "예시 수강증이에요.", classes: [c], kind, receiptName: "홍길동", schedules: [`수업 ${m.range}`] };
+  }
   function chooseMonth(cohort: string) {
     setMonth(cohort);
     const c = !override ? receiptClasses.find((x) => x.cohort === cohort) : null;
@@ -141,6 +149,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
 
   function submit() {
     if (!confirm) return;
+    if (preview) { setConfirm(null); setCheckError("미리보기는 여기까지예요. 학생은 이다음에 입금 계좌와 30분 남은 시간이 나오는 화면으로 넘어가요."); return; }
     const fd = confirm;
     setConfirm(null);
     startTransition(() => action(fd));
@@ -165,7 +174,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
       {receipt?.id && <input type="hidden" name="receipt_id" value={receipt.id} />}
       {override && <input type="hidden" name="receipt_override" value="1" />}
 
-      <ReceiptStep kind={kind} result={receipt} onResult={onReceipt} menu={receiptMenu} />
+      <ReceiptStep kind={kind} result={receipt} onResult={onReceipt} menu={receiptMenu} sample={preview ? sampleReceipt() : undefined} />
       {(locked || wrongPage || needOverride) && (
         <button type="button" onClick={() => setOverride(true)} className="-mt-3 block text-left text-xs text-slate-500 underline underline-offset-2">
           {needOverride ? "수강증이 맞는데 계속 안 되나요? 반을 직접 고를게요" : "수강증과 다른 반이 나왔나요? 반을 직접 고를게요"}
@@ -353,13 +362,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
         {deskPick && (
           <div className="space-y-2 sm:col-span-2">
             <span className="label">{DESK} 교재 수령 희망 날짜·시간</span>
-            <div className="grid grid-cols-2 gap-2">
-              <input key={deskMin} type="date" name="pickup_date" min={deskMin} defaultValue={deskMin > today ? deskMin : undefined} required className="input" aria-label="수령 희망 날짜" />
-              <input type="time" name="pickup_time" step={1800} required className="input" aria-label="수령 희망 시간" />
-            </div>
+            <DeskWhen key={deskMin} minDay={deskMin} />
             {month && deskMin > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 개강 일주일 전인 {dayLabel(deskMin)}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
             <span className="block rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">수령 날짜·시간은 신청한 뒤에 바꿀 수 없어요. 신중하게 골라 주세요.</span>
-            <span className="block text-xs text-slate-500">학원 운영시간 안에서 골라 주세요. 미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
+            <span className="block text-xs text-slate-500">미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
           </div>
         )}
         {pickup === "delivery" && (

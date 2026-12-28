@@ -117,7 +117,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
       </ol>}
       <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
 
-      {preview && !toPick && !picked && <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-800">관리자 미리보기예요. 화면만 볼 수 있고 제출은 되지 않아요. 학생에게는 이 화면 전에 카카오·구글 로그인이 먼저 나와요.</p>}
+      {preview && !toPick && !picked && <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm font-bold text-amber-800">관리자 미리보기예요. [예시 수강증으로 다음 화면 보기]를 누르면 수강증 없이 끝까지 볼 수 있고, 제출은 되지 않아요. 학생에게는 이 화면 전에 카카오·구글 로그인이 먼저 나와요.</p>}
       {toPick ? (
         <EarlyPick id={toPick.id} title={`${Number(toPick.cohort.slice(5))}월 ${COURSES[toPick.course].label} ${TRACKS[toPick.track]}`} name={toPick.name} minDay={deskMinDay(toPick.cohort, todayKST(), openDay)} desk={DESK} pending={toPick.status === "pending"} />
       ) : picked ? (
@@ -133,7 +133,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
           <SocialButtons providers={login.providers} next={early ? EARLY_PATH : `/guide/${kind}`} />
         </section>
       ) : (
-        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} />
+        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} preview={preview} />
       )}
       </div>
 
