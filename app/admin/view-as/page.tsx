@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { COURSES, KINDS, cohortLabel, classSlotLabel, type CourseId } from "@/lib/config";
+import { EARLY_PATH, COURSES, KINDS, cohortLabel, classSlotLabel, type CourseId } from "@/lib/config";
 import { currentCohort, isPreview, listApplications } from "@/lib/db";
 import { getViewing, isAdmin } from "@/lib/auth";
 import { canWatch, isActive } from "@/lib/access";
@@ -8,6 +9,12 @@ import { viewAsStudent } from "@/app/actions";
 import Icon from "@/components/Icon";
 import LoginForm from "../LoginForm";
 import StudentPicker from "./StudentPicker";
+
+const APPLY_PREVIEWS: [label: string, form: string, done: string][] = [
+  ["교재 미리 받기", `${EARLY_PATH}&preview=1`, "/my/preview"],
+  ["현장", "/guide/onsite?preview=1", "/my/preview?desk=0"],
+  ["불라방", "/guide/online?preview=1", "/my/preview?kind=online&pickup=delivery"],
+];
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "학생 화면으로 보기 · vella_toeic", robots: { index: false } };
@@ -56,6 +63,21 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
             ),
           )}
         </div>
+      </section>
+
+      {/* 교재 신청 화면 미리보기: 예시 학생이라 저장되지 않아요 (2026-12-28 Vella: 관리 화면에서 언제든) */}
+      <section id="apply" className="card scroll-mt-24 space-y-3">
+        <p className="font-jua text-lg text-sky-ink">신청 화면 미리보기 <span className="font-body text-sm font-normal text-slate-400">· 예시 학생 · 저장되지 않아요</span></p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {APPLY_PREVIEWS.map(([label, form, done]) => (
+            <div key={label} className="space-y-2 rounded-2xl bg-sky-soft p-3 text-center">
+              <p className="font-bold text-sky-ink">{label}</p>
+              <Link href={form} prefetch={false} className="block rounded-xl bg-white py-2 text-sm font-bold text-sky-ink">신청서</Link>
+              <Link href={done} prefetch={false} className="block rounded-xl bg-white py-2 text-sm font-bold text-sky-ink">제출 후 화면</Link>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">신청서에서 [예시 수강증으로 다음 화면 보기]를 누르면 수강증 없이 끝까지 볼 수 있어요.</p>
       </section>
 
       <StudentPicker

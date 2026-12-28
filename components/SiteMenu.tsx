@@ -38,7 +38,7 @@ const YBM_URL = "https://www.ybmedu.com/seomyon/vellatoeic";
 // 강사 모드(관리 화면) 전용 메뉴 (2026-11-27 Vella: '강사모드 전용 + 카테고리화'): 하는 일 순서로 묶어 한눈에 보이게 펼쳐 둬요.
 const TEACHER: { title: string; items: [string, string, string][] }[] = [
   ...ADMIN_GROUPS.map((g) => ({ title: g.title, items: g.items.map((i) => [i.href, i.icon, i.label] as [string, string, string]) })),
-  { title: "화면 보기", items: [["/admin/view-as", "reading", "학생 화면으로 보기"], ["/?home=1", "laptop", "홈페이지"]] },
+  { title: "화면 보기", items: [["/admin/view-as", "reading", "학생 화면으로 보기"], ["/admin/view-as?pick=1#apply", "clipboard", "신청 화면 미리보기"], ["/?home=1", "laptop", "홈페이지"]] },
 ];
 
 // tour = 벨라토익 둘러보기 도입 스위치(lib/tourOpen.ts)가 켜졌을 때만 소개 묶음 맨 위에 보여요

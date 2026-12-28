@@ -52,9 +52,9 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
     : pageMeta("현장 수강 교재 신청 | 부산 서면 토익 벨라토익", `부산 서면 토익 벨라토익 현장(${CLASSROOM}) 수강생 필독 사항과 교재 신청. 교재는 첫 수업 날 강의실에서 받아요.`, "/guide/onsite");
 }
 
-export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string; early?: string }> }) {
+export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string; preview?: string; early?: string }> }) {
   const { kind } = await params;
-  const { pin: pinParam, early: earlyParam } = await searchParams;
+  const { pin: pinParam, preview: previewParam, early: earlyParam } = await searchParams;
   if (kind !== "onsite" && kind !== "online") notFound();
   // 문자 링크(/guide/onsite?early=1): 첫 수업 날 못 오는 현장 학생의 데스크 미리 수령 신청 (2026-12-28 Vella). 메뉴에는 걸지 않아요
   const early = kind === "onsite" && earlyParam === "1";
@@ -75,13 +75,13 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
   const accountId = login.mode !== "pin" ? await getAccountId() : null;
   const gate = login.mode !== "pin" && !accountId; // 새 신청은 카카오·구글로만 (이름+비밀번호 신청은 닫았어요, 2026-11-30)
   // 관리자 카카오·구글은 로그인하면 늘 관리 화면으로 가요 → 관리자 상태면 로그인 없이 신청서를 미리 보여줘요 (학생 번호가 없어 서버가 제출을 막아요, 2026-12-28)
-  const preview = gate && (await isAdmin());
+  const preview = (gate || previewParam === "1") && (await isAdmin()); // ?preview=1 = 관리 메뉴에서 온 미리보기 (학생 로그인이 남아 있어도 저장 안 함)
   void pinParam;
   const link = accountId ? (await listLoginLinks([accountId])).sort((a, b) => (b.last_login_at ?? "").localeCompare(a.last_login_at ?? ""))[0] : null;
   const accountLabel = accountId ? (link ? `${PROVIDER_LABEL[link.provider]}${link.email || link.nickname ? ` (${link.email ?? link.nickname})` : ""}` : "로그인한") : null;
 
   // 미리 받기 링크로 온 학생이 이미 이번에 신청받는 달 현장 신청을 했으면: 신청서 대신 날짜만 고르기 (한 번) / 이미 골랐으면 고른 날짜 안내
-  const mine = early ? (await activeStudentApps()).apps.filter((a) => a.kind === "onsite" && months.some((m) => m.cohort === a.cohort)).sort((a, b) => b.cohort.localeCompare(a.cohort)) : [];
+  const mine = early && !preview ? (await activeStudentApps()).apps.filter((a) => a.kind === "onsite" && months.some((m) => m.cohort === a.cohort)).sort((a, b) => b.cohort.localeCompare(a.cohort)) : [];
   const toPick = mine.find(canPickEarly) ?? null;
   const picked = toPick ? null : mine.find((a) => isDeskPickup(a)) ?? null;
   const pickMonth = toPick ? months.find((m) => m.cohort === toPick.cohort) : null;

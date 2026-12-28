@@ -125,6 +125,7 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             <summary className="cursor-pointer font-bold text-sky-ink">첫날 못 오는 현장 학생에게 보낼 문자</summary>
             <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-white p-3 font-sans text-slate-700">{EARLY_SMS}</pre>
             <CopyText text={EARLY_SMS} label="문자 복사" className="btn mt-2 !py-2 !text-sm" />
+            <a href="/admin/view-as?pick=1#apply" className="ml-3 text-sm font-bold text-sky-deep underline underline-offset-2">학생에게 보이는 화면 미리보기</a>
           </details>
           {desk.length > 0 ? <DeskList rows={desk} desk={DESK} /> : <p className="text-center text-slate-500">현장 수령 신청자가 아직 없어요.</p>}
         </section>
