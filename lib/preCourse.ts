@@ -6,7 +6,7 @@ import "server-only";
 //    두 달 신청(11월 → 12월 이어 듣는 학생)은 기간 안인 가장 최근 달 방(링크가 아직 없으면 그 전 달 방).
 // ② 개강 전 학생의 강의실·홈 맨 위에 '○월 수업 준비 중' 카드(개강일·지금 할 일)
 // 개강일 = 학생 반 첫 수업일(lib/classCalendar, [일정표] 기준). 자동 테스트: tests/pre-course.test.ts
-import { todayKST } from "./config";
+import { CHAT_ON_SITE, todayKST } from "./config";
 import { getSetting, type Application } from "./db";
 import { canWatch, isActive } from "./access";
 import { classDaysOf } from "./classCalendar";
@@ -37,6 +37,7 @@ export type ChatRoom =
   | null;
 
 export async function chatRoomFor(apps: Application[], today = todayKST()): Promise<ChatRoom> {
+  if (!CHAT_ON_SITE) return null; // 학원이 문자로 보내요
   const paid = apps.filter(canWatch);
   const cohorts = [...new Set(paid.map((a) => a.cohort))];
   const rows = await Promise.all(cohorts.map(async (cohort) => {

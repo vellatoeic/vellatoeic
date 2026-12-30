@@ -38,10 +38,10 @@ test("마지막 수업일은 숙제가 없어요 · 수업 전이면 아무것�
   assert.equal(studentNudges(ALL, set(), set(), "2026-11-30").length, 0);
 });
 
-test("첫 수업 미션: 12월까지 3개, 2027-01 수업부터 단톡방 들어가기까지 4개", () => {
-  assert.deepEqual(["2026-11", "2026-12", "2027-01", "2027-02"].map(missionTotal), [3, 3, 4, 4]);
+test("첫 수업 미션: 12월까지 3개, 단톡방은 학원 문자로 가서 1월에도 3개 (2026-12-31)", () => {
+  assert.deepEqual(["2026-11", "2026-12", "2027-01", "2027-02"].map(missionTotal), [3, 3, 3, 3]);
   assert.equal(missionHasChat("2026-12"), false);
-  assert.equal(missionHasChat("2027-01"), true);
+  assert.equal(missionHasChat("2027-01"), false);
 });
 
 // ── 팝업 (2026-12-08 Vella) ──

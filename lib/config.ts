@@ -373,7 +373,9 @@ export function slotLabel(a: { cohort?: string | null; course: CourseId; track: 
 export const MISSION_TOTAL = 3;
 // 2027-01 수업부터 네 번째 미션 '단톡방 들어가기' (2026-12-08 Vella: 단톡방에 안 들어온 학생이 많아서). 단톡방은 달마다 새 방이라 그 달 방에 들어가야 완료예요.
 export const MISSION_CHAT_FROM = "2027-01";
-export const missionHasChat = (cohort: string) => cohort >= MISSION_CHAT_FROM;
+// 단톡방 링크·코드는 학원이 문자로 보내서 사이트에서는 안내하지 않아요 (2026-12-31 Vella). 다시 넣으려면 true: 미션·첫 화면·준비 카드·기본 설정 칸이 함께 돌아와요.
+export const CHAT_ON_SITE: boolean = false;
+export const missionHasChat = (cohort: string) => CHAT_ON_SITE && cohort >= MISSION_CHAT_FROM;
 export const missionTotal = (cohort: string) => MISSION_TOTAL + (missionHasChat(cohort) ? 1 : 0);
 // 2027-01 수업부터 첫 수업 미션은 매달 새로 열려요 (2026-12-14 Vella): 그 달 개강일에 모든 반이 한꺼번에, 소개는 매달 다시 저장(지난 내용은 채워 둠), 블로그·인스타는 이어받고, 단톡방은 그 달 방.
 export const missionMonthly = (cohort: string) => cohort >= MISSION_CHAT_FROM;

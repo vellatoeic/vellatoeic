@@ -3,7 +3,7 @@ import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
-import { todayKST, BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
+import { CHAT_ON_SITE, todayKST, BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
 import { listApplications, listOpenDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, getStudentProfiles, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
@@ -747,7 +747,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
             <span className="label">네이버 카페 숙제 게시판 주소</span>
             <input type="url" name="cafe_homework_url" defaultValue={cafeHomeworkUrl} className="input" placeholder="https://cafe.naver.com/..." />
           </label>
-          <div className="space-y-2 rounded-2xl bg-[#fff9e0] p-3 sm:col-span-4">
+          {CHAT_ON_SITE && <div className="space-y-2 rounded-2xl bg-[#fff9e0] p-3 sm:col-span-4">
             <p className="label !mb-0"><Icon name="chat" size={20} className="mr-1" />단톡방 (매달 새로 열어요) <span className="font-normal text-slate-500">· 학생은 자기 수강 달 방만, 그 반 개강 전날부터 그 달 열람 마감일까지 보여요 · 비우면 &apos;링크가 곧 올라와요&apos;</span></p>
             {chatRooms.map((r) => (
               <div key={r.month} className="grid gap-2 sm:grid-cols-[6rem_1fr_8rem] sm:items-center">
@@ -756,7 +756,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
                 <input name={`chat_code__${r.month}`} defaultValue={r.code} className="input" placeholder="참여코드" aria-label={`${Number(r.month.slice(5, 7))}월 단톡방 참여코드`} />
               </div>
             ))}
-          </div>
+          </div>}
           <label className="sm:col-span-4">
             <span className="label"><Icon name="gift" size={20} className="mr-1" />벨라토익 카톡 채널 주소 <span className="font-normal text-slate-400">(선물 결과 카드의 [카톡 채널 열기] 버튼, 비우면 버튼 숨김)</span></span>
             <input type="url" name="kakao_channel_url" defaultValue={kakaoChannel} className="input" placeholder="https://pf.kakao.com/..." />

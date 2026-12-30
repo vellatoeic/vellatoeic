@@ -1,7 +1,7 @@
 // 개강 전 학생의 강의실·홈 맨 위 카드 (2026-11-27 Vella): '○월 수업 준비 중' + 개강일 + 지금 할 일.
 // 11월 말에 미리 들어온 12월 학생이 지난달 공지·단톡방 안내를 보고 헷갈리지 않게, 이번 달 안내는 개강 전날부터 열린다고 알려 줘요.
 import Icon from "@/components/Icon";
-import { CLASSROOM, COURSES, DESK, deskDay, isDeskPickup, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
+import { CHAT_ON_SITE, CLASSROOM, COURSES, DESK, deskDay, isDeskPickup, KINDS, TIME_SLOTS, TRACKS } from "@/lib/config";
 import { timeBlockOf } from "@/lib/receipt/classes";
 import { dayLabelKo } from "@/lib/viewWindow";
 import type { ChatRoom, PreCourse } from "@/lib/preCourse";
@@ -30,7 +30,7 @@ export default function PreCourseCard({ pre, chat }: { pre: PreCourse; chat: Cha
   // 단톡방은 달마다 새로 열어요: 이 달(개강 전) 방만 안내 (지난달 방이 열려 있어도 이 줄은 이 달 방 기준)
   const opensOn = dayLabelKo(new Date(Date.parse(`${pre.first}T00:00:00Z`) - 86400000).toISOString().slice(0, 10));
   const mine = chat && chat.cohort === a.cohort ? chat : null;
-  rows.push({
+  if (CHAT_ON_SITE) rows.push({
     icon: "chat", done: mine?.state === "open", title: `${month}월 단톡방`,
     sub: mine?.state === "open" ? "아래 단톡방 카드로 들어와 주세요" : mine?.state === "waiting" ? "단톡방 링크가 곧 이 화면에 올라와요" : `${opensOn}부터 이 화면에 입장 버튼이 생겨요`,
   });
@@ -62,7 +62,7 @@ export default function PreCourseCard({ pre, chat }: { pre: PreCourse; chat: Cha
         ))}
       </ul>
       <p className="rounded-2xl bg-amber-50 px-3 py-2.5 text-sm font-bold text-amber-800">
-        지난달 공지·단톡방 안내는 지난달 수강생 안내예요. {month}월 안내는 개강 전날부터 이 화면과 단톡방에서 드려요.
+        지난달 공지는 지난달 수강생 안내예요. {month}월 안내는 이 화면에서 확인해 주세요.
       </p>
     </section>
   );

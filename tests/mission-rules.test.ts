@@ -19,10 +19,10 @@ test("1월 수업부터: 지난달 기록을 이어받으면 블로그·인스�
   const mine = missionFor("jan", [dec]); // 1월 기록이 없으면 지난달 기록을 이어받아요
   assert.equal(introDone(mine, "2027-01"), false);
   assert.equal(missionCount(mine, "2027-01"), 2);
-  assert.equal(missionTotal("2027-01"), 4);
-  // 1월에 소개를 다시 저장하고 1월 단톡방에 들어가면 4개 완료
+  assert.equal(missionTotal("2027-01"), 3);
+  // 1월에 소개를 다시 저장하고 저장하면 3개 완료 (단톡방 미션은 뺐어요)
   const jan = rec({ ...dec, app_id: "jan", intro_cohort: "2027-01", chat_cohort: "2027-01", updated_at: "2027-01-04T01:00:00Z" });
-  assert.equal(missionCount(missionFor("jan", [dec, jan]), "2027-01"), 4);
+  assert.equal(missionCount(missionFor("jan", [dec, jan]), "2027-01"), 3);
   // 2월에는 1월 기록을 이어받아 다시 2개부터
   assert.equal(missionCount(missionFor("feb", [dec, jan]), "2027-02"), 2);
 });

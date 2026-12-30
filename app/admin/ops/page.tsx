@@ -153,7 +153,7 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
             ["/admin/notices/preview", "매달 반복 공지 미리보기", "언제부터 · 누구에게 뜨는지"],
             ["/admin/view-as", "학생 화면으로 보기", "반별 학생 화면 미리보기"],
             ["/admin/receipt-bench", "수강증 속도 시험", "수강증 읽기 시간 · 정확도"],
-            ["/admin#settings", "기본 설정 · 로그인 방식", "신청 관리 맨 아래 (계좌 · 단톡방 · 링크)"],
+            ["/admin#settings", "기본 설정 · 로그인 방식", "신청 관리 맨 아래 (계좌 · 링크)"],
           ] as const).map(([href, title, sub]) => (
             <Link key={href} href={href} className="rounded-2xl bg-[#f3f9fd] px-4 py-3 hover:bg-[#e6f4fc]">
               <b className="block text-sky-ink">{title} <span className="text-sky-main">›</span></b>

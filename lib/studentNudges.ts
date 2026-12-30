@@ -3,7 +3,7 @@
 //   ② 결석: 가장 최근 지난 수업에 출석 기록이 없으면 → '○/○ 수업에 출석 기록이 없어요 · 강의 다시 보기'
 // DB 없이 계산해요 (테스트 tests/student-nudges.test.ts).
 import { homeworkDeadlineDay } from "./schedule";
-import { SLOGAN } from "./config";
+import { CHAT_ON_SITE, SLOGAN } from "./config";
 
 export type Nudge = { kind: "homework" | "absent"; day: string; title: string; sub: string };
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
@@ -93,10 +93,10 @@ export function studentPopups(p: {
       key: `vella-welcome-new:${p.cohort}:${p.appId}`,
       kind: "welcome",
       title: `${p.name}님, 환영해요!`,
-      body: `${month}월 벨라토익에 오신 걸 환영해요.\n중간에 합류해도 걱정 없어요. 아래 네 가지만 먼저 해 주세요!`,
+      body: `${month}월 벨라토익에 오신 걸 환영해요.\n중간에 합류해도 걱정 없어요. 아래 ${CHAT_ON_SITE ? "네" : "세"} 가지만 먼저 해 주세요!`,
       steps: [
         { title: "첫 수업 미션", text: "자기소개 · 블로그 서로이웃 · 인스타 팔로우 3가지예요. 모든 수강생이 꼭 해야 해요!", must: true },
-        { title: "단톡방 들어가기", text: p.chat ? "공지와 자료가 단톡방에 올라와요. 아래 노란 버튼으로 바로 들어가요." : "공지와 자료가 단톡방에 올라와요. 첫 화면의 단톡방 카드에서 들어가요." },
+        ...(CHAT_ON_SITE ? [{ title: "단톡방 들어가기", text: p.chat ? "공지와 자료가 단톡방에 올라와요. 아래 노란 버튼으로 바로 들어가요." : "공지와 자료가 단톡방에 올라와요. 첫 화면의 단톡방 카드에서 들어가요." }] : []),
         { title: "수업 보기", text: "강의실 스티커판 달력에서 날짜를 누르면 그날 강의가 나와요. 등록 전 수업(점선 칸)도 모두 볼 수 있어요." },
         { title: "숙제 확인", text: "같은 날짜 칸의 강의 아래에 숙제가 있어요. 사진을 올리면 별 스티커가 붙어요." },
       ],

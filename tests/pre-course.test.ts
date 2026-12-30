@@ -71,11 +71,9 @@ test("메모리 DB: 단톡방은 그 달 링크로, 12월 신규생은 11/30부�
   assert.equal(await chatRoomFor([pending], "2026-11-20"), null);
   await updateApplication(id, { status: "paid" });
   const paid = (await getApplication(id))!;
-  assert.deepEqual(await chatRoomFor([paid], "2026-11-20"), { state: "soon", cohort: C, opensOn: "2026-11-30" });
-  // 12월 링크를 아직 안 넣었으면 '곧 올라와요' (11월 방은 안 보여요)
-  assert.deepEqual(await chatRoomFor([paid], "2026-11-30"), { state: "waiting", cohort: C });
+  // 단톡방은 학원이 문자로 보내서 링크가 저장돼 있어도 사이트에는 안 보여요 (2026-12-31)
   await setSetting(chatUrlKey(C), "https://open.kakao.com/o/december");
   await setSetting(chatCodeKey(C), "1201");
-  assert.deepEqual(await chatRoomFor([paid], "2026-11-30"), { state: "open", cohort: C, url: "https://open.kakao.com/o/december", code: "1201" });
+  assert.equal(await chatRoomFor([paid], "2026-11-30"), null);
   assert.equal(await preCourseFor([paid], "2026-12-01"), null);
 });
