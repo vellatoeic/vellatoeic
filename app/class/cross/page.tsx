@@ -4,7 +4,7 @@ import StudentLogin from "@/app/class/StudentLogin";
 import { activeStudentApps } from "@/lib/student";
 import { getSetting, listCohortApplications, listCross } from "@/lib/db";
 import { classDaysOf } from "@/lib/classCalendar";
-import { CLASSROOM, COURSES, TIME_SLOTS, TRACKS, timeRange, todayKST } from "@/lib/config";
+import { COURSES, TIME_SLOTS, TRACKS, timeRange, todayKST } from "@/lib/config";
 import { CROSS_CAPACITY_KEY, capacityOf, crossDays, crossEligible, crossMonth, crossSlots, hasSeat, type CrossApp } from "@/lib/cross";
 import { dayLabelKo } from "@/lib/viewWindow";
 import { safe } from "@/lib/safe";
@@ -39,7 +39,7 @@ export default async function CrossPage() {
     const capacity = capacityOf(await getSetting(CROSS_CAPACITY_KEY));
     const rows: CrossDay[] = days.map((day) => {
       const my = moves.find((m) => m.app_id === a.id && m.day === day)?.slot ?? null;
-      return { day, label: dayLabelKo(day), mine: my, mineLabel: my ? `${TIME_SLOTS[my]} ${timeRange(a, my)}` : null,
+      return { day, label: dayLabelKo(day), mine: my,
         options: slots.map((s) => ({ slot: s, label: TIME_SLOTS[s], time: timeRange(a, s), open: hasSeat(a, day, s, all, daysOf, moves.filter((m) => m.day === day), capacity) })) };
     });
     return { a, rows };
@@ -53,16 +53,10 @@ export default async function CrossPage() {
   }
   return shell(
     <>
-      <div className="card space-y-1.5 text-sm leading-relaxed text-slate-600">
-        <p><b className="text-sky-ink">방학에는 좌석이 정해져 있어요.</b> 다른 시간대 수업에 오려면 그날을 미리 신청해 주세요.</p>
-        <p>· 수업 <b>전날까지</b> 신청 · 취소할 수 있어요.</p>
-        <p>· 자리가 있으면 누르는 즉시 확정돼요(선착순).</p>
-        <p>· 신청하지 않은 날은 원래 시간에 {CLASSROOM}로 와 주세요.</p>
-      </div>
+      <p className="text-center text-sm text-slate-600">다른 시간대에 올 날짜를 미리 골라 주세요.</p>
       {blocks.map(({ a, rows }) => (
         <section key={a.id} className="space-y-2">
-          <p className="px-1 font-jua text-lg text-sky-ink">{Number(a.cohort.slice(5, 7))}월 · {COURSES[a.course].label} {TRACKS[a.track]}</p>
-          <CrossForm appId={a.id} days={rows} homeLabel={`${TIME_SLOTS[a.slot!]} ${timeRange(a, a.slot!)}`} />
+          <CrossForm appId={a.id} days={rows} title={`${Number(a.cohort.slice(5, 7))}월 ${COURSES[a.course].label} ${TRACKS[a.track]}`} homeLabel={`${TIME_SLOTS[a.slot!]} ${timeRange(a, a.slot!)}`} />
         </section>
       ))}
     </>,

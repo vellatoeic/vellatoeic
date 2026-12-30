@@ -48,7 +48,7 @@ export default function StudentLoginForm({ next, note, providers, pin, title = "
             <button className={social ? "btn-ghost w-full" : "btn w-full"} disabled={pending}>{pending ? "확인 중…" : "들어가기"}</button>
           </form>
         )}
-        {social && !pin && <p className="text-xs text-slate-500">처음 한 번만 교재 신청 때 정한 이름·비밀번호로 내 신청을 찾아 연결해요.</p>}
+        {social && !pin && <p className="text-sm text-slate-600"><b className="text-sky-ink">교재 신청할 때 쓴 계정</b>으로 들어와 주세요.<br />다른 계정으로는 내 강의실이 안 보여요.</p>}
         <p className="text-xs text-slate-400">
           아직 신청 전이라면{" "}
           <Link href="/guide" className="text-sky-deep underline">교재 신청</Link>

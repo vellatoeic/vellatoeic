@@ -11,10 +11,11 @@ const ITEMS: [string, string, string][] = [
   ["/live", "live", "라이브"],
   ["/me", "me", "내정보"],
 ];
-export default function StudentTabBar() {
+// appOnly = 홈 화면에 추가한 앱으로 열었을 때만 (소개 첫 화면 · 로그인 화면, 2026-12-30)
+export default function StudentTabBar({ appOnly = false }: { appOnly?: boolean }) {
   const path = usePathname();
   return (
-    <nav className="tabbar" aria-label="학생 메뉴">
+    <nav className={appOnly ? "tabbar app-only" : "tabbar"} aria-label="학생 메뉴">
       {ITEMS.map(([href, icon, label]) => (
         <Link key={href} href={href} aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}>
           <img src={`/img/nav/${icon}.png`} alt="" />

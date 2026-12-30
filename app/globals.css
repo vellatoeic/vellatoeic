@@ -94,7 +94,14 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .tabbar a[aria-current="page"] { color: var(--color-sky-deep); }
 .tabbar a[aria-current="page"] img { background: var(--color-sky-deep); transform: translateY(-2px) scale(1.06); }
 @media (min-width: 1024px) { .tabbar { display: none; } }
-body:has(.tabbar) .site-foot { padding-bottom: 116px; }
+/* 앱으로 열었을 때만 보이는 막대 (소개 첫 화면 · 로그인 화면) */
+.tabbar.app-only { display: none; }
+@media (display-mode: standalone) and (max-width: 1023px) {
+  .tabbar.app-only { display: grid; }
+  body:has(.tabbar.app-only) .site-foot { padding-bottom: 116px; }
+  body:has(.tabbar.app-only) .float-cta { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+body:has(.tabbar:not(.app-only)) .site-foot { padding-bottom: 116px; }
 @media (min-width: 1024px) { body:has(.tabbar) .site-foot { padding-bottom: 40px; } }
 
 /* [학생 | 강사] 전환 (강사 로그인 때만) */

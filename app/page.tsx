@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { myZone } from "@/lib/zones";
+import StudentTabBar from "@/components/StudentTabBar";
 import "./home.css";
 import { todayKST } from "@/lib/config";
 import NoticePopupHost from "@/components/notices/NoticePopupHost";
@@ -81,6 +84,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
   if ((await searchParams).home !== "1") {
     const dash = await safe("home.dashboard", () => studentDashboard(), null);
     if (dash) return <StudentDashboard d={dash} profileTodo={((await safe("home.profile", () => myProfileState(), null))?.steps.length ?? 0) > 0} />;
+    // 개강 전 · 종강 뒤에도 수강생은 소개 화면이 아니라 강의실로 (2026-12-30: 앱으로 열면 아래 메뉴가 없는 소개 화면이 나왔어요)
+    const { zone } = await safe("home.zone", () => myZone(), { zone: "visitor" as const, current: false });
+    if (zone === "student") redirect("/class");
   }
   // 이번 달 특강이 하나라도 있으면(마감·지난 특강 포함) 메뉴를 보여줘요. 신청 가능하면 '특강 신청', 아니면 '특강'(신청 확인 · 다시 보기 없음).
   const month = todayKST().slice(0, 7);
@@ -310,6 +316,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ h
       <div className="float-cta">
         <a className="h-btn gold sm" href={kakaoUrl} {...out}>카톡 상담</a>
       </div>
+      <StudentTabBar appOnly />
     </div>
   );
 }

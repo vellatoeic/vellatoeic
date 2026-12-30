@@ -56,11 +56,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/" className="wordmark" aria-label="벨라토익 첫 화면">VELLA <i>TOEIC</i></Link>
             <div className="site-hdr-nav" aria-label="첫 화면 바로가기">
               {TOUR_OPEN && <Link href="/tour">둘러보기</Link>}
-              <Link href="/#finder">반 찾기</Link>
+              <Link href="/?home=1#finder">반 찾기</Link>
               <a href="https://www.ybmedu.com/seomyon/vellatoeic" target="_blank" rel="noopener noreferrer">수강 신청</a>
               <Link href="/guide">교재 신청</Link>
-              <Link href="/#courses">강좌</Link>
-              <Link href="/#proof">성적·후기</Link>
+              <Link href="/?home=1#courses">강좌</Link>
+              <Link href="/?home=1#proof">성적·후기</Link>
               <Link href="/faq">FAQ</Link>
             </div>
             <div className="ml-auto flex items-center gap-1.5">

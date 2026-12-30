@@ -55,7 +55,7 @@ export default async function ScoresPage() {
             <b className="block font-jua text-lg text-sky-ink">내 점수에 맞는 반이 궁금하다면</b>
             <span className="text-sm text-slate-600">시작반 650+ · 문풀반 750+ · 속성반 750+ 중 3문제로 찾아 드려요.</span>
           </span>
-          <Link href="/#finder" className="btn !py-2 !text-sm">반 찾기</Link>
+          <Link href="/?home=1#finder" className="btn !py-2 !text-sm">반 찾기</Link>
         </section>
       )}
 

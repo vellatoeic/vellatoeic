@@ -18,42 +18,50 @@ async function daysMap(apps: CrossApp[]) {
   return (a: CrossApp) => sets.get(key(a));
 }
 
-// 교차수강 신청: 자리가 있으면 바로 확정 (선착순). 넣은 뒤 다시 세어 정원을 넘었으면 되돌려요.
+// 교차수강 신청: 고른 날짜(여러 날 가능)마다 자리가 있으면 바로 확정 (선착순). 넣은 뒤 다시 세어 정원을 넘었으면 그날은 되돌려요.
+// slot이 'home'이면 원래 시간으로 되돌리기(취소). 신청도 취소도 수업 전날까지.
 export async function applyCross(_: CrossState, fd: FormData): Promise<CrossState> {
   if (await isViewOnly()) return { error: "보기 전용 화면에서는 신청할 수 없어요." };
-  const appId = String(fd.get("app") ?? ""), day = String(fd.get("day") ?? ""), slot = String(fd.get("slot") ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isTimeSlot(slot)) return { error: "날짜와 시간대를 다시 골라 주세요." };
+  const appId = String(fd.get("app") ?? ""), slot = String(fd.get("slot") ?? "");
+  const days = [...new Set(fd.getAll("day").map(String))].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().slice(0, 31);
+  if (days.length === 0 || (slot !== "home" && !isTimeSlot(slot))) return { error: "날짜와 시간대를 다시 골라 주세요." };
   const me = (await activeStudentApps()).apps.find((a) => a.id === appId);
-  const check = checkCross(me, day, slot, me ? await classDaysOf(me) : [], todayKST());
-  if (!check.ok) return { error: check.error };
+  const today = todayKST();
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  const finish = () => { revalidatePath("/class/cross"); revalidatePath("/admin/cross"); };
+  if (slot === "home") {
+    const back = days.filter((d) => d > today);
+    if (!me || back.length === 0) return { error: "수업 전날까지만 바꿀 수 있어요." };
+    for (const d of back) await deleteCross(me.id, d);
+    finish();
+    return { ok: `${back.map(md).join(", ")} 원래 시간으로 되돌렸어요.` };
+  }
+  if (!isTimeSlot(slot)) return { error: "시간대를 다시 골라 주세요." };
+  const classDays = me ? await classDaysOf(me) : [];
+  for (const d of days) { const check = checkCross(me, d, slot, classDays, today); if (!check.ok) return { error: check.error }; }
   const apps = (await listCohortApplications(me!.cohort)).filter(crossEligible);
   const daysOf = await daysMap(apps);
   const capacity = capacityOf(await getSetting(CROSS_CAPACITY_KEY));
-  const before = (await listCross(me!.cohort, day)).filter((m) => m.day === day);
-  if (!hasSeat(me!, day, slot, apps, daysOf, before, capacity)) return { error: `${TIME_SLOTS[slot]} 자리가 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` };
-  const prev = before.find((m) => m.app_id === me!.id);
-  await saveCross({ app_id: me!.id, cohort: me!.cohort, day, slot });
-  // 동시에 신청이 몰렸을 때: 다시 세어 내가 듣는 칸이 정원을 넘었으면 되돌려요
-  const after = (await listCross(me!.cohort, day)).filter((m) => m.day === day);
-  const now = seated(day, me!.cohort, apps, daysOf, after);
-  if (rowsFor(me!, slot).some((r) => (now.get(r.id) ?? 0) > capacity)) {
-    if (prev) await saveCross({ app_id: me!.id, cohort: me!.cohort, day, slot: prev.slot }); else await deleteCross(me!.id, day);
-    return { error: `${TIME_SLOTS[slot]} 자리가 방금 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` };
+  const moves = await listCross(me!.cohort, days[0]);
+  const done: string[] = [], full: string[] = [];
+  for (const day of days) {
+    const before = moves.filter((m) => m.day === day);
+    if (!hasSeat(me!, day, slot, apps, daysOf, before, capacity)) { full.push(day); continue; }
+    const prev = before.find((m) => m.app_id === me!.id);
+    await saveCross({ app_id: me!.id, cohort: me!.cohort, day, slot });
+    // 동시에 신청이 몰렸을 때: 다시 세어 내가 듣는 칸이 정원을 넘었으면 되돌려요
+    const after = (await listCross(me!.cohort, day)).filter((m) => m.day === day);
+    const now = seated(day, me!.cohort, apps, daysOf, after);
+    if (rowsFor(me!, slot).some((r) => (now.get(r.id) ?? 0) > capacity)) {
+      if (prev) await saveCross({ app_id: me!.id, cohort: me!.cohort, day, slot: prev.slot }); else await deleteCross(me!.id, day);
+      full.push(day);
+    } else done.push(day);
   }
-  revalidatePath("/class/cross");
-  revalidatePath("/admin/cross");
-  return { ok: `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} ${TIME_SLOTS[slot]} 교차수강이 확정됐어요.` };
-}
-
-// 취소도 수업 전날까지
-export async function cancelCross(fd: FormData) {
-  if (await isViewOnly()) return;
-  const appId = String(fd.get("app") ?? ""), day = String(fd.get("day") ?? "");
-  const me = (await activeStudentApps()).apps.find((a) => a.id === appId);
-  if (!me || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day <= todayKST()) return;
-  await deleteCross(me.id, day);
-  revalidatePath("/class/cross");
-  revalidatePath("/admin/cross");
+  finish();
+  return {
+    ok: done.length ? `${done.map(md).join(", ")} ${TIME_SLOTS[slot]}으로 확정됐어요.` : undefined,
+    error: full.length ? `${full.map(md).join(", ")} ${TIME_SLOTS[slot]}은 자리가 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` : undefined,
+  };
 }
 
 // 관리자: 강의실 정원 저장 · 신청 빼기

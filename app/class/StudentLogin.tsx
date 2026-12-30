@@ -1,3 +1,4 @@
+import StudentTabBar from "@/components/StudentTabBar";
 import StudentLoginForm from "./StudentLoginForm";
 import { loginSetup } from "@/lib/socialServer";
 
@@ -6,5 +7,5 @@ import { loginSetup } from "@/lib/socialServer";
 export default async function StudentLogin({ next, note, socialNote, title, error }: { next?: string; note?: string; socialNote?: string; title?: string; error?: string }) {
   const { providers, pin } = await loginSetup();
   const text = pin || !note?.includes("비밀번호") ? note : socialNote;
-  return <StudentLoginForm next={next} note={text} providers={providers} pin={pin} title={title} error={error} />;
+  return <><StudentLoginForm next={next} note={text} providers={providers} pin={pin} title={title} error={error} /><StudentTabBar appOnly /></>;
 }

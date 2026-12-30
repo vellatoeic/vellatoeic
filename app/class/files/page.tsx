@@ -31,7 +31,7 @@ function Gate({ loggedIn }: { loggedIn: boolean }) {
         <p className="font-jua text-xl text-sky-ink">자료실은 수강생만 볼 수 있어요</p>
         <p className="text-sm leading-relaxed text-slate-600">Vella쌤 자료와 LC 음원은 이번 달 수업을 듣는 수강생에게만 열려요.<br />수강 신청을 하면 개강일부터 바로 볼 수 있어요.</p>
         <a href={YBM_URL} target="_blank" rel="noreferrer" className="btn block w-full">수강 신청하러 가기 ↗</a>
-        <Link href="/#finder" className="btn-ghost block w-full">나에게 맞는 반 찾기</Link>
+        <Link href="/?home=1#finder" className="btn-ghost block w-full">나에게 맞는 반 찾기</Link>
         {!loggedIn && <p className="pt-1 text-sm text-slate-500">이미 수강생인가요? <Link href="/class/files?login=1" className="font-bold text-sky-deep underline underline-offset-2">로그인하기</Link></p>}
       </div>
     </div>

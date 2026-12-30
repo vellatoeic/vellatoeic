@@ -1,47 +1,84 @@
 "use client";
 
-import { useActionState } from "react";
-import { applyCross, cancelCross, type CrossState } from "@/app/crossActions";
-import { keep } from "@/lib/keep";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { applyCross, type CrossState } from "@/app/crossActions";
 
-export type CrossDay = { day: string; label: string; mine: string | null; mineLabel: string | null; options: { slot: string; label: string; time: string; open: boolean }[] };
+export type CrossDay = { day: string; label: string; mine: string | null; options: { slot: string; label: string; time: string; open: boolean }[] };
 
-// 날짜마다: 옮겨 갈 시간대 버튼(자리 있으면 누르면 바로 확정) · 이미 신청한 날은 확정 표시 + 취소
-export default function CrossForm({ appId, days, homeLabel }: { appId: string; days: CrossDay[]; homeLabel: string }) {
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+const DAY = 86400000;
+const short = (label: string) => label.replace("반", ""); // 달력 칸: 저녁반 → 저녁
+
+// 달력에서 날짜(여러 날 가능)를 고르고 → 시간대를 누르면 바로 확정 (2026-12-30 Vella: 날짜마다 버튼이 늘어서 복잡해요)
+export default function CrossForm({ appId, days, title, homeLabel }: { appId: string; days: CrossDay[]; title: string; homeLabel: string }) {
   const [state, action, pending] = useActionState<CrossState, FormData>(applyCross, {});
+  const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => { if (state.ok || state.error) setPicked([]); }, [state]);
+
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  const weekend = days.some((d) => [0, 6].includes(new Date(at(d.day)).getUTCDay()));
+  const cols = weekend ? 7 : 5;
+  const monday = (t: number) => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+  const weeks: string[][] = [];
+  for (let t = monday(at(days[0].day)); t <= at(days.at(-1)!.day); t += 7 * DAY) weeks.push(Array.from({ length: cols }, (_, i) => iso(t + i * DAY)));
+
+  const sel = picked.map((d) => byDay.get(d)!).filter(Boolean);
+  const toggle = (d: string) => setPicked((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d].sort()));
+  const send = (slot: string) => {
+    const fd = new FormData();
+    fd.set("app", appId); fd.set("slot", slot);
+    for (const d of picked) fd.append("day", d);
+    startTransition(() => action(fd));
+  };
+  const box = "flex min-h-[60px] w-full items-center justify-between rounded-2xl px-4 py-3 text-left font-bold transition disabled:opacity-50";
+
   return (
-    <div className="space-y-2">
-      {state.ok && <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center font-bold text-emerald-700">{state.ok}</p>}
-      {state.error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-center font-bold text-red-600">{state.error}</p>}
-      {days.map((d) => (
-        <div key={d.day} className={`rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9] ${d.mine ? "ring-2 ring-emerald-300" : ""}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <b className="font-jua text-lg text-sky-ink">{d.label}</b>
-            {d.mine
-              ? <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700">{d.mineLabel} 교차수강 확정</span>
-              : <span className="text-sm text-slate-500">{homeLabel} (원래 시간)</span>}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {d.options.filter((o) => o.slot !== d.mine).map((o) => (
-              <form key={o.slot} onSubmit={keep(action)}>
-                <input type="hidden" name="app" value={appId} />
-                <input type="hidden" name="day" value={d.day} />
-                <input type="hidden" name="slot" value={o.slot} />
-                <button disabled={!o.open || pending} className={`rounded-full px-3 py-2 text-sm font-bold ${o.open ? "bg-sky-soft text-sky-ink" : "bg-slate-100 text-slate-400"}`}>
-                  {o.label} {o.time} {o.open ? (d.mine ? "로 바꾸기" : "로 신청") : "· 자리 없음"}
-                </button>
-              </form>
-            ))}
-            {d.mine && (
-              <form action={cancelCross}>
-                <input type="hidden" name="app" value={appId} />
-                <input type="hidden" name="day" value={d.day} />
-                <button className="rounded-full px-3 py-2 text-sm font-bold text-slate-500 underline underline-offset-2">신청 취소 (원래 시간으로)</button>
-              </form>
-            )}
-          </div>
+    <div className="space-y-3">
+      {state.ok && <p role="status" className="rounded-2xl bg-emerald-50 px-4 py-3 text-center font-bold text-emerald-700">{state.ok}</p>}
+      {state.error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-center font-bold text-red-600">{state.error}</p>}
+      <div className="card !p-4">
+        <p className="text-center font-jua text-lg text-sky-ink">{title}</p>
+        <p className="text-center text-sm text-slate-500">원래 시간 · {homeLabel}</p>
+        <div className={`mt-3 grid gap-1.5 text-center ${weekend ? "grid-cols-7" : "grid-cols-5"}`}>
+          {["월", "화", "수", "목", "금", "토", "일"].slice(0, cols).map((w) => <span key={w} className="text-xs font-bold text-slate-400">{w}</span>)}
+          {weeks.flat().map((d) => {
+            const x = byDay.get(d);
+            const num = `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+            if (!x) return <span key={d} className="grid h-14 place-items-center text-sm text-slate-300">{num}</span>;
+            const on = picked.includes(d);
+            const mine = x.mine ? x.options.find((o) => o.slot === x.mine)?.label : null;
+            return (
+              <button key={d} type="button" aria-pressed={on} aria-label={`${x.label}${mine ? ` ${mine} 확정` : ""}`} onClick={() => toggle(d)} disabled={pending}
+                className={`flex h-14 flex-col items-center justify-center rounded-2xl leading-tight transition ${on ? "bg-sky-deep text-white" : mine ? "bg-emerald-100 text-emerald-800" : "bg-sky-soft text-sky-ink"}`}>
+                <b className="text-[15px]">{num}</b>
+                {mine && <span className="text-[11px] font-bold">{short(mine)} 확정</span>}
+              </button>
+            );
+          })}
         </div>
-      ))}
+      </div>
+
+      {sel.length === 0 ? (
+        <p className="rounded-2xl bg-white px-4 py-4 text-center text-sm font-bold text-sky-ink">달력에서 날짜를 눌러 주세요 <span className="font-normal text-slate-500">(여러 날 가능)</span></p>
+      ) : (
+        <div className="card space-y-2 !p-4" aria-live="polite">
+          <p className="text-center font-jua text-lg text-sky-ink">{sel.map((x) => x.label).join(", ")}</p>
+          <p className="text-center text-sm text-slate-500">어느 시간에 올까요? 누르면 바로 확정돼요.</p>
+          {sel[0].options.map((o) => {
+            const open = sel.every((x) => x.options.find((y) => y.slot === o.slot)?.open);
+            const already = sel.every((x) => x.mine === o.slot);
+            return (
+              <button key={o.slot} type="button" disabled={!open || already || pending} onClick={() => send(o.slot)} className={`${box} ${open && !already ? "bg-sky-deep text-white" : "bg-slate-100 text-slate-500"}`}>
+                <span className="text-lg">{o.label}</span>
+                <span className="text-sm">{already ? "이미 확정" : open ? o.time : sel.length > 1 ? "자리 없는 날이 있어요" : "자리 없음"}</span>
+              </button>
+            );
+          })}
+          {sel.some((x) => x.mine) && <button type="button" disabled={pending} onClick={() => send("home")} className={`${box} border border-sky-deep/30 bg-white text-sky-ink`}><span>원래 시간으로 되돌리기</span><span className="text-sm font-normal text-slate-500">{homeLabel}</span></button>}
+        </div>
+      )}
+      <p className="text-center text-xs text-slate-500">수업 전날까지 신청하고 바꿀 수 있어요.</p>
     </div>
   );
 }
