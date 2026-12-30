@@ -359,7 +359,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
         <label>
           <span className="label">휴대폰 번호</span>
           <input name="phone" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} className="input" placeholder="010-1234-5678" inputMode="numeric" autoComplete="tel" />
-          {!online && <span className="mt-1.5 block text-[13px] text-slate-600">같은 이름 학생을 구분하고, 수업 연락에만 써요.</span>}
+          {!online && <span className="mt-1.5 block text-[13px] text-slate-600">같은 이름 학생을 구분할 때 써요.</span>}
         </label>
         <label className="sm:col-span-2">
           <span className="label">입금자명 <span className="font-normal text-slate-400">(이름과 같으면 비워두세요)</span></span>

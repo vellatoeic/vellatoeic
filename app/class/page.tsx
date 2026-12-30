@@ -220,7 +220,6 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const testApp = paid.find((a) => a.cohort === cohort && takesTests(a));
   const myTests = testApp ? await safe("studentTests", () => studentTests(testApp, today), null) : null;
 
-  // 맨 위 탭 [☀️ 오전반 | 🌙 저녁반]: 본인 시간대가 먼저 선택되고, 교차 수강을 위해 다른 시간대로 바꿔 볼 수 있어요.
   // 열람 기간: 공식 '종강일까지', 실제 '다음 달 개강 전날까지' (lib/viewWindow.ts). 지난 신청은 기록(스티커판 등)만 보여요.
   // 계산에 실패하면 막지 않고 모두 열어 둬요 (지난 강의·라이브가 반드시 보이게)
   const view = await safe("viewInfo", () => viewInfo(paid), new Map(paid.map((a) => [a.id, { end: "9999-12-31", until: "9999-12-31", openAt: null as string | null }])));
@@ -242,7 +241,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const allClosed = paid.length > 0 && !paid.some(inWindow) && !apps.some((x) => x.cohort === today.slice(0, 7) || x.cohort === nextMonth);
   const lastClosed = [...paid].sort((x, y) => y.cohort.localeCompare(x.cohort))[0];
   const liveApp = paid.find((a) => a.cohort === cohort && inWindow(a));
-  const { t, m, expired } = await searchParams;
+  const { m, expired } = await searchParams;
   // 연장권으로 지난달 강의를 보는 학생이 새 달도 신청했으면: 맨 위에서 달을 골라 봐요 (2026-12-30 Vella: 새 달이 메인 · 지난달은 골라서)
   const oldApp = paid.find((a) => viewable(a) && today > (view.get(a.id)?.end ?? "9999") && paid.some((x) => x.cohort > a.cohort)) ?? null;
   const newCohort = paid[0]?.cohort ?? "";
@@ -266,13 +265,10 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     safe("preCourse", () => preCourseFor(apps, today), null),
     safe("chatRoom", () => chatRoomFor(apps, today), null as ChatRoom),
   ]);
-  // 시간대 탭: 그 달 내 반에 있는 시간대만 (평달 오전·저녁 / 방학 달 오전·오후·저녁, 문풀반·속성반은 저녁 없음)
-  // 방학 달(1·2월)은 탭이 없어요: 등록한 시간대 강의 + 교차수강을 신청한 날의 라이브 (2026-12-30 Vella, lib/cross.ts slotOpen)
+  // 시간대 탭은 없어요 (2026-12-31 Vella): 등록한 시간대 강의 + 교차수강을 신청한 날의 라이브 (2026-12-30 Vella, lib/cross.ts slotOpen)
   const myMoves = paid.some((a) => crossMonth(a.cohort)) ? await safe("myCross", () => listMyCross(paid.map((a) => a.id), today), []) : [];
   const tabApp = paid.find((a) => !crossMonth(a.cohort) && viewable(a) && (!oldApp || a.cohort === sel)) ?? (liveApp && !crossMonth(liveApp.cohort) ? liveApp : null);
-  const tabSlots: TimeSlot[] = tabApp ? slotsFor(tabApp.cohort, tabApp) : ["am", "pm"];
   const ownSlot: TimeSlot = tabApp?.slot ?? liveApp?.slot ?? paid[0]?.slot ?? "am";
-  const tab: TimeSlot = t && isTimeSlot(t) && tabSlots.includes(t) ? t : ownSlot;
 
   // 맨 위 "🔴 라이브 입장": 고른 시간대 수업 10분 전 ~ 종료까지 빨간색, 그 외엔 다음 라이브 안내
   // 다가오는 특강 신청 (취소 제외) → 라이브 버튼 아래 작은 카드
@@ -287,7 +283,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     const schedule = schedulesByClass.get(`${liveApp.cohort}:${scheduleClassFor(liveApp.course, liveApp.track)}`);
     const state = crossMonth(liveApp.cohort)
       ? liveState(liveApp, schedule?.days ?? [], Date.now(), myMoves.filter((m) => m.app_id === liveApp.id))
-      : liveState({ ...liveApp, slot: tab }, schedule?.days ?? []);
+      : liveState({ ...liveApp, slot: ownSlot }, schedule?.days ?? []);
     if (!state.open) {
       return (
         <div className="flex items-center gap-3 rounded-[22px] border border-sky-deep/10 bg-white px-5 py-4 text-slate-500 shadow-[0_6px_22px_rgba(18,64,92,0.07)]">
@@ -330,13 +326,6 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const pastApps = looking ? [] : paid.filter(isPast);
   const mainApps = paid.filter((a) => (oldApp ? a.cohort === sel : !isPast(a)))
     .sort((a, b) => Number(opened(b.cohort)) - Number(opened(a.cohort))); // 아직 안 열린 다음 달은 수업 중인 달 아래로
-  // 시간대는 내 시간 강의가 기본 · 다른 시간대는 작은 글씨로만 (2026-12-31 Vella: 오전·저녁 큰 탭이 꼭 필요하지 않아요)
-  const slotTabs = tabApp && (
-    <p className="text-center text-sm text-slate-500">
-      {TIME_SLOTS[tab]} 강의예요
-      {tabSlots.filter((s) => s !== tab).map((s) => <span key={s}> · <Link href={`/class?${looking ? `m=${sel}&` : ""}t=${s}`} scroll={false} className="font-bold text-sky-deep underline underline-offset-2">{TIME_SLOTS[s]} 강의 보기</Link></span>)}
-    </p>
-  );
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   // 스티커판 아래로 내린 것 (2026-12-30 Vella: 스티커판 가기 전에 정보가 너무 많아요). 교차수강은 아래 메뉴 막대에 있어요
   const below = (
@@ -461,8 +450,6 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           ))}
         </nav>
       )}
-      {slotTabs}
-
       {!looking && <>
       {liveButton}
 
@@ -584,7 +571,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         if (!a) return looking ? null : <div key="below">{below}</div>;
         // 강의 목록은 고른 시간대(☀️/🌙) 강의만 보여요. 구분 없는 예전 강의는 둘 다에 보여요.
         // 열람 기간이 지난 신청은 강의 목록을 보여주지 않아요 (스티커판 등 기록은 보기만)
-        const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (crossMonth(a.cohort) && a.slot ? slotOpen(a, l, myMoves, today) : !l.slot || l.slot === tab)) : [];
+        const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (crossMonth(a.cohort) && a.slot ? slotOpen(a, l, myMoves, today) : !l.slot || l.slot === ownSlot)) : [];
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
         const past = pastApps.includes(a);

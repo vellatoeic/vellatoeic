@@ -1156,7 +1156,7 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   const prev_score = short("prev_score");
   const target_score = short("target_score");
   const exam_month = short("exam_month");
-  // 휴대폰 번호(필수): 동명이인 구분·수업 연락용. 학생 정보(student_profiles.phone)에 저장해요.
+  // 휴대폰 번호(필수): 동명이인 구분용. 학생 정보(student_profiles.phone)에 저장해요.
   // 2026-12-31부터 신청서에서 받아서, 번호가 없는 학생(그 전에 신청한 현장)에게만 칸이 나와요.
   const phone = cleanPhone(clean(fd.get("phone")));
   const profile = await safe("mission.profile", () => myProfileState(), null);

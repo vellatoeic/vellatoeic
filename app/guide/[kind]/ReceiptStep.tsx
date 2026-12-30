@@ -146,8 +146,8 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
             <p className="rounded-2xl bg-sky-deep px-2 py-4 text-center font-bold leading-relaxed text-white">
               {/* 두 줄 모두 한 줄에 딱, 양끝도 같게: 상자 폭 = 더 긴 줄, 짧은 줄은 양끝 맞춤(글꼴·휴대폰이 달라도 항상 같아요) */}
               <span className="mx-auto block w-fit">
-                <span className="block whitespace-nowrap text-[clamp(11.5px,3.6vw,15px)] [text-align-last:justify]">잘못 등록하면 수강에 차질이 생길 수 있어요.</span>
-                <span className="block whitespace-nowrap text-[clamp(10.3px,3.23vw,13.5px)] [text-align-last:justify]">이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!</span>
+                <span className="block whitespace-nowrap text-[clamp(12px,3.9vw,17px)] [text-align-last:justify]">잘못 등록하면 수강에 차질이 생길 수 있어요.</span>
+                <span className="block whitespace-nowrap text-[clamp(9.9px,3.2vw,13.9px)] font-medium [text-align-last:justify]">이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!</span>
               </span>
             </p>
             <dl className="space-y-2 rounded-2xl bg-sky-soft p-4 text-[15px]">

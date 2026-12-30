@@ -25,7 +25,7 @@ export default function IntroForm({ intro }: { intro: Intro }) {
     <form ref={ref} onSubmit={keep(action)} className="mt-3">
       <div className="grid grid-cols-2 gap-2">
         {/* 신청서에서 받아요. 번호가 없는 학생에게만 */}
-        {!intro.phone && <label className="col-span-2 text-xs text-[#5b88a6]">휴대폰 번호 <span className="opacity-60">(같은 이름 학생 구분 · 수업 연락에만 써요)</span><input name="phone" defaultValue={intro.phone} placeholder="010-1234-5678" inputMode="numeric" autoComplete="tel" className={field} /></label>}
+        {!intro.phone && <label className="col-span-2 text-xs text-[#5b88a6]">휴대폰 번호 <span className="opacity-60">(같은 이름 학생을 구분할 때 써요)</span><input name="phone" defaultValue={intro.phone} placeholder="010-1234-5678" inputMode="numeric" autoComplete="tel" className={field} /></label>}
         <label className="text-xs text-[#5b88a6]">이전 토익 점수<input name="prev_score" defaultValue={intro.prev_score} placeholder="예: 처음이에요 / 550" className={field} /></label>
         <label className="text-xs text-[#5b88a6]">목표 점수<input name="target_score" defaultValue={intro.target_score} placeholder="예: 750" className={field} /></label>
         <label className="text-xs text-[#5b88a6]">시험 예정<input name="exam_month" defaultValue={intro.exam_month} placeholder="예: 12월" className={field} /></label>
