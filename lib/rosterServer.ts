@@ -1,6 +1,4 @@
 import "server-only";
-import { countDevices, type DeviceRow } from "./devices";
-import { listDevices } from "./db";
 import { summariesFor } from "./studentSummary";
 import { classCohortNow } from "./classCohort";
 import type { WatchSummary } from "./watchlist";
@@ -41,7 +39,6 @@ export type RosterRow = {
   lastSeenAt: string | null;
   phone: string | null;
   latestAt: string; // 가장 최근 신청 시각
-  devices: { count: number; label: string } | null; // 최근 14일 동안 쓴 기기 (한 계정 2대까지, lib/devices.ts)
   study: { past: number; attended: number; absent: number; streak: number; hwDue: number; hwDone: number; flagged: boolean } | null; // 수업 중인 달의 출석·숙제 (학생 명단에서 바로 보기)
   note: string | null; // 쌤만 보는 특이사항 (개인번호별)
   search: string; // 이름·번호·휴대폰·입금자 (공백·- 없이)
@@ -93,7 +90,6 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
     const w = summaries.get(appId);
     return w ? { past: w.past, attended: w.attended, absent: w.absent, streak: w.streak, hwDue: w.hwDue, hwDone: w.hwDue - w.hwMissing, flagged: w.reasons.length > 0 } : null;
   };
-  const devices = await safe("roster.devices", () => listDevices(), [] as DeviceRow[]);
   const usedProspects = new Set<string>();
   const rows = groups.map((g): RosterRow => {
     const sorted = [...g].sort((x, y) => y.cohort.localeCompare(x.cohort) || y.created_at.localeCompare(x.created_at));
@@ -112,7 +108,6 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
       key: no ?? [...accounts][0] ?? main.id,
       appId: main.id,
       study: studyOf(main.id),
-      devices: no ? countDevices(devices.filter((d) => d.student_no === no), nowMs) : null,
       note: profile?.admin_note ?? null,
       name: main.name,
       no,
@@ -143,7 +138,6 @@ export async function buildRoster(nowMs = Date.now()): Promise<{ rows: RosterRow
       key: pr.student_no ?? pr.account_id,
       appId: "",
       study: null,
-      devices: null,
       note: null,
       name: pr.name,
       no: pr.student_no,

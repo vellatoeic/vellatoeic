@@ -256,7 +256,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   const checklist = await monthlyChecklist();
   const alerts = await adminAlerts();
   // 이번 모집 기수에서 아직 입금 확인이 안 된 학생 (수업 전에 확인해야 라이브·강의가 열려요)
-  const waiting = everything.filter((a) => a.cohort === now && a.status === "pending").sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const waiting = everything.filter((a) => a.cohort >= now && a.status === "pending").sort((a, b) => b.created_at.localeCompare(a.created_at));
   // 자동으로 확정하지 못한 교재비 입금 문자 (같은 입금자명이 여러 명이거나 금액이 다를 때)
   const ybmPending = (await listYbmOrders()).filter((o) => o.status === "pending");
   const waitingDeposits = await listWaitingDepositEvents(60); // 신청서보다 먼저 온 교재비 입금

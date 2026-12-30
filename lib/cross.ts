@@ -36,7 +36,19 @@ export const rowsFor = (a: Pick<CrossApp, "cohort" | "course" | "track">, slot: 
 export const crossSlots = (a: CrossApp): TimeSlot[] => slotsFor(a.cohort, a).filter((s) => s !== a.slot && rowsFor(a, s).length > 0);
 
 // 신청할 수 있는 날: 현장은 내일부터(전날까지 신청 · 좌석), 불라방은 오늘도 돼요(좌석이 없어요)
-export const crossDays = (classDays: string[], today: string, kind = "onsite") => classDays.filter((d) => d > today || (kind === "online" && d === today));
+// 현장은 이번 주 · 다음 주 수업까지만(2026-12-30 Vella: 자리만 잡아 두는 허위 신청 방지)
+export function crossUntil(today: string): string {
+  const t = Date.parse(`${today}T00:00:00Z`);
+  return new Date(t + (13 - ((new Date(t).getUTCDay() + 6) % 7)) * 86400000).toISOString().slice(0, 10); // 다음 주 일요일
+}
+export const crossDays = (classDays: string[], today: string, kind = "onsite") => classDays.filter((d) => (kind === "online" ? d >= today : d > today && d <= crossUntil(today)));
+
+// 신청하고 안 온 날: 신청한 지난 수업일에 출석 기록이 하나도 없음. 2번이면 그 달 현장 교차수강을 더 신청할 수 없어요.
+// 날짜로 그때그때 계산해요 → 쌤이 [출석·숙제]에서 출석으로 고치면 저절로 풀려요. 불라방은 자리를 안 차지해서 세지 않아요.
+export function noShows(a: Pick<CrossApp, "id" | "kind">, moves: CrossMove[], came: Set<string>, classDays: string[], today: string): string[] {
+  if (a.kind !== "onsite") return [];
+  return moves.filter((m) => m.app_id === a.id && m.day < today && classDays.includes(m.day) && !came.has(m.day)).map((m) => m.day).sort();
+}
 
 // 그날 그 학생이 앉는 시간대 (신청이 있으면 그 시간대)
 const slotOn = (a: CrossApp, day: string, moves: CrossMove[]) => moves.find((m) => m.app_id === a.id && m.day === day)?.slot ?? a.slot;
@@ -66,6 +78,6 @@ export function checkCross(a: CrossApp | undefined, day: string, slot: TimeSlot,
   if (!a || !crossAllowed(a)) return { ok: false, error: "교차수강 신청은 방학 달 수강생(납부 완료)만 할 수 있어요." };
   if (!crossSlots(a).includes(slot)) return { ok: false, error: "그 시간대에는 내 반 수업이 없어요." };
   if (!classDays.includes(day)) return { ok: false, error: "내 수업일이 아니에요." };
-  if (crossDays([day], today, a.kind).length === 0) return { ok: false, error: a.kind === "online" ? "지난 수업은 신청할 수 없어요." : "교차수강은 수업 전날까지 신청할 수 있어요." };
+  if (crossDays([day], today, a.kind).length === 0) return { ok: false, error: a.kind === "online" ? "지난 수업은 신청할 수 없어요." : day > today ? "교차수강은 다음 주 수업까지만 신청할 수 있어요." : "교차수강은 수업 전날까지 신청할 수 있어요." };
   return { ok: true };
 }

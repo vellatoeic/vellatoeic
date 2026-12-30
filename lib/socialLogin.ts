@@ -100,6 +100,14 @@ export function planLink(apps: Pick<Application, "id" | "created_at" | "account_
   };
 }
 
+// 같은 학생이 다른 계정으로 낸 신청의 학생 번호들: 이름이 같고 휴대폰 번호도 같을 때만 (이름만 같으면 동명이인일 수 있어요)
+type SplitApp = Pick<Application, "name" | "phone" | "student_no" | "account_id">;
+export function splitAccounts(mine: SplitApp[], same: SplitApp[], phones: (a: SplitApp) => (string | null | undefined)[]): string[] {
+  const digits = (a: SplitApp) => phones(a).map((x) => (x ?? "").replace(/\D/g, "")).filter((x) => x.length >= 10);
+  const my = new Set(mine.flatMap(digits)), acc = new Set(mine.map((a) => a.account_id)), names = new Set(mine.map((a) => a.name));
+  return [...new Set(same.filter((a) => a.account_id && !acc.has(a.account_id) && names.has(a.name) && digits(a).some((d) => my.has(d))).map((a) => a.account_id!))];
+}
+
 // ── 관리자 구글·카카오 계정 (settings.admin_logins) ──
 // 이메일이 아니라 계정 고유번호(provider + subject)로 등록해요: 코드·저장소에 이메일을 쓰지 않고, 이메일을 바꿔도 그대로예요.
 // 등록은 관리자 비밀번호로 들어온 상태에서 관리 화면 [구글 계정 추가]·[카카오 계정 추가]로만 해요.

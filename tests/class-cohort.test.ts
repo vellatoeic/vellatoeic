@@ -35,7 +35,7 @@ const newApp = async (cohort: string, name: string) => {
 
 test("모집 기수 2026-11 + 오늘 10/27: 10월 학생의 라이브·출석·테스트가 열려요", async () => {
   await setSetting("current_cohort", "2026-11");
-  assert.equal(await currentCohort(), "2026-11");
+  assert.equal(await (await import("@/lib/signupMonthsServer")).advanceRecruit("2026-11", "2026-10-27"), "2026-11"); // 끝난 달이 아니면 정해 둔 달 그대로
   const today = "2026-10-27";
   const oct = await newApp("2026-10", "시월학생");
   const nov = await newApp("2026-11", "시월학생"); // 다음 달도 미리 신청한 학생

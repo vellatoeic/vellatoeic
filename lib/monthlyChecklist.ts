@@ -5,6 +5,7 @@ import { holidaysOf, scheduleDays } from "./classCalendar";
 import { classCohortNow } from "./classCohort";
 import { SCHEDULE_CLASSES, type ScheduleClass } from "./schedule";
 import { shiftMonth } from "./signupMonths";
+import { oldAnswerKey, oldBookIds, oldBookKey } from "./oldBook";
 import { currentAltIssues } from "./altIssuesServer";
 
 // ── 관리자 첫 화면 '📅 이번 달 할 일' 자동 점검 ──
@@ -82,5 +83,9 @@ export async function monthlyChecklist(today = todayKST()): Promise<{ cohort: st
   });
   // 단톡방은 달마다 새로 열어요: 다음 달 방 링크·참여코드 넣기 (개강 7일 전부터, 학생에게는 개강 전날부터 보여요)
   items.push(gate(addDays(first, -7), !!chatLink, { key: "chat", title: `${mon} 단톡방 링크 넣기`, detail: chatLink ? "넣었어요 · 학생에게는 개강 전날부터 보여요" : "새 오픈채팅을 만들고 기본 설정에 넣어요", href: "/admin#settings" }));
+  // 답안 확인 링크: 달마다 새로 넣어요 (비면 학생 숙제 칸에 [답안 확인] 버튼이 안 보여요) · 이전 교재를 받은 학생이 있으면 그 답안 링크도
+  const [ansStart, ansSolve, oldIds, oldUrl] = await Promise.all([`answer_url:${cohort}:start`, `answer_url:${cohort}:solve`, oldBookKey(cohort), oldAnswerKey(cohort)].map((k) => getSetting(k)));
+  const noAns = [!ansStart && "시작반", !ansSolve && "문풀반", !!oldIds && !oldUrl && `이전 교재 단어 답안(${oldBookIds(oldIds).length}명)`].filter(Boolean);
+  items.push(gate(addDays(first, -7), noAns.length === 0, { key: "answers", title: `${mon} 답안 확인 링크 넣기`, detail: noAns.length ? `아직 없어요: ${noAns.join(" · ")}` : "모두 넣었어요", href: "/admin/stamps" }));
   return { cohort, first, items };
 }

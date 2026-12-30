@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { dayRanges } from "@/lib/dayRanges";
 import { liveState } from "@/lib/live";
 import { liveNos } from "@/lib/pushTargets";
-import { crossAllowed, crossDays, slotOpen, checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
+import { crossAllowed, crossDays, slotOpen, noShows, checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
 
 const app = (id: string, o: Partial<CrossApp> = {}): CrossApp => ({ id, cohort: "2027-01", kind: "onsite", course: "start", track: "all", slot: "am", status: "paid", ...o });
 const all = () => undefined; // 수업일을 모르면 매일 오는 것으로 세요
@@ -108,4 +108,19 @@ test("신청한 날에는 그 시간 라이브 버튼이 열리고 방송 알림
   const s = { ...a, student_no: "111111" } as never;
   assert.deepEqual(liveNos([s], [l]), []);
   assert.deepEqual(liveNos([s], [l], undefined, [{ app_id: "a", day: "2027-01-05", slot: "pm" }]), ["111111"]);
+});
+
+test("현장 신청은 다음 주 일요일까지만, 불라방은 제한 없음", () => {
+  const days = ["2027-01-05", "2027-01-11", "2027-01-14", "2027-01-18"];
+  assert.deepEqual(crossDays(days, "2027-01-04"), ["2027-01-05", "2027-01-11", "2027-01-14"]);
+  assert.deepEqual(crossDays(days, "2027-01-10"), ["2027-01-11", "2027-01-14"]); // 일요일에도 다음 주까지
+  assert.equal(crossDays(days, "2027-01-04", "online").length, 4);
+  assert.deepEqual(crossDays(["2027-01-04", "2027-01-07"], "2026-12-30"), ["2027-01-04", "2027-01-07"]); // 개강 첫 주는 지금 신청돼요
+});
+test("신청하고 안 온 날: 지난 수업일 · 출석 없음 · 현장만", () => {
+  const cd = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"];
+  const mv: CrossMove[] = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"].map((day) => ({ app_id: "a", day, slot: "pm" }));
+  assert.deepEqual(noShows(app("a"), mv, new Set(["2027-01-05"]), cd, "2027-01-07"), ["2027-01-04", "2027-01-06"]); // 오늘은 아직 안 세요
+  assert.deepEqual(noShows(app("a", { kind: "online" }), mv, new Set(), cd, "2027-01-07"), []);
+  assert.deepEqual(noShows(app("b"), mv, new Set(), cd, "2027-01-07"), []);
 });

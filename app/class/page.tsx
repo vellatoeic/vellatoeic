@@ -1,6 +1,7 @@
 import { crossAllowed, crossMonth, slotOpen } from "@/lib/cross";
 import Link from "next/link";
 import CrossInvite from "@/components/CrossInvite";
+import MergeInvite from "@/components/MergeInvite";
 import { studentNudges, studentPopups } from "@/lib/studentNudges";
 import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo, answerSetName, answerSetCourse } from "@/lib/homeworkFormat";
@@ -319,11 +320,27 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const repickIds = (await safe("pickupRepick", () => getSetting("pickup_repick"), "")).split(",").map((x) => x.trim()).filter(Boolean);
   const repickApp = apps.find((a) => repickIds.includes(a.id) && isDeskPickup(a) && a.status === "paid");
   const repickMin = repickApp ? deskMinDay(repickApp.cohort, today, await safe("cohortFirstDay", () => cohortFirstDay(repickApp.cohort), null)) : "";
+  // 오전/저녁 탭: 지금 수업 중인 달이 방학 달이면 라이브 위가 아니라 지난달(연장권) 강의 칸 안에 둬요 (이번 달 라이브와 헷갈리지 않게)
+  const oldTab = !!tabApp && paid.some((x) => x.cohort > tabApp.cohort);
+  const slotTabs = tabApp && (
+
+        <div>
+          <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {tabSlots.map((s) => (
+              <Link key={s} href={`/class?t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
+                <span className="inline-flex items-center gap-1.5"><Icon name={slotIcon(s)} size={20} />{TIME_SLOTS[s]}</span>
+              </Link>
+            ))}
+          </div>
+          {tab !== ownSlot && <p className="mt-1.5 text-center text-xs text-slate-500">내 수강 시간은 {TIME_SLOTS[ownSlot]}이에요. 같은 반 수업은 교차 수강할 수 있어요.</p>}
+        </div>
+  );
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
       {repickApp && <PickupRepick id={repickApp.id} name={repickApp.name} month={Number(repickApp.cohort.slice(5))} picked={repickApp.pickup_date ? `${specialDay(repickApp.pickup_date)} ${repickApp.pickup_time ?? ""}`.trim() : "날짜"} minDay={repickMin} minLabel={specialDay(repickMin)} desk={DESK} />}
       <CrossInvite apps={apps} />
+      <MergeInvite apps={apps} />
       {apps.some((a) => a.receipt_status === "retry") && <RemindPopup storageKey={`vella-receipt-popup:${today}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
       {apps.some((a) => a.receipt_status === "retry") && (
         <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">
@@ -387,18 +404,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {/* 컴퓨터(1024px 이상): 왼쪽 탭·라이브·특강·오늘의 테스트 / 오른쪽 미션·안내·연결·단톡방 (휴대폰은 위아래 같은 순서) */}
       <div className="space-y-6">
       <div className="space-y-6">
-      {tabApp && (
-        <div>
-          <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
-            {tabSlots.map((s) => (
-              <Link key={s} href={`/class?t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
-                <span className="inline-flex items-center gap-1.5"><Icon name={slotIcon(s)} size={20} />{TIME_SLOTS[s]}</span>
-              </Link>
-            ))}
-          </div>
-          {tab !== ownSlot && <p className="mt-1.5 text-center text-xs text-slate-500">내 수강 시간은 {TIME_SLOTS[ownSlot]}이에요. 같은 반 수업은 교차 수강할 수 있어요.</p>}
-        </div>
-      )}
+      {!oldTab && slotTabs}
 
       {liveButton}
 
@@ -559,7 +565,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (crossMonth(a.cohort) && a.slot ? slotOpen(a, l, myMoves, today) : !l.slot || l.slot === tab)) : [];
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
-        return (
+        // 새 달 강의실이 열렸으면 끝난 달은 한 줄로 접어요 (연장권이 있으면 '다시 보기', 없으면 '기록')
+        const past = !!w && today > w.end && paid.some((x) => x.cohort > a.cohort && opened(x.cohort));
+        const section = (
           <section key={a.id} className="card !px-1.5 max-sm:-mx-2.5 sm:!px-6">{/* 휴대폰: 상자가 여러 겹이라 겹마다 양옆 여백을 줄여요 (2026-12-04 Vella: 한눈에 안 들어와요) */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-sky-main px-3 py-1 text-sm font-bold text-sky-ink">{cohortLabel(a.cohort)}</span>
@@ -567,6 +575,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
                 {COURSES[a.course].label} {TRACKS[a.track]}
               </h2>
             </div>
+            {oldTab && a.id === tabApp?.id && viewable(a) && <div className="mt-3">{slotTabs}</div>}
             {/* 컴퓨터: 왼쪽 스티커판(휴대폰 크기 그대로, 이미지 저장용) / 오른쪽 LC 음원·지난 강의. 휴대폰은 음원 → 스티커판 → 강의 순서 그대로 */}
             <div className="lg:mt-2">
             <div>
@@ -635,6 +644,17 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
             </div>
             </div>
           </section>
+        );
+        if (!past) return section;
+        return (
+          <details key={a.id} className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_2px_0_#d5ecf9] [&::-webkit-details-marker]:hidden">
+              <Icon name={viewable(a) ? "replay" : "book"} size={28} />
+              <span className="min-w-0 flex-1"><b className="block font-jua text-lg text-sky-ink">{Number(a.cohort.slice(5, 7))}월 {COURSES[a.course].label} {viewable(a) ? "강의 다시 보기" : "내 기록"}</b><span className="text-sm text-slate-500">{viewable(a) ? `연장권 · ${dayLabelKo(w.until)}까지` : "스티커판만 볼 수 있어요"}</span></span>
+              <span className="text-sm text-slate-400 group-open:hidden">펼치기 ▾</span><span className="hidden text-sm text-slate-400 group-open:inline">접기 ▴</span>
+            </summary>
+            <div className="mt-3">{section}</div>
+          </details>
         );
       })}
 

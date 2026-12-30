@@ -81,11 +81,17 @@ test("환영 팝업: 개강일 뒤에 첫 수업을 듣는 학생에게만 · �
   assert.equal(w.chat?.code, "1208");
   // 미션을 다 했고 첫 수업 뒤 1주일이 지나면 안 떠요 · 미션을 안 했으면 계속
   assert.deepEqual(studentPopups({ ...base, days: DEC.slice(4), attended: set(...DEC), homework: set(...DEC), missionDone: true, today: "2026-12-16" }), []);
-  assert.equal(studentPopups({ ...base, days: DEC.slice(4), attended: set(...DEC), homework: set(...DEC), missionDone: false, today: "2026-12-16" })[0].kind, "welcome");
+  assert.equal(studentPopups({ ...base, days: [...DEC.slice(4), "2026-12-24"], attended: set(...DEC), homework: set(...DEC), missionDone: false, today: "2026-12-16" })[0].kind, "welcome");
 });
 
 test("결석·숙제 팝업은 하루에 한 번 (날짜가 든 열쇠) · 제목은 이름 + 어디로..", () => {
   const p = studentPopups({ name: "지은", cohort: "2026-12", appId: "a1", days: DEC, opening: "2026-12-01", attended: set("2026-12-01"), homework: set(), missionDone: true, today: "2026-12-09" });
   assert.deepEqual(p.map((x) => [x.kind, x.key, x.title]), [["absent", "vella-absent-popup:2026-12-09", "지은님 어디로.."], ["homework", "vella-hw-popup:2026-12-09", "숙제가 3일째 비어 있어요!"]]);
   assert.match(p[0].body, /12\/1\(화\) 이후로 출석 기록이 없어요/);
+});
+
+test("종강 뒤에는 지난달 결석·숙제 안내와 팝업이 안 떠요 (연장권 학생 · 지난달 수강생)", () => {
+  const after = "2027-01-05";
+  assert.deepEqual(studentNudges(ALL, set(), set(), after), []);
+  assert.deepEqual(studentPopups({ name: "길동", cohort: "2026-12", appId: "a", days: ALL, opening: ALL[0], attended: set(), homework: set(), missionDone: false, today: after }), []);
 });

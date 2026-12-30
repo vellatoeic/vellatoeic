@@ -151,3 +151,12 @@ test("D: 지난 기수에 확인한 반복 공지는 이번 기수에 기기에�
   assert.equal(seenStorageKey(normal, "2026-10"), seenStorageKey(normal, "2026-11"));
   assert.equal(seenStorageKey(normal), "vella-notice-seen:n2");
 });
+
+test("모집 기수: 정해 둔 달의 수업이 끝나면 저절로 다음 달로", async () => {
+  const { advanceRecruit } = await import("@/lib/signupMonthsServer");
+  const { scheduleDays } = await import("@/lib/classCalendar");
+  const last = (await Promise.all((["start-all", "solve-all", "start-mw", "start-tt", "solve-mw", "solve-tt", "intensive-all"] as const).map((k) => scheduleDays("2026-10", k)))).flat().sort().at(-1)!;
+  assert.equal(await advanceRecruit("2026-10", last), "2026-10");
+  assert.equal(await advanceRecruit("2026-10", "2026-11-01"), "2026-11");
+  assert.equal(await advanceRecruit("2026-12", "2026-11-20"), "2026-12"); // 미리 정해 둔 다음 달은 그대로
+});
