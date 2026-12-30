@@ -1,6 +1,6 @@
 import { classDaysOf } from "@/lib/classCalendar";
 import { TIME_SLOTS, timeRange, todayKST } from "@/lib/config";
-import { crossAllowed, crossSlots, type CrossApp } from "@/lib/cross";
+import { crossAllowed, crossDays, crossSlots, type CrossApp } from "@/lib/cross";
 import { getSetting, listCross } from "@/lib/db";
 import { safe } from "@/lib/safe";
 import { givenName, inviteDays, parseWatch, WATCH_KEY } from "@/lib/studentWatch";
@@ -18,7 +18,7 @@ export default async function CrossInvite({ apps }: { apps: (CrossApp & { name: 
       const slot = list.find((e) => e.cohort === a.cohort && e.name.replace(/\s+/g, "") === a.name.replace(/\s+/g, ""))?.cross;
       if (!slot || !crossSlots(a).includes(slot)) continue;
       const taken = new Set((await listCross(a.cohort)).filter((m) => m.app_id === a.id).map((m) => m.day));
-      const days = inviteDays(await classDaysOf(a), taken, todayKST());
+      const days = crossDays(inviteDays(await classDaysOf(a), taken, todayKST()), todayKST(), a.kind); // 지금 신청할 수 있는 날만
       if (days.length > 0) return { a, slot, days };
     }
     return null;

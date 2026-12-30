@@ -2,7 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { forget, memo } from "./requestMemo";
 import { createHmac, scryptSync, timingSafeEqual, randomBytes, createCipheriv, createDecipheriv, createHash } from "crypto";
-import { isPreview } from "./db";
+import { appIdsByAccount, clearDeviceRevoked, deviceRevoked, isPreview } from "./db";
+import { DEVICE_CHECK, DEVICE_COOKIE } from "./devices";
+import { safe } from "./safe";
 
 const SECRET =
   process.env.SESSION_SECRET ||
@@ -66,7 +68,21 @@ export function checkPin(pin: string, stored: string | null) {
 }
 
 // ── 학생 로그인 (신청 id 목록을 서명해서 쿠키에 저장) ──
+// 한 계정 2대 (2026-12-30): 다른 기기에서 로그아웃시킨 기기면 로그인 기록을 없는 것으로 봐요. 다시 로그인하면 풀려요.
+const deviceId = async () => { const v = (await cookies()).get(DEVICE_COOKIE)?.value; return v && /^[0-9a-f-]{36}$/.test(v) ? v : null; };
+export function deviceLoggedOut(): Promise<boolean> {
+  return memo("student:revoked", async () => {
+    const id = await deviceId();
+    return id && !(await isViewOnly()) ? safe("device.revoked", () => deviceRevoked(id), false, 1500) : false;
+  });
+}
+async function freshDevice() {
+  const id = await deviceId();
+  if (id) await safe("device.clear", () => clearDeviceRevoked(id), undefined);
+  (await cookies()).set(DEVICE_CHECK, "1", { ...cookieOpts, httpOnly: false, maxAge: 60 * 60 * 24 }); // 다음 학생 화면에서 기기 수를 바로 다시 세요
+}
 export async function setStudent(ids: string[]) {
+  if (ids.length > 0) await freshDevice();
   forget("student:");
   forget("apps:active");
   (await cookies()).set("vella_student", seal(ids.join(",")), cookieOpts);
@@ -76,7 +92,12 @@ export async function setStudent(ids: string[]) {
 export function getStudentIds(): Promise<string[]> {
   return memo("student:ids", async () => {
     const v = unseal((await cookies()).get("vella_student")?.value);
-    return v ? v.split(",").filter(Boolean) : [];
+    const mine = v ? v.split(",").filter(Boolean) : [];
+    if (await isViewOnly()) return mine;
+    // 같은 카카오·구글 계정으로 다른 기기에서 낸 신청도 함께 (2026-12-30: 새 달을 컴퓨터로 신청하면, 전에 로그인해 둔 휴대폰에는 새 달이 안 보였어요)
+    const account = unseal((await cookies()).get("vella_account")?.value);
+    const [out, more] = await Promise.all([deviceLoggedOut(), account ? safe("student.account", () => appIdsByAccount(account), [] as string[], 2000) : []]);
+    return out ? [] : [...new Set([...mine, ...more])];
   });
 }
 export async function clearStudent() {
@@ -91,11 +112,15 @@ export async function clearStudent() {
 // ── 구글·카카오 로그인 ──────────────────────────
 // 학생 번호(account_id): 구글·카카오로 로그인(또는 연결)한 기기에만 있어요. 구글·카카오만 방식의 신청서가 이 번호로 저장돼요.
 export async function setAccount(id: string) {
+  await freshDevice();
   forget("student:");
   (await cookies()).set("vella_account", seal(id), cookieOpts);
 }
 export function getAccountId(): Promise<string | null> {
-  return memo("student:account", async () => unseal((await cookies()).get("vella_account")?.value));
+  return memo("student:account", async () => {
+    const v = unseal((await cookies()).get("vella_account")?.value);
+    return v && !(await deviceLoggedOut()) ? v : null;
+  });
 }
 
 // 잠깐만 쓰는 쿠키: 만든 시각을 함께 서명해서, 정해진 시간이 지나면 서버에서도 무시해요

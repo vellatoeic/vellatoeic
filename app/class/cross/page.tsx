@@ -2,10 +2,10 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import StudentLogin from "@/app/class/StudentLogin";
 import { activeStudentApps } from "@/lib/student";
-import { getSetting, listCohortApplications, listCross } from "@/lib/db";
+import { getSetting, listAttendance, listMyCross, listCohortApplications, listCross } from "@/lib/db";
 import { classDaysOf } from "@/lib/classCalendar";
 import { COURSES, TIME_SLOTS, TRACKS, timeRange, todayKST } from "@/lib/config";
-import { CROSS_CAPACITY_KEY, capacityOf, crossAllowed, crossDays, crossEligible, crossSlots, hasSeat, type CrossApp } from "@/lib/cross";
+import { CROSS_CAPACITY_KEY, capacityOf, crossAllowed, crossDays, crossEligible, crossSlots, hasSeat, noShows, type CrossApp } from "@/lib/cross";
 import { dayLabelKo } from "@/lib/viewWindow";
 import { safe } from "@/lib/safe";
 import StudentTabBar from "@/components/StudentTabBar";
@@ -31,7 +31,9 @@ export default async function CrossPage() {
   );
   const mine = (apps as CrossApp[]).filter(crossAllowed).sort((a, b) => a.cohort.localeCompare(b.cohort));
   const blocks = (await Promise.all(mine.map(async (a) => {
-    const days = crossDays(await classDaysOf(a), today, a.kind);
+    const classDays = await classDaysOf(a);
+    const days = crossDays(classDays, today, a.kind);
+    const missed = a.kind === "onsite" ? await safe("cross.missed", async () => noShows(a, await listMyCross([a.id]), new Set((await listAttendance([a.id])).map((x) => x.day)), classDays, today), []) : [];
     const slots = crossSlots(a);
     if (days.length === 0 || slots.length === 0) return null;
     const all = (await safe("cross.apps", () => listCohortApplications(a.cohort), [])).filter(crossEligible) as CrossApp[];
@@ -45,20 +47,20 @@ export default async function CrossPage() {
       return { day, label: dayLabelKo(day), mine: my,
         options: slots.map((s) => ({ slot: s, label: TIME_SLOTS[s], time: timeRange(a, s), open: a.kind === "online" || hasSeat(a, day, s, all, daysOf, moves.filter((m) => m.day === day), capacity) })) };
     });
-    return { a, rows };
+    return { a, rows, missed };
   }))).filter((x) => x !== null);
 
   if (blocks.length === 0) {
     return shell(<p className="card text-center leading-relaxed text-slate-600">
-      교차수강은 1 · 2월 수강생이 다른 시간대 수업을 들을 때 신청해요. 지금은 신청할 수업이 없어요.
+      교차수강은 1 · 2월 수강생이 다른 시간대 수업을 들을 때 신청해요. 지금은 신청할 수업이 없어요.<br />현장은 수업 한 주 전 월요일부터 신청할 수 있어요.
     </p>);
   }
   return shell(
     <>
       <p className="text-center text-sm text-slate-600">신청한 날은 <b className="text-sky-ink">그 시간 불라방</b>도 열려요. 다시 보기는 등록한 시간대로 봐요.</p>
-      {blocks.map(({ a, rows }) => (
+      {blocks.map(({ a, rows, missed }) => (
         <section key={a.id} className="space-y-2">
-          <CrossForm online={a.kind === "online"} appId={a.id} days={rows} title={`${Number(a.cohort.slice(5, 7))}월 ${COURSES[a.course].label} ${TRACKS[a.track]}`} homeLabel={`${TIME_SLOTS[a.slot!]} ${timeRange(a, a.slot!)}`} />
+          <CrossForm missed={missed.length} online={a.kind === "online"} appId={a.id} days={rows} title={`${Number(a.cohort.slice(5, 7))}월 ${COURSES[a.course].label} ${TRACKS[a.track]}`} homeLabel={`${TIME_SLOTS[a.slot!]} ${timeRange(a, a.slot!)}`} />
         </section>
       ))}
     </>,

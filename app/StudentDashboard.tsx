@@ -2,6 +2,7 @@ import StudentPopups from "@/components/StudentPopups";
 import LiveEnter from "@/components/LiveEnter";
 import Link from "next/link";
 import CrossInvite from "@/components/CrossInvite";
+import MergeInvite from "@/components/MergeInvite";
 import { todayKST } from "@/lib/config";
 import RemindPopup from "@/components/RemindPopup";
 import "./dashboard.css";
@@ -68,6 +69,7 @@ export default function StudentDashboard({ d, profileTodo = false }: { d: Dashbo
     <div className="sd wide">
       <NoticePopupHost />
       <CrossInvite apps={d.apps} />
+      <MergeInvite apps={d.apps} />
       <StudentPopups items={d.popups} />
       {d.audio && d.audio.count > 0 && <AudioPopup cohort={a.cohort} end={d.audio.end} />}
 

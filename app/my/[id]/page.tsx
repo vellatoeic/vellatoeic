@@ -3,6 +3,7 @@ import Icon from "@/components/Icon";
 import Link from "next/link";
 import AutoRefresh from "@/components/AutoRefresh";
 import CrossInvite from "@/components/CrossInvite";
+import MergeInvite from "@/components/MergeInvite";
 import { notFound, redirect } from "next/navigation";
 import { todayKST, BOOKS, CLASSROOM, COURSES, KINDS, TRACKS, cohortLabel, pickupLabel, slotLabel, won } from "@/lib/config";
 import { getApplication, getSetting } from "@/lib/db";
@@ -79,6 +80,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
   return (
     <div className="stagger wide space-y-6 pt-8">
       {isMine && <CrossInvite apps={[a]} />}
+      {isMine && <MergeInvite apps={[a]} />}
       {isMine && a.status === "pending" && <AutoRefresh />}
       {fromQr && <p className="note-strong text-center"><b>입금 전이라 아직 출석이 안 됐어요.</b><br />입금이 확인되면 이 화면이 자동으로 출석 화면으로 바뀌어요.</p>}
       {preview && (

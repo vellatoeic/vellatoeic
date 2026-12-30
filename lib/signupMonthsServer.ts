@@ -1,8 +1,8 @@
 import "server-only";
 import { todayKST } from "./config";
 import { getSetting } from "./db";
-import { holidaysOf } from "./classCalendar";
-import { scheduleKey, schoolDaysFor } from "./schedule";
+import { holidaysOf, scheduleDays } from "./classCalendar";
+import { SCHEDULE_CLASSES, scheduleKey, schoolDaysFor, type ScheduleClass } from "./schedule";
 import { shiftMonth, signupMonthsFor } from "./signupMonths";
 
 async function startAllDays(cohort: string) {
@@ -29,4 +29,15 @@ export async function bookCohorts(recruit: string, classNow: string): Promise<st
   let open: string[] = [];
   try { open = (await signupMonths()).map((m) => m.cohort); } catch { open = []; }
   return [...new Set([recruit, classNow, ...open])].sort();
+}
+
+// 손으로 정해 둔 모집 기수: 그 달 모든 반 수업이 끝난 다음 날부터 다음 달로 (여러 달 지나도 따라가요)
+export async function advanceRecruit(cohort: string, today = todayKST()): Promise<string> {
+  let c = cohort;
+  for (let i = 0; i < 24; i++) {
+    const last = (await Promise.all((Object.keys(SCHEDULE_CLASSES) as ScheduleClass[]).map((k) => scheduleDays(c, k)))).flat().sort().at(-1);
+    if (!last || today <= last) return c;
+    c = shiftMonth(c, 1);
+  }
+  return c;
 }

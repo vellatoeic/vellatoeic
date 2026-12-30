@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "crypto";
 import { appsByAccount, getApplications, getLoginLink, getProspectByAccount, getSetting, linkAccount, saveLoginLink, setSetting, touchLoginLink } from "./db";
-import { clearPendingLink, getPendingLink, getStudentIds, isAdmin, setAccount, setAdmin, setPendingLink, setStudent } from "./auth";
+import { clearPendingLink, getAccountId, getPendingLink, getStudentIds, isAdmin, setAccount, setAdmin, setPendingLink, setStudent } from "./auth";
 import { isActive, loginApps } from "./access";
 import { effectiveMode, isAdminLogin, isSignupNext, isSpecialNext, loginModeOf, parseAdminLogins, planLink, readyProviders, scheduledMode, showPinLogin, showSocialLogin, withAdminLogin, type Provider } from "./socialLogin";
 import type { Profile } from "./socialAuth";
@@ -21,7 +21,7 @@ export async function loginSetup() {
 export async function socialSignIn(p: Provider, prof: Profile, next: string, linkSession = false, merge = false): Promise<string> {
   // 관리자로 등록된 계정이면 학생 버튼으로 눌러도 관리 화면으로
   if (isAdminLogin(await adminLogins(), p, prof.sub)) return adminSignIn(p, prof);
-  const link = await getLoginLink(p, prof.sub);
+  let link = await getLoginLink(p, prof.sub);
   const pending = { p, sub: prof.sub, email: prof.email, nick: prof.nickname, photo: prof.photo ?? null };
   const session = !link && linkSession ? (await getApplications(await getStudentIds())).filter(isActive) : [];
   if (session.length > 0) {
@@ -46,6 +46,14 @@ export async function socialSignIn(p: Provider, prof: Profile, next: string, lin
       if (free) await saveLoginLink({ provider: first.p, subject: first.sub, account_id: link!.account_id, email: first.email, nickname: first.nick, photo_url: first.photo ?? null });
     }
     await clearPendingLink();
+    // 두 계정에 따로 신청이 있던 학생: 지금 로그인된 계정(쿠키) + 방금 로그인한 계정 → 먼저 신청한 쪽으로 신청·로그인을 모두 모아요
+    const here = await getAccountId();
+    if (here && here !== link!.account_id && (await getStudentIds()).length > 0) {
+      const all = [...(await appsByAccount(here)), ...(await appsByAccount(link!.account_id))];
+      const plan = planLink(all, null, randomUUID);
+      await linkAccount(plan.accountId, [], plan.merge);
+      link = { ...link!, account_id: plan.accountId };
+    }
   }
   if (!link) {
     await setPendingLink(pending);

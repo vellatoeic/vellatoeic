@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { isAdmin, isViewOnly } from "@/lib/auth";
 import { activeStudentApps } from "@/lib/student";
-import { deleteCross, getSetting, listCohortApplications, listCross, saveCross, setSetting } from "@/lib/db";
+import { deleteCross, getSetting, listAttendance, listMyCross, listCohortApplications, listCross, saveCross, setSetting } from "@/lib/db";
 import { classDaysOf } from "@/lib/classCalendar";
 import { TIME_SLOTS, isTimeSlot, todayKST } from "@/lib/config";
-import { dayRanges } from "@/lib/dayRanges";
-import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossDays, crossEligible, hasSeat, seated, rowsFor, type CrossApp } from "@/lib/cross";
+import { NO_SHOW_MAX, dayRanges } from "@/lib/dayRanges";
+import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossDays, crossEligible, hasSeat, noShows, seated, rowsFor, type CrossApp } from "@/lib/cross";
 
 export type CrossState = { ok?: string; error?: string };
 
@@ -30,7 +30,7 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   const today = todayKST();
   const finish = () => { revalidatePath("/class/cross"); revalidatePath("/admin/cross"); revalidatePath("/class"); };
   if (slot === "home") {
-    const back = crossDays(days, today, me?.kind);
+    const back = days.filter((d) => (me?.kind === "online" ? d >= today : d > today));
     if (!me || back.length === 0) return { error: me?.kind === "online" ? "지난 수업은 바꿀 수 없어요." : "수업 전날까지만 바꿀 수 있어요." };
     for (const d of back) await deleteCross(me.id, d);
     finish();
@@ -45,6 +45,8 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
     finish();
     return { ok: `${dayRanges(days)} ${TIME_SLOTS[slot]} 불라방 신청이 확정됐어요.` };
   }
+  const missed = noShows(me!, await listMyCross([me!.id]), new Set((await listAttendance([me!.id])).map((x) => x.day)), classDays, today);
+  if (missed.length >= NO_SHOW_MAX) return { error: "신청하고 오지 않은 날이 2번이라 이번 달 현장 교차수강은 신청할 수 없어요." };
   const apps = (await listCohortApplications(me!.cohort)).filter(crossEligible);
   const daysOf = await daysMap(apps);
   const capacity = capacityOf(await getSetting(CROSS_CAPACITY_KEY));

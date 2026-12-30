@@ -18,6 +18,7 @@ export function studentNudges(days: string[], attended: Set<string>, homework: S
   const sorted = [...new Set(days)].sort();
   const last = sorted.at(-1);
   const out: Nudge[] = [];
+  if (!last || today > last) return out; // 종강 뒤에는 지난달 숙제·결석을 재촉하지 않아요 (다음 달은 새로 시작 · 연장권 학생도)
 
   // ① 아직 낼 수 있는 숙제 (마지막 수업일은 숙제 없음). 가장 급한 것 하나만.
   const open = sorted.filter((d) => d <= today && d !== last && !homework.has(d) && homeworkDeadlineDay(d, sorted) >= today);
@@ -83,7 +84,7 @@ export function studentPopups(p: {
 }): StudentPopup[] {
   const out: StudentPopup[] = [];
   const first = [...p.days].sort()[0];
-  if (!first) return out;
+  if (!first || p.today > [...p.days].sort().at(-1)!) return out; // 종강 뒤에는 안 떠요
   const month = Number(p.cohort.slice(5, 7));
 
   // ① 중간 등록생 환영: 개강일 뒤에 첫 수업을 듣는 학생. 첫 수업 뒤 1주일까지, 미션을 안 했으면 그 뒤에도.

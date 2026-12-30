@@ -41,7 +41,7 @@ export async function adminAlerts() {
   const fresh = recent.filter((x) => x.at > since);
   const classNow = await classCohortNow();
   const bookSet = new Set(await bookCohorts(cohort, classNow));
-  const waiting = apps.filter((a) => a.cohort === cohort && a.status === "pending").length;
+  const waiting = apps.filter((a) => a.cohort >= cohort && a.status === "pending").length;
   const checks = events.filter((e) => e.target === "book" && (e.result === "review" || e.result === "unmatched")).length;
   const delivery =
     apps.filter((a) => bookSet.has(a.cohort) && a.kind === "online" && a.pickup === "delivery" && a.status === "paid").length +

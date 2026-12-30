@@ -156,6 +156,7 @@
 | `zz_watch.sql` | 완료 · 2026-12-30 · npm run sql | 따로 확인할 학생 1명 적기 (1월 · 첫 주 저녁반 희망, 이름은 DB에만) |
 | `zz_notes.sql` | 완료 · 2026-12-30 · npm run sql | 특이사항 적기: 이전 교재 받은 2명 · 후기 할인 2명은 확인 명단에 (이름은 DB에만) |
 | `145_login_devices.sql` | 완료 · 2026-12-30 · npm run sql | 한 계정을 몇 대에서 쓰는지 적는 표(login_devices)를 새로 만들고, 수강증 글자 읽기 한 달 상한을 400장에서 700장으로 올려요(1월 신청이 몰릴 때 대비). 지우는 것은 없어요. |
+| `146_device_logout.sql` | 완료 · 2026-12-30 · npm run sql | 한 계정을 3대 이상에서 쓰면 오래된 기기를 로그아웃시키는 표시 칸(login_devices.revoked_at)을 더해요. 지우는 것은 없어요. |
 
 > 2026-11-13 새 Supabase 프로젝트(서울)로 이사: `scripts/migrate-db.mjs --run`으로 옛 DB의 public 구조·데이터·권한·RLS·보관함 설정을 그대로 복사했어요. 위 기록(1~32)은 새 DB에도 그대로 들어 있어요.
 > `33_speed_cleanup.sql`: 옛 DB 확인 결과 ①인덱스 4개만 들어 있고 ②10월 이전 정리는 실행되지 않은 상태로 이사됐어요(완료로 기록하지 않음). 정리는 `35_october_cleanup.sql`로 따로 해요.

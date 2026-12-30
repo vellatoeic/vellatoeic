@@ -118,3 +118,14 @@ test("예약 전환: 12/1 0시 전에는 저장된 방식, 그 뒤에는 예약�
   assert.equal(parseLoginSchedule("social|언젠가"), null);
   assert.equal(parseLoginSchedule("naver|2026-12-01T00:00:00+09:00"), null);
 });
+
+test("두 계정으로 나뉜 학생: 이름과 휴대폰 번호가 모두 같을 때만", async () => {
+  const { splitAccounts } = await import("@/lib/socialLogin");
+  const a = (name: string, phone: string | null, account_id: string | null) => ({ name, phone, student_no: null, account_id });
+  const ph = (x: { phone: string | null }) => [x.phone];
+  const me = [a("홍길동", "010-1111-2222", "A")];
+  assert.deepEqual(splitAccounts(me, [a("홍길동", "01011112222", "B")], ph), ["B"]);
+  assert.deepEqual(splitAccounts(me, [a("홍길동", "01099998888", "B")], ph), []); // 동명이인
+  assert.deepEqual(splitAccounts(me, [a("홍길동", null, "B")], ph), []);
+  assert.deepEqual(splitAccounts(me, [a("홍길동", "01011112222", "A"), a("홍길동", "01011112222", null)], ph), []);
+});

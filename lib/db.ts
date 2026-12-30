@@ -1593,7 +1593,10 @@ export async function setSetting(k: string, v: string) {
 // (새 신청은 학생이 신청서에서 고른 달로 저장돼요)
 export async function currentCohort() {
   const set = await getSetting("current_cohort");
-  if (set) return set;
+  if (set) {
+    // 정해 둔 달의 수업이 모두 끝나면 저절로 다음 달로 넘어가요 (2026-12-30: 12월 종강 뒤에도 관리 화면이 12월로 남아 1월 입금 대기·첫날 교재 명단이 안 보였어요)
+    try { return await (await import("./signupMonthsServer")).advanceRecruit(set); } catch { return set; }
+  }
   try {
     const { autoRecruitCohort } = await import("./signupMonthsServer");
     return await autoRecruitCohort();
@@ -2305,6 +2308,16 @@ export async function deleteLoginLink(provider: LoginLink["provider"], subject: 
 }
 
 // 이 학생 번호로 묶인 신청 (로그인할 때만 읽어요)
+export async function appIdsByAccount(accountId: string): Promise<string[]> {
+  if (!isUuid(accountId)) return [];
+  if (sb) { const { data, error } = await sb.from("applications").select("id").eq("account_id", accountId); if (error) throw error; return (data as { id: string }[]).map((x) => x.id); }
+  return mem.apps.filter((a) => a.account_id === accountId).map((a) => a.id);
+}
+// 같은 이름의 신청 (계정 합치기 안내용)
+export async function listAppsByName(name: string): Promise<Application[]> {
+  if (sb) { const { data, error } = await sb.from("applications").select(APP_COLS).eq("name", name).limit(200); if (error) throw error; return data as Application[]; }
+  return mem.apps.filter((a) => a.name === name);
+}
 export async function appsByAccount(accountId: string): Promise<Application[]> {
   if (!isUuid(accountId)) return [];
   if (sb) {
@@ -2830,8 +2843,23 @@ export async function saveDevice(d: Omit<DeviceRow, "last_seen_at">) {
   mem.devices = [...(mem.devices ?? []).filter((x) => !(x.student_no === d.student_no && x.device_id === d.device_id)), row];
 }
 export async function listDevices(nos?: string[]): Promise<DeviceRow[]> {
-  if (sb) return allRows<DeviceRow>((from, to) => { let q = sb!.from("login_devices").select("student_no,device_id,os,via,last_seen_at").order("last_seen_at", { ascending: false }).order("device_id").range(from, to); if (nos) q = q.in("student_no", nos); return q; });
+  if (sb) return allRows<DeviceRow>((from, to) => { let q = sb!.from("login_devices").select("student_no,device_id,os,via,last_seen_at,revoked_at").order("last_seen_at", { ascending: false }).order("device_id").range(from, to); if (nos) q = q.in("student_no", nos); return q; });
   return (mem.devices ?? []).filter((x) => !nos || nos.includes(x.student_no));
+}
+export async function revokeDevices(no: string, ids: string[]) {
+  if (ids.length === 0) return;
+  const at = new Date().toISOString();
+  if (sb) { const { error } = await sb.from("login_devices").update({ revoked_at: at }).eq("student_no", no).in("device_id", ids); if (error) throw error; return; }
+  for (const d of mem.devices ?? []) if (d.student_no === no && ids.includes(d.device_id)) d.revoked_at = at;
+}
+// 이 기기가 다른 기기에서 로그아웃됐는지 · 다시 로그인하면 풀려요
+export async function deviceRevoked(id: string): Promise<boolean> {
+  if (sb) { const { data, error } = await sb.from("login_devices").select("device_id").eq("device_id", id).not("revoked_at", "is", null).limit(1); if (error) throw error; return data.length > 0; }
+  return (mem.devices ?? []).some((d) => d.device_id === id && !!d.revoked_at);
+}
+export async function clearDeviceRevoked(id: string) {
+  if (sb) { const { error } = await sb.from("login_devices").update({ revoked_at: null }).eq("device_id", id).not("revoked_at", "is", null); if (error) throw error; return; }
+  for (const d of mem.devices ?? []) if (d.device_id === id) d.revoked_at = null;
 }
 export async function saveCross(r: Pick<CrossRow, "app_id" | "cohort" | "day" | "slot">): Promise<CrossRow> {
   if (sb) {

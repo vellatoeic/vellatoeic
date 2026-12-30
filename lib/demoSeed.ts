@@ -3,7 +3,7 @@ import { todayKST } from "./config";
 import { hashPin } from "./auth";
 import {
   addAttendance, addHomeworkSticker, addLecture, createApplication, createAudioLink, createSpecialLecture, getApplication,
-  isPreview, saveMission, saveTestResult, updateApplication,
+  isPreview, saveLoginLink, saveMission, saveTestResult, updateApplication,
 } from "./db";
 import { classDaysOf } from "./classCalendar";
 import { planFor } from "./dailyTests";
@@ -78,6 +78,28 @@ async function seed() {
     cohort: next, kind: "online", course: "start", track: "all", continuing: false, slot: "am", pickup_date: `${next}-02`, pickup_time: "10:00",
     books: ["concept", "start_rc", "lc2"], pickup: "classroom", name: "정하린", phone: "01034567890", depositor: "정하린", address: null, amount: 30000, pin_hash: hashPin("1234"),
   });
+
+  // 연장권 화면 확인용 (VELLA_DEMO_EXT=1 일 때만): 박지은 이번 달 강의를 다음 달 21일까지 + 다음 달 시작반 오전 신청 (같은 계정)
+  if (process.env.VELLA_DEMO_EXT) {
+    const account = "22222222-2222-4222-8222-222222222222";
+    Object.assign(appA, { view_extended_until: `${next}-21`, audio_extended_until: `${next}-21`, account_id: account, student_no: "222222" });
+    // 3 = 다음 달은 구글 계정으로 따로 신청한 학생 (계정 합치기 확인용)
+    const split = process.env.VELLA_DEMO_EXT === "3";
+    const [acc2, no2] = split ? ["33333333-3333-4333-8333-333333333333", "333333"] : [account, "222222"];
+    if (split) {
+      await saveLoginLink({ provider: "kakao", subject: "demo-kakao", account_id: account, email: null, nickname: null });
+      await saveLoginLink({ provider: "google", subject: "demo-google", account_id: acc2, email: null, nickname: null });
+    }
+    if (split || process.env.VELLA_DEMO_EXT === "2") {
+      const n = await createApplication({
+        cohort: next, kind: "online", course: "start", track: "all", continuing: false, slot: "am", pickup_date: null, pickup_time: null,
+        books: ["concept", "start_rc", "lc2"], pickup: "delivery", name: "박지은", phone: "01012345678", depositor: "박지은", address: "부산 해운대구 (예시)", amount: 34000, pin_hash: "", account_id: acc2, student_no: no2,
+      });
+      await updateApplication(n, { status: "paid" });
+      (await getApplication(n))!.created_at = `${cohort}-26T03:00:00Z`;
+      await addLecture({ cohort: next, course: "start", part: "rc", slot: "am", title: `${Number(next.slice(5))}월 시작반 RC (예시)`, youtube_id: "M7lc1UVf-VE" });
+    }
+  }
 
   // 스티커 순위 화면 확인용 (VELLA_DEMO_RANK=1 일 때만): 이번 달 시작반 종합 오전 학생 8명, 출석·숙제를 조금씩 다르게
   if (process.env.VELLA_DEMO_RANK === "1") {
