@@ -306,7 +306,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   // 따로 확인할 학생 (맨 위): 적어 둔 학생 + 후기 이벤트 할인 + 특이사항이 있는 신청 학생
   const noteMonths = (await signupMonths()).map((m) => m.cohort);
   const noteNos = [...new Set(everything.filter((a) => noteMonths.includes(a.cohort)).map((a) => a.student_no).filter((x): x is string => !!x))];
-  const notes = new Map((await getStudentProfiles(noteNos)).filter((x) => x.admin_note).map((x) => [x.student_no, `특이사항: ${x.admin_note}`]));
+  const notes = new Map((await getStudentProfiles(noteNos)).filter((x) => x.admin_note).map((x) => [x.student_no, x.admin_note!]));
   const watch = watchItems({ list: parseWatch(await getSetting(WATCH_KEY)), promo: parsePromo(await getSetting(PROMO_KEY)), notes, apps: everything, month: todayKST().slice(0, 7), noteMonths });
   const watchIds = new Set(watch.map((x) => x.app?.id));
 

@@ -144,7 +144,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
           <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">수강증 내용이 맞나요?</p>
             <p className="rounded-2xl bg-sky-deep px-2 py-4 text-center text-sm font-bold leading-relaxed text-white">
-              잘못 등록하면 수강에 차질이 생길 수 있어요.<br />이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!
+              잘못 등록하면 수강에 차질이 생길 수 있어요.<br /><span className="text-[12.6px]">이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!</span>
             </p>
             <dl className="space-y-2 rounded-2xl bg-sky-soft p-4 text-[15px]">
               <div className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-slate-500">수강생</dt><dd className="font-jua text-xl text-sky-ink">{result.receiptName ?? "수강증에서 이름을 못 읽었어요"}</dd></div>
