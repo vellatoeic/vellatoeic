@@ -13,7 +13,7 @@ import { needsDeposit, specialDay } from "@/lib/special";
 import { TEST_LABEL } from "@/lib/tests";
 import { missionCount } from "@/lib/mission";
 import { watchSummary } from "@/lib/watchlist";
-import { changeCohort, cycleAttendance, cycleHomework, extendAudio, unlinkLogin, viewAsStudent } from "@/app/actions";
+import { changeCohort, cycleAttendance, cycleHomework, extendAudio, giveExtend, removeExtend, unlinkLogin, viewAsStudent } from "@/app/actions";
 import { listLoginLinks, getStudentProfiles } from "@/lib/db";
 import { phoneLabel as profilePhone, reasonLabel } from "@/lib/profile";
 import { PROVIDER_LABEL } from "@/lib/socialLogin";
@@ -29,7 +29,8 @@ import { studentDays } from "@/lib/studentDays";
 import { audioBooksFor, studentAudioWindow } from "@/lib/audio";
 import { visibleToAdmin } from "@/lib/cancellations";
 import { GRADE_LABEL, gradeOf, groupStudents, seenLabel } from "@/lib/grades";
-import { cohortWindows } from "@/lib/viewWindowServer";
+import { cohortLectureUntil, cohortWindows } from "@/lib/viewWindowServer";
+import { addDays, defaultExtend } from "@/lib/viewWindow";
 import { STATUS_SHORT, monthLabel, photoOf } from "@/lib/rosterServer";
 import { examResultsByNos } from "@/lib/db";
 import { safe } from "@/lib/safe";
@@ -41,10 +42,10 @@ const STATUS = { pending: "미납", paid: "납부 완료", shipped: "납부 완�
 const DEPOSIT = { pending: "보증금 대기", review: "입금 확인 중", paid: "보증금 확정", cancelled: "취소" } as const;
 
 // 학생 한 명의 모든 정보: 신청·납부·교재 / 출석·숙제·테스트 / 미션 / 특강 / 수강 이력
-export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mv?: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mv?: string; ext?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const { id } = await params;
-  const { mv = "" } = await searchParams;
+  const { mv = "", ext = "" } = await searchParams;
   const a = await getApplication(id);
   if (!a) notFound();
   const today = todayKST();
@@ -66,6 +67,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
     return list.length ? Math.round((list.reduce((sum, t) => sum + t.score / t.questions, 0) / list.length) * 100) : null;
   };
   const eventById = new Map(events.map((e) => [e.id, e]));
+  const lectureEnd = await cohortLectureUntil(a.cohort); // 연장권이 없을 때 강의가 닫히는 날(종강일)
   const audioWin = audioBooksFor(a).length > 0 ? await studentAudioWindow(a) : null;
   // 같은 학생(개인번호 → 카카오·구글 번호로 묶음, 학생 명단과 같은 규칙)의 모든 달 신청
   const group = groupStudents(apps.filter(visibleToAdmin)).find((g) => g.some((x) => x.id === a.id)) ?? [a];
@@ -172,8 +174,19 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           {a.address && <><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>}
           <dt className="text-slate-500">신청</dt><dd>{new Date(a.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</dd>
         </dl>
-        {a.view_extended_until && (
-          <p className="rounded-2xl bg-[#fff8dc] p-3 text-sm text-[#7a5a00]"><Icon name="book" size={18} className="mr-1" />강의 열람 연장권 <b>{specialDay(a.view_extended_until)}까지</b>{a.view_extended_until < today ? " (지남)" : ""}</p>
+        {/* 강의 연장권 (2026-12-31 Vella): 종강 뒤에도 이 학생만 이 달 강의 · 자료 · LC 음원을 고른 날짜까지 */}
+        {(a.status === "paid" || a.status === "shipped") && (
+          <CloseOnSubmitForm action={giveExtend} className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#fff8dc] p-3 text-sm text-[#7a5a00]">
+            <input type="hidden" name="ids" value={a.id} />
+            <input type="hidden" name="back" value={`/admin/students/${a.id}`} />
+            <span><Icon name="book" size={18} className="mr-1" />{Number(a.cohort.slice(5, 7))}월 강의 연장권 <b>{a.view_extended_until ? `${specialDay(a.view_extended_until)}까지${a.view_extended_until < today ? " (지남)" : ""}` : "없음"}</b>{!a.view_extended_until && ` · 지금은 ${specialDay(lectureEnd)}까지`}</span>
+            <span className="ml-auto flex flex-wrap items-center gap-2">
+              <input type="date" name="extend_until" required min={addDays(lectureEnd, 1)} defaultValue={a.view_extended_until ?? defaultExtend(lectureEnd)} className="input !w-40 !py-1.5" aria-label="연장 날짜" />
+              <button className="btn !py-1.5 !text-sm">{a.view_extended_until ? "날짜 바꾸기" : "연장권 주기"}</button>
+              {a.view_extended_until && <button formAction={removeExtend} formNoValidate className="text-slate-500 underline underline-offset-2">빼기</button>}
+            </span>
+            {ext && <p className="w-full font-bold">{ext}</p>}
+          </CloseOnSubmitForm>
         )}
         {audioWin && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-sky-soft p-3 text-sm">

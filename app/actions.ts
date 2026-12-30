@@ -1,7 +1,8 @@
 "use server";
 
 import { oldAnswerKey, oldBookIds, oldBookKey } from "@/lib/oldBook";
-import { cohortFirstDay } from "@/lib/viewWindowServer";
+import { cohortFirstDay, cohortLectureUntil } from "@/lib/viewWindowServer";
+import { dayLabelKo, extendOff, extendPatch } from "@/lib/viewWindow";
 import { recordingDue } from "@/lib/homeworkFormat";
 import { addClassFile, deleteClassFile, listClassFiles } from "@/lib/db";
 import { fileTarget } from "@/lib/classFiles";
@@ -832,6 +833,37 @@ export async function extendAudio(fd: FormData) {
   revalidatePath(`/admin/students/${id}`);
   revalidatePath("/class");
 }
+
+// 관리자: 강의 연장권 주기 · 날짜 바꾸기 · 빼기 (한 명 또는 체크한 여러 명, 2026-12-31 Vella). 납부 완료 학생만 줄 수 있어요.
+async function setExtend(fd: FormData, off: boolean) {
+  if (!(await isAdmin())) return;
+  const apps = await getApplications(checkedIds(fd));
+  const day = clean(fd.get("extend_until"));
+  const untils = new Map<string, string>();
+  for (const c of new Set(apps.map((a) => a.cohort))) untils.set(c, await cohortLectureUntil(c));
+  const done: string[] = [], skipped: string[] = [];
+  for (const a of apps) {
+    if (off) {
+      if (!a.view_extended_until) continue;
+      await updateApplication(a.id, extendOff(a));
+      done.push(a.name);
+      continue;
+    }
+    const patch = a.status === "paid" || a.status === "shipped" ? extendPatch(a, untils.get(a.cohort)!, day) : null;
+    if (!patch) { skipped.push(`${a.name}(${a.status === "paid" || a.status === "shipped" ? `종강일 ${dayLabelKo(untils.get(a.cohort)!)}보다 뒤 날짜로 골라 주세요` : "납부 완료가 아니에요"})`); continue; }
+    await updateApplication(a.id, patch);
+    done.push(a.name);
+  }
+  revalidatePath("/admin");
+  revalidatePath("/class");
+  const back = clean(fd.get("back"));
+  const url = new URL(back.startsWith("/admin") ? back : "/admin", "http://x");
+  const what = off ? "연장권을 뺐어요" : done.length ? `연장권을 줬어요 · ${dayLabelKo(day)}까지` : "";
+  url.searchParams.set("ext", apps.length === 0 ? "학생을 먼저 체크해 주세요" : [done.length ? `${done.length}명 ${what}` : "", skipped.length ? `못 준 학생: ${skipped.join(", ")}` : "", !done.length && !skipped.length ? "연장권이 있는 학생이 없어요" : ""].filter(Boolean).join(" / "));
+  redirect(`${url.pathname}?${url.searchParams}`);
+}
+export async function giveExtend(fd: FormData) { await setExtend(fd, false); }
+export async function removeExtend(fd: FormData) { await setExtend(fd, true); }
 
 // 그 기수 모든 반의 다운로드 기간이 끝난 음원을 보관함에서 지워요.
 export async function cleanupExpiredAudios() {

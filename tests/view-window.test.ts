@@ -1,7 +1,7 @@
 // 강의·특강 열람 기간 · 종강일 연장 공지 테스트
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extendedUntil, courseEndPopupOpen, viewOpen, viewPhase, viewUntil, viewableCohorts } from "@/lib/viewWindow";
+import { defaultExtend, extendOff, extendPatch, extendedUntil, courseEndPopupOpen, viewOpen, viewPhase, viewUntil, viewableCohorts } from "@/lib/viewWindow";
 import { courseEndNotices } from "@/lib/courseEndPopups";
 import { canSeeSpecialMaterials } from "@/lib/special";
 import { cohortUntil, studentEnd } from "@/lib/viewWindowServer";
@@ -110,4 +110,18 @@ test("강의는 종강일까지만: 연장 안내 팝업은 연장권 학생에�
   const [n] = courseEndNotices([{ ...base, until: "2027-01-21" }], "2026-12-26");
   assert.equal(n.title, "연장권 · 12월 강의를 1/21(목)까지 볼 수 있어요");
   assert.equal(courseEndNotices([{ ...base, until: "2027-01-21" }], "2027-01-22").length, 0);
+});
+
+test("관리자 연장권 주기: 종강일 + 4주 기본, 종강일보다 뒤 날짜만, 음원도 같은 날짜로, 빼면 되돌려요", () => {
+  assert.equal(defaultExtend("2026-12-24"), "2027-01-21");
+  assert.equal(extendPatch({}, "2026-12-24", "2026-12-24"), null);
+  assert.equal(extendPatch({}, "2026-12-24", "이상한값"), null);
+  assert.equal(extendPatch({}, "2026-12-24", "2036-01-01"), null);
+  const on = { view_extended_until: "2027-01-21", audio_extended_until: "2027-01-21" };
+  assert.deepEqual(extendPatch({}, "2026-12-24", "2027-01-21"), on);
+  assert.deepEqual(extendPatch(on, "2026-12-24", "2027-01-10"), { view_extended_until: "2027-01-10", audio_extended_until: "2027-01-10" });
+  // 음원만 따로 더 늦게 열어 준 학생은 그 날짜를 지켜요
+  assert.deepEqual(extendPatch({ audio_extended_until: "2027-02-01" }, "2026-12-24", "2027-01-21"), { view_extended_until: "2027-01-21", audio_extended_until: "2027-02-01" });
+  assert.deepEqual(extendOff(on), { view_extended_until: null, audio_extended_until: null });
+  assert.deepEqual(extendOff({ view_extended_until: "2027-01-21", audio_extended_until: "2027-02-01" }), { view_extended_until: null });
 });

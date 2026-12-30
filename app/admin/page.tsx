@@ -1,6 +1,8 @@
 import LoginModeCard from "./LoginModeCard";
 import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
+import { cohortLectureUntil } from "@/lib/viewWindowServer";
+import { defaultExtend } from "@/lib/viewWindow";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
 import { CHAT_ON_SITE, todayKST, BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
@@ -11,7 +13,7 @@ import { movableCohorts } from "@/lib/cohortMove";
 import { WATCH_RULES, type WatchSummary } from "@/lib/watchlist";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
-import { adjustBooksAction, fixAltIssue, ignoreAltIssue, adminCancelApps, adminConfirmCancelledApps, adminReviveApps, changeCohort, bulkChangeCohort, markChatKicked, changeStatus, saveSettings, resetPin, changeClass, changeSlot, removeApplication, bulkChangeClass, bulkChangeSlot, bulkConfirmPayment, bulkMarkBooksDone, bulkRemove, resolveBookDepositEvent } from "@/app/actions";
+import { giveExtend, removeExtend, adjustBooksAction, fixAltIssue, ignoreAltIssue, adminCancelApps, adminConfirmCancelledApps, adminReviveApps, changeCohort, bulkChangeCohort, markChatKicked, changeStatus, saveSettings, resetPin, changeClass, changeSlot, removeApplication, bulkChangeClass, bulkChangeSlot, bulkConfirmPayment, bulkMarkBooksDone, bulkRemove, resolveBookDepositEvent } from "@/app/actions";
 import LoginForm from "./LoginForm";
 import AdminTabs from "./AdminTabs";
 import PromoBox from "./PromoBox";
@@ -38,7 +40,7 @@ import TodayBoard from "./TodayBoard";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
-type Filters = { co: string; k: string; p: string; b: string; t: string; q: string; c: string; ra: string; mv: string; linked: string; r: string };
+type Filters = { co: string; k: string; p: string; b: string; t: string; q: string; c: string; ra: string; mv: string; linked: string; r: string; ext: string };
 
 const KIND_FILTERS = [["all", "전체"], ["onsite", "현장"], ["online", "불라방"]] as const;
 const PAY_FILTERS = [["all", "전체"], ["pending", "미납"], ["paid", "납부 완료"], ["refunded", "환불"], ["cancelled", "취소"]] as const;
@@ -85,6 +87,7 @@ function Row({ a, watched, group, mission, fresh, sum, back, bookOptions }: { a:
             {(a.kind === "online" || isDeskPickup(a)) && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
             {watched && <a href="#watch"><Badge tone="amber">따로 확인</Badge></a>}
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
+            {a.view_extended_until && <Badge tone="amber">연장권 {md(a.view_extended_until)}까지</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
             {(a.discount ?? 0) > 0 && <Badge tone="amber">후기 할인 {won(a.discount!)}</Badge>}
             {a.receipt_status === "retry" ? <Badge tone="amber">수강증 다시 요청함</Badge> : a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
@@ -230,7 +233,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   await autoCleanupAudios().catch(() => 0); // 기간이 끝나고 7일 지난 LC 음원 자동 정리
 
   const now = await currentCohort();
-  const { co = "all", k = "all", p = "all", b = "all", t = "all", q = "", c = now, ra = "", mv = "", linked = "", r = "all" } = await searchParams;
+  const { co = "all", k = "all", p = "all", b = "all", t = "all", q = "", c = now, ra = "", mv = "", linked = "", r = "all", ext = "" } = await searchParams;
+  const lectureEnd = await safe("admin.lectureEnd", () => cohortLectureUntil(c), todayKST()); // 이 달 종강일 (연장권 기본 날짜 계산)
   // 30분 자동 취소(timeout)는 관리 화면 어디에도 안 보여요. 관리자 취소(admin)는 '취소' 필터에서만.
   const everything = (await listApplications()).filter(visibleToAdmin);
   // 단톡방은 달마다 새로 열어요: 준비할 달(이번 달 개강 전이면 이번 달, 아니면 다음 달)과 그 앞달 두 칸
@@ -359,6 +363,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
           {roundFix.diffs && <p className="font-bold text-amber-700"><Icon name="coins" size={20} className="mr-1" />납부 완료라 금액은 그대로, 차이: {roundFix.diffs}</p>}
         </div>
       )}
+      {ext && <p className="rounded-3xl bg-[#fff8dc] p-4 text-sm font-bold text-[#7a5a00]"><Icon name="book" size={20} className="mr-1" />{ext}</p>}
       {mv && (() => {
         const [target, n, changed, errors] = mv.split("|");
         return (
@@ -673,6 +678,18 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
                 <option value="pm">저녁반</option>
               </select>
               <button formAction={bulkChangeSlot} className="btn-ghost whitespace-nowrap !py-2">변경</button>
+            </div>
+          </details>
+          {/* 강의 연장권: 체크한 납부 완료 학생에게 한 번에 (2026-12-31 Vella) */}
+          <details className="lg:relative">
+            <summary className="btn-ghost cursor-pointer list-none !py-2 text-sm">연장권 주기</summary>
+            <div className="absolute inset-x-3 z-20 mt-1 space-y-2 lg:inset-x-auto lg:right-0 lg:w-72 rounded-2xl bg-white p-3 shadow-lg">
+              <p className="text-xs text-slate-500">체크한 학생만 {cohortLabel(c)} 강의 · 자료 · LC 음원을 이 날짜까지 볼 수 있어요.</p>
+              <div className="flex gap-2">
+                <input type="date" name="extend_until" defaultValue={defaultExtend(lectureEnd)} className="input min-w-0 flex-1 !py-2" aria-label="연장 날짜" />
+                <button formAction={giveExtend} className="btn whitespace-nowrap !py-2 !text-sm">주기</button>
+              </div>
+              <button formAction={removeExtend} formNoValidate className="text-xs text-slate-500 underline underline-offset-2">체크한 학생 연장권 빼기</button>
             </div>
           </details>
           <details className="relative ml-auto">

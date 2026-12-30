@@ -20,6 +20,21 @@ export const lectureUntil = (lastClassDays: string[], fallback: string) => [...l
 // 열람 연장권(2026-12-24 Vella: 연장권을 신청한 학생만 더 늦게까지): 학생별 날짜가 기수 마감일보다 늦을 때만 그 날짜로
 export const extendedUntil = (until: string, ext?: string | null) => (ext && /^\d{4}-\d{2}-\d{2}$/.test(ext) && ext > until ? ext : until);
 
+// 관리자 [연장권 주기] (2026-12-31 Vella): 기본 날짜 = 종강일에서 4주 뒤 (12/24 종강 → 1/21, 12월 14명과 같은 기준)
+export const EXTEND_DAYS = 28;
+export const defaultExtend = (until: string) => addDays(until, EXTEND_DAYS);
+// 연장 날짜를 저장할 값으로: 종강일보다 뒤, 1년 안만. LC 음원도 같은 날짜로(따로 더 늦게 열어 준 음원 날짜가 있으면 그대로 둬요)
+export function extendPatch(a: { view_extended_until?: string | null; audio_extended_until?: string | null }, until: string, day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)) || day <= until || day > addDays(until, 366)) return null;
+  const own = a.audio_extended_until && a.audio_extended_until !== a.view_extended_until ? a.audio_extended_until : null;
+  return { view_extended_until: day, audio_extended_until: own && own > day ? own : day };
+}
+// 연장권 빼기: 연장권과 같은 날짜로 열려 있던 음원만 함께 되돌려요
+export const extendOff = (a: { view_extended_until?: string | null; audio_extended_until?: string | null }) => ({
+  view_extended_until: null,
+  ...(a.audio_extended_until && a.audio_extended_until === a.view_extended_until ? { audio_extended_until: null } : {}),
+});
+
 export const viewOpen = (until: string, today: string) => today <= until;
 
 // ── 권한 오픈: 개강일 오전 9시 (2026-11-27 Vella: 첫 수업 10시보다 1시간 전) ──
