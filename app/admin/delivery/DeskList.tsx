@@ -5,9 +5,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bulkMarkBooksDone, setPickupWhen } from "@/app/actions";
 
-// 불라방 현장 수령(데스크) 명단: 수령 희망 날짜·시간 순 (예전 [현장 명단] 아래 표를 옮겨 왔어요)
+// 불라방 현장 수령(데스크) 명단: 최신 접수순 (예전 [현장 명단] 아래 표를 옮겨 왔어요)
 // 납부 완료(준비) 학생만 체크해서 [수령 완료] 일괄 처리 — 학생이 강의실에서 [교재 받았어요]를 누르는 방식도 그대로예요.
-export type DeskRow = { id: string; name: string; onsite: boolean; depositor: string; klass: string; when: string | null; date: string | null; time: string | null; books: string; status: "pending" | "paid" | "shipped"; bringOld: boolean };
+export type DeskRow = { id: string; name: string; applied: string; onsite: boolean; depositor: string; klass: string; when: string | null; date: string | null; time: string | null; books: string; status: "pending" | "paid" | "shipped"; bringOld: boolean };
 
 const STATUS = { pending: "미납", paid: "준비", shipped: "수령 완료" } as const;
 
@@ -30,7 +30,7 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
         </label>
         <button className="btn !py-2 !text-sm" disabled={ready === 0}>체크한 학생 수령 완료</button>
       </div>
-      <p className="mt-1 text-xs text-slate-500">학생이 고른 수령 희망 날짜·시간 순서예요. {desk}에 미리 준비해 두세요. 미납 학생은 체크에서 빠져요. 수령 날짜는 학생이 바꿀 수 없어요 — 날짜 옆 [바꾸기]로 쌤이 고쳐요.</p>
+      <p className="mt-1 text-xs text-slate-500">최신 접수가 맨 위예요. 수령 희망 날짜를 보고 {desk}에 미리 준비해 두세요. 미납 학생은 체크에서 빠져요. 수령 날짜는 학생이 바꿀 수 없어요 — 날짜 옆 [바꾸기]로 쌤이 고쳐요.</p>
 
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[34rem] text-left text-[15px]">
@@ -38,7 +38,7 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
             <tr className="border-b border-sky-main text-sm text-slate-500">
               <th className="w-8 py-2" />
               <th className="py-2">수령 희망</th>
-              <th className="py-2">이름</th>
+              <th className="py-2">이름 · 접수일</th>
               <th className="py-2">반</th>
               <th className="py-2">교재</th>
               <th className="py-2 text-right">상태</th>
@@ -56,6 +56,7 @@ export default function DeskList({ rows, desk }: { rows: DeskRow[]; desk: string
                   {r.depositor !== r.name && <span className="ml-1 text-xs text-slate-400">({r.depositor})</span>}
                   {r.onsite && <span className="ml-1.5 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">현장</span>}
                   {r.bringOld && <span className="ml-1.5 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-bold text-yellow-800">지난달 교재 지참</span>}
+                  <span className="block text-xs text-slate-400">{r.applied} 접수</span>
                 </td>
                 <td className="py-2 text-sm text-slate-600">{r.klass}</td>
                 <td className="py-2 text-sm text-slate-600">{r.books}</td>

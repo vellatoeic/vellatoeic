@@ -66,11 +66,11 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const reportText = regionLines(reportRows.map((a) => ({ name: a.name, address: a.address })));
   const reportHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...keep, ...(pick === "ship" ? { pick } : {}), report: m }).toString()}#report`;
-  // 현장 수령(데스크): 수령 희망 날짜·시간 순 (미정은 맨 뒤) → 같으면 이름순
+  // 현장 수령(데스크): 최신 접수순 (수령 희망 날짜는 표에 함께 보여요)
   const desk: DeskRow[] = [...online, ...earlyOnsite]
     .filter(isDeskPickup)
-    .sort((a, b) => `${a.pickup_date ?? "9999"} ${a.pickup_time ?? ""}`.localeCompare(`${b.pickup_date ?? "9999"} ${b.pickup_time ?? ""}`) || a.name.localeCompare(b.name, "ko"))
-    .map((a) => ({ id: a.id, name: a.name, onsite: a.kind === "onsite", depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, date: a.pickup_date ?? null, time: a.pickup_time ?? null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)) // 최신 접수가 맨 위 (2026-12-30 Vella)
+    .map((a) => ({ id: a.id, name: a.name, applied: specialDay(new Date(Date.parse(a.created_at) + 9 * 3600000).toISOString().slice(0, 10)), onsite: a.kind === "onsite", depositor: a.depositor, klass: klassOf(a), when: a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}`.trim() : null, date: a.pickup_date ?? null, time: a.pickup_time ?? null, books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as DeskRow["status"], bringOld: a.continuing && a.course === "start" }));
   const academy: Row[] = online
     .filter((a) => a.pickup === "delivery")
     .map((a) => ({ id: a.id, name: a.name, klass: klassOf(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
