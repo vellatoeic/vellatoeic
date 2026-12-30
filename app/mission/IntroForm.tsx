@@ -19,12 +19,13 @@ export default function IntroForm({ intro }: { intro: Intro }) {
   // 전에 고른 경로를 미리 체크해 둬요 (', '로 이은 글 · '기타: …')
   const before = intro.heard_from ? intro.heard_from.split(", ") : [];
   const etcBefore = before.find((h) => h.startsWith(`${HEARD_ETC}:`));
-  const [etc, setEtc] = useState(!!etcBefore);
+  const etcRef = useRef<HTMLInputElement>(null);
   // 접어 두고 누르면 펼쳐요 (2026-12-31 Vella: 스크롤 짧게). 고른 것은 접힌 줄에 보이고, 안 고르고 저장하면 저절로 펼쳐져요.
   const [heard, setHeard] = useState<string[]>(before.map((h) => (h === etcBefore ? HEARD_ETC : h)));
   const [open, setOpen] = useState(false);
   useEffect(() => { if (state.error?.includes("어떻게 알고")) setOpen(true); }, [state]);
-  const chip = "flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#d9edf9] bg-[#f9fdff] px-2.5 py-2 text-[13px] text-sky-ink has-[:checked]:border-sky-deep has-[:checked]:bg-[#e6f4fc] has-[:checked]:font-bold";
+  const row = "flex min-h-[42px] cursor-pointer items-center gap-2.5 px-1 text-sm text-sky-ink has-[:checked]:font-bold";
+  const box = "h-[18px] w-[18px] shrink-0 accent-[#2f8fc7]";
   return (
     <form ref={ref} onSubmit={keep(action)} className="mt-3">
       <div className="grid grid-cols-2 gap-2">
@@ -43,16 +44,19 @@ export default function IntroForm({ intro }: { intro: Intro }) {
           <span className={`flex min-w-0 items-center gap-1 text-[13px] ${heard.length ? "font-bold text-sky-deep" : "text-[#5b88a6]"}`}><span className="truncate">{heard.length ? `${heard[0]}${heard.length > 1 ? ` 외 ${heard.length - 1}` : ""}` : "고르기"}</span><svg viewBox="0 0 12 12" aria-hidden className="h-3 w-3 shrink-0 transition-transform group-open:rotate-180"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
         </summary>
         <div className="px-2 pb-2" onChange={(e) => setHeard([...e.currentTarget.querySelectorAll<HTMLInputElement>("input[name=heard]:checked")].map((x) => x.value))}>
-        <div className="mt-1 grid grid-cols-2 gap-1.5">
-          {HEARD_FROM.map((h) => (
-            <label key={h} className={chip}><input type="checkbox" name="heard" value={h} defaultChecked={before.includes(h)} className="h-4 w-4 shrink-0 accent-[#2f8fc7]" />{h}</label>
-          ))}
-          <label className={chip}><input type="checkbox" name="heard" value={HEARD_ETC} checked={etc} onChange={(e) => setEtc(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#2f8fc7]" />{HEARD_ETC}</label>
-        </div>
-        {etc && <input name="heard_etc" defaultValue={etcBefore ? etcBefore.slice(HEARD_ETC.length + 2).replace(/^-$/, "") : ""} placeholder="어떻게 알게 됐는지 한 줄로 적어 주세요" maxLength={40} className={field} />}
+          {/* 한 줄에 하나씩 세로로 · 기타는 바로 적어요 (적으면 저절로 체크) (2026-12-31 Vella) */}
+          <div className="divide-y divide-[#e6f1f8] border-t border-[#e6f1f8]">
+            {HEARD_FROM.map((h) => (
+              <label key={h} className={row}><input type="checkbox" name="heard" value={h} defaultChecked={before.includes(h)} className={box} />{h}</label>
+            ))}
+            <div className={row}>
+              <label className="flex shrink-0 cursor-pointer items-center gap-2.5"><input ref={etcRef} type="checkbox" name="heard" value={HEARD_ETC} defaultChecked={!!etcBefore} className={box} />{HEARD_ETC}</label>
+              <input name="heard_etc" aria-label="기타: 어떻게 알게 됐는지" defaultValue={etcBefore ? etcBefore.slice(HEARD_ETC.length + 2).replace(/^-$/, "") : ""} onInput={(e) => { if (e.currentTarget.value.trim() && etcRef.current) etcRef.current.checked = true; }} placeholder="직접 적어 주세요" maxLength={40} className="min-w-0 flex-1 border-b-2 border-[#d9edf9] bg-transparent px-1 py-1 text-base text-sky-ink outline-none focus:border-sky-deep sm:text-sm" />
+            </div>
+          </div>
         </div>
       </details>
-      {state.error && <p className="mt-2 text-sm font-bold text-red-600">{state.error}</p>}
+      {state.error && !(heard.length > 0 && state.error.includes("어떻게 알고")) && <p className="mt-2 text-sm font-bold text-red-600">{state.error}</p>}
       {state.ok && <p className="mt-2 text-sm font-bold text-emerald-600">{state.ok}</p>}
       <button disabled={pending} className="mt-2.5 block w-full rounded-[14px] bg-sky-deep py-2.5 font-jua text-base text-white shadow-[0_3px_0_#1f6f9d] disabled:opacity-50">
         {pending ? "저장 중…" : "저장하기"}
