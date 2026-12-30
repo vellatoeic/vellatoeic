@@ -75,7 +75,7 @@ function studentLectureTitle(title: string, both = false) {
   return t || title;
 }
 
-export default async function ClassRoom({ searchParams }: { searchParams: Promise<{ t?: string; expired?: string }> }) {
+export default async function ClassRoom({ searchParams }: { searchParams: Promise<{ t?: string; m?: string; expired?: string }> }) {
   after(() => safe("expireUnpaid", () => expireUnpaid(), null)); // 30분 지난 입금 대기 자동 취소는 화면을 보낸 뒤에 (1분에 한 번, 실패해도 강의실은 열려요)
   const { loggedIn, apps } = await activeStudentApps();
   const profileTodo = loggedIn && apps.length > 0 && ((await safe("class.profile", () => myProfileState(), null))?.steps.length ?? 0) > 0;
@@ -242,7 +242,12 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const allClosed = paid.length > 0 && !paid.some(inWindow) && !apps.some((x) => x.cohort === today.slice(0, 7) || x.cohort === nextMonth);
   const lastClosed = [...paid].sort((x, y) => y.cohort.localeCompare(x.cohort))[0];
   const liveApp = paid.find((a) => a.cohort === cohort && inWindow(a));
-  const { t, expired } = await searchParams;
+  const { t, m, expired } = await searchParams;
+  // 연장권으로 지난달 강의를 보는 학생이 새 달도 신청했으면: 맨 위에서 달을 골라 봐요 (2026-12-30 Vella: 새 달이 메인 · 지난달은 골라서)
+  const oldApp = paid.find((a) => viewable(a) && today > (view.get(a.id)?.end ?? "9999") && paid.some((x) => x.cohort > a.cohort)) ?? null;
+  const newCohort = paid[0]?.cohort ?? "";
+  const sel = !oldApp ? "" : m === oldApp.cohort || m === newCohort ? m : opened(newCohort) ? newCohort : oldApp.cohort;
+  const looking = !!oldApp && sel === oldApp.cohort; // 지난달 강의를 보는 중 → 이번 달 라이브·할 일은 숨겨요
   // 시작반 격일반 이어듣기: 개강 3일 전 ~ 첫 수업일까지 '지난달 교재 챙겨 오기' 카드 (첫 수업일이 지나면 숨김)
   const bringBooks = await safe("bringBooks", async () => {
     for (const a of apps.filter((x) => x.continuing && x.course === "start" && x.status !== "refunded" && x.status !== "cancelled")) {
@@ -264,7 +269,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   // 시간대 탭: 그 달 내 반에 있는 시간대만 (평달 오전·저녁 / 방학 달 오전·오후·저녁, 문풀반·속성반은 저녁 없음)
   // 방학 달(1·2월)은 탭이 없어요: 등록한 시간대 강의 + 교차수강을 신청한 날의 라이브 (2026-12-30 Vella, lib/cross.ts slotOpen)
   const myMoves = paid.some((a) => crossMonth(a.cohort)) ? await safe("myCross", () => listMyCross(paid.map((a) => a.id), today), []) : [];
-  const tabApp = paid.find((a) => !crossMonth(a.cohort) && viewable(a)) ?? (liveApp && !crossMonth(liveApp.cohort) ? liveApp : null);
+  const tabApp = paid.find((a) => !crossMonth(a.cohort) && viewable(a) && (!oldApp || a.cohort === sel)) ?? (liveApp && !crossMonth(liveApp.cohort) ? liveApp : null);
   const tabSlots: TimeSlot[] = tabApp ? slotsFor(tabApp.cohort, tabApp) : ["am", "pm"];
   const ownSlot: TimeSlot = tabApp?.slot ?? liveApp?.slot ?? paid[0]?.slot ?? "am";
   const tab: TimeSlot = t && isTimeSlot(t) && tabSlots.includes(t) ? t : ownSlot;
@@ -320,14 +325,17 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const repickIds = (await safe("pickupRepick", () => getSetting("pickup_repick"), "")).split(",").map((x) => x.trim()).filter(Boolean);
   const repickApp = apps.find((a) => repickIds.includes(a.id) && isDeskPickup(a) && a.status === "paid");
   const repickMin = repickApp ? deskMinDay(repickApp.cohort, today, await safe("cohortFirstDay", () => cohortFirstDay(repickApp.cohort), null)) : "";
-  // 오전/저녁 탭: 지금 수업 중인 달이 방학 달이면 라이브 위가 아니라 지난달(연장권) 강의 칸 안에 둬요 (이번 달 라이브와 헷갈리지 않게)
-  const oldTab = !!tabApp && paid.some((x) => x.cohort > tabApp.cohort);
+  // 새 달 강의실이 열렸으면 볼 수 없는 지난달은 맨 아래 한 줄('내 기록')로 접어요. 연장권 달은 위에서 고른 때만
+  const isPast = (a: (typeof paid)[number]) => !viewable(a) && today > (view.get(a.id)?.end ?? "9999") && paid.some((x) => x.cohort > a.cohort && opened(x.cohort));
+  const pastApps = looking ? [] : paid.filter(isPast);
+  const mainApps = paid.filter((a) => (oldApp ? a.cohort === sel : !isPast(a)))
+    .sort((a, b) => Number(opened(b.cohort)) - Number(opened(a.cohort))); // 아직 안 열린 다음 달은 수업 중인 달 아래로
   const slotTabs = tabApp && (
 
         <div>
           <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
             {tabSlots.map((s) => (
-              <Link key={s} href={`/class?t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
+              <Link key={s} href={`/class?${looking ? `m=${sel}&` : ""}t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
                 <span className="inline-flex items-center gap-1.5"><Icon name={slotIcon(s)} size={20} />{TIME_SLOTS[s]}</span>
               </Link>
             ))}
@@ -336,6 +344,51 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </div>
   );
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
+  // 스티커판 아래로 내린 것 (2026-12-30 Vella: 스티커판 가기 전에 정보가 너무 많아요). 교차수강은 아래 메뉴 막대에 있어요
+  const below = (
+    <div className="space-y-4">
+      {profileTodo && (
+        <Link href="/welcome" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-sky-main bg-white px-4 py-3">
+          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="people" size={24} />내 정보 입력이 남았어요 <span className="text-sm font-normal text-slate-500">· 1분</span></span>
+          <span className="text-sky-main">›</span>
+        </Link>
+      )}
+
+      {/* 작은 바로가기는 한 줄로 (2026-12-15 Vella: 스크롤 줄이기 · 예전에는 카드가 한 줄씩): 모의고사(개인번호가 아직 없는 학생만) · 단어 게임 · 스터디 인증(문풀반 RC) · 첫 수업 미션(남았을 때만) */}
+      {(() => {
+        const now = (ok: (a: (typeof paid)[number]) => boolean) => paid.some((a) => a.cohort === cohort && opened(a.cohort) && ok(a));
+        const tiles: { href: string; icon: string; label: string; hot?: boolean }[] = [
+          ...(missionOpen && latestMission < MISSION_TOTAL ? [{ href: "/mission", icon: "clipboard", label: `첫 수업 미션 ${latestMission}/${MISSION_TOTAL}`, hot: true }] : []),
+          ...(now(vocaEligible) ? [{ href: "/class/voca", icon: "reading", label: "단어 게임" }] : []),
+          ...(now(studyEligible) ? [{ href: "/class/study", icon: "people", label: "스터디 인증" }] : []),
+          ...(!myNo ? [{ href: "/class/scores", icon: "trophy", label: "모의고사 성적" }] : []),
+        ];
+        if (tiles.length === 0) return null;
+        return (
+          <div className="flex gap-2">
+            {tiles.map((t) => (
+              <Link key={t.href} href={t.href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl bg-white px-1.5 py-2.5 text-center shadow-[0_2px_0_#d5ecf9] ${t.hot ? "border-2 border-[#ffd23f]" : ""}`}>
+                <Icon name={t.icon} size={26} />
+                <span className="text-[13px] font-bold leading-tight text-sky-ink">{t.label}</span>
+              </Link>
+            ))}
+          </div>
+        );
+      })()}
+
+      {paid.some((a) => !opened(a.cohort)) && <p className="rounded-2xl bg-sky-soft px-4 py-3 text-sm text-sky-deep">강의 영상은 개강일 이후부터 열람할 수 있어요.</p>}
+
+      {/* 카카오·구글 연결 안내: 로그인 방식이 '둘 다'·'구글·카카오만'이고 아직 연결 안 한 학생에게만 */}
+      {loginInfo.providers.length > 0 && !apps.some((a) => a.account_id) && (
+        <section className="card space-y-3">
+          <p className="font-jua text-xl text-sky-ink">카카오·구글 계정 연결하기</p>
+          <p className="text-sm text-slate-600">한 번 연결하면 다음부터 이름·비밀번호 없이 버튼 하나로 들어와요.</p>
+          <SocialButtons providers={loginInfo.providers} next="/class" link />
+        </section>
+      )}
+
+    </div>
+  );
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
       {repickApp && <PickupRepick id={repickApp.id} name={repickApp.name} month={Number(repickApp.cohort.slice(5))} picked={repickApp.pickup_date ? `${specialDay(repickApp.pickup_date)} ${repickApp.pickup_time ?? ""}`.trim() : "날짜"} minDay={repickMin} minLabel={specialDay(repickMin)} desk={DESK} />}
@@ -404,8 +457,19 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {/* 컴퓨터(1024px 이상): 왼쪽 탭·라이브·특강·오늘의 테스트 / 오른쪽 미션·안내·연결·단톡방 (휴대폰은 위아래 같은 순서) */}
       <div className="space-y-6">
       <div className="space-y-6">
-      {!oldTab && slotTabs}
+      {oldApp && (
+        <nav className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9]" aria-label="강의 달 고르기">
+          {[newCohort, oldApp.cohort].map((c) => (
+            <Link key={c} href={`/class?m=${c}`} scroll={false} aria-current={sel === c ? "page" : undefined} className={`rounded-xl py-2 text-center ${sel === c ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
+              <b className="block font-jua text-lg leading-tight">{Number(c.slice(5, 7))}월 {c === oldApp.cohort ? "다시 보기" : "강의"}</b>
+              <span className={`text-xs ${sel === c ? "text-white/85" : "text-slate-500"}`}>{c === oldApp.cohort ? `${dayLabelKo(view.get(oldApp.id)!.until)}까지` : opened(c) ? "이번 달 수업" : "개강 전"}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+      {slotTabs}
 
+      {!looking && <>
       {liveButton}
 
       {/* 저절로 뜨는 안내 (2026-12-02 Vella): 아직 안 낸 숙제 · 지난 수업 결석. 수업 중인 달 · 납부 완료 · 개강 뒤에만 (lib/studentNudges.ts) */}
@@ -431,18 +495,23 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           chat: chat?.state === "open" ? { url: chat.url, code: chat.code, month: Number(chat.cohort.slice(5, 7)) } : null,
           today,
         });
-        if (nudges.length === 0) return <StudentPopups items={popups} />;
+        // 지금 할 일은 한 줄만 (2026-12-30 Vella: 스티커판 가기 전이 복잡해요). 개강일은 미션 먼저, 그 뒤로는 숙제 → 미션 → 결석
+        const hw = nudges.find((n) => n.kind === "homework"), gone = nudges.find((n) => n.kind === "absent");
+        const ended = today > (view.get(a.id)?.end ?? "9999"); // 종강 뒤에는 재촉하지 않아요
+        const mission = !ended && missionOpen && latestMission < MISSION_TOTAL ? { href: "/mission", icon: "clipboard", title: `첫 수업 미션이 남았어요 (${latestMission}/${MISSION_TOTAL})`, go: "하러 가기 ›" } : null;
+        const work = hw && { href: "#sticker", icon: "homework", title: hw.title, go: "내러 가기 ↓" };
+        const miss = gone && { href: "#sticker", icon: "replay", title: gone.title, go: "다시 보기 ↓" };
+        const todo = today === (schedule.days.filter((d) => !schedule.holidays[d]).sort()[0] ?? "") ? mission ?? work ?? miss : work ?? mission ?? miss;
+        if (!todo) return <StudentPopups items={popups} />;
         return (
-          <div className="space-y-2">
+          <>
             <StudentPopups items={popups} />
-            {nudges.map((n) => (
-              <a key={n.kind} href="#sticker" className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${n.kind === "homework" ? "bg-[#fff7d6] text-[#7d6728]" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
-                <Icon name={n.kind === "homework" ? "homework" : "replay"} size={26} />
-                <span className="min-w-0 flex-1"><b className="block font-jua text-[17px]">{n.title}</b><span className="text-sm opacity-80">{n.sub}</span></span>
-                <span className="shrink-0 text-sm font-bold opacity-70">스티커판 ↓</span>
-              </a>
-            ))}
-          </div>
+            <Link href={todo.href} className="flex items-center gap-2.5 rounded-2xl bg-[#fff7d6] px-4 py-3 text-[#7d6728]">
+              <Icon name={todo.icon} size={24} />
+              <b className="min-w-0 flex-1 text-[15px]">{todo.title}</b>
+              <span className="shrink-0 text-sm font-bold opacity-80">{todo.go}</span>
+            </Link>
+          </>
         );
       })()}
 
@@ -509,49 +578,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         <BookReceivedPopup key={a.id} id={a.id} desk={DESK} today={today} when={a.pickup_date ? `${specialDay(a.pickup_date)} ${a.pickup_time ?? ""}` : undefined} />
       ))}
 
-      </div>
-      <div className="space-y-6">
-      {profileTodo && (
-        <Link href="/welcome" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-sky-main bg-white px-4 py-3">
-          <span className="inline-flex items-center gap-2 font-bold text-sky-ink"><Icon name="people" size={24} />내 정보 입력이 남았어요 <span className="text-sm font-normal text-slate-500">· 1분</span></span>
-          <span className="text-sky-main">›</span>
-        </Link>
-      )}
-
-      {/* 작은 바로가기는 한 줄로 (2026-12-15 Vella: 스크롤 줄이기 · 예전에는 카드가 한 줄씩): 모의고사(개인번호가 아직 없는 학생만) · 단어 게임 · 스터디 인증(문풀반 RC) · 첫 수업 미션(남았을 때만) */}
-      {(() => {
-        const now = (ok: (a: (typeof paid)[number]) => boolean) => paid.some((a) => a.cohort === cohort && opened(a.cohort) && ok(a));
-        const tiles: { href: string; icon: string; label: string; hot?: boolean }[] = [
-          ...(missionOpen && latestMission < MISSION_TOTAL ? [{ href: "/mission", icon: "clipboard", label: `첫 수업 미션 ${latestMission}/${MISSION_TOTAL}`, hot: true }] : []),
-          ...(now(vocaEligible) ? [{ href: "/class/voca", icon: "reading", label: "단어 게임" }] : []),
-          ...(now(studyEligible) ? [{ href: "/class/study", icon: "people", label: "스터디 인증" }] : []),
-          ...(paid.some((x) => crossAllowed(x)) ? [{ href: "/class/cross", icon: "calendar", label: "교차수강 신청" }] : []),
-          ...(!myNo ? [{ href: "/class/scores", icon: "trophy", label: "모의고사 성적" }] : []),
-        ];
-        if (tiles.length === 0) return null;
-        return (
-          <div className="flex gap-2">
-            {tiles.map((t) => (
-              <Link key={t.href} href={t.href} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl bg-white px-1.5 py-2.5 text-center shadow-[0_2px_0_#d5ecf9] ${t.hot ? "border-2 border-[#ffd23f]" : ""}`}>
-                <Icon name={t.icon} size={26} />
-                <span className="text-[13px] font-bold leading-tight text-sky-ink">{t.label}</span>
-              </Link>
-            ))}
-          </div>
-        );
-      })()}
-
-      {paid.some((a) => !opened(a.cohort)) && <p className="rounded-2xl bg-sky-soft px-4 py-3 text-sm text-sky-deep">강의 영상은 개강일 이후부터 열람할 수 있어요.</p>}
-
-      {/* 카카오·구글 연결 안내: 로그인 방식이 '둘 다'·'구글·카카오만'이고 아직 연결 안 한 학생에게만 */}
-      {loginInfo.providers.length > 0 && !apps.some((a) => a.account_id) && (
-        <section className="card space-y-3">
-          <p className="font-jua text-xl text-sky-ink">카카오·구글 계정 연결하기</p>
-          <p className="text-sm text-slate-600">한 번 연결하면 다음부터 이름·비밀번호 없이 버튼 하나로 들어와요.</p>
-          <SocialButtons providers={loginInfo.providers} next="/class" link />
-        </section>
-      )}
-
+      </>}
       {showGift && cohort && <GiftDraw initial={myDraw} month={Number(cohort.slice(5, 7))} channelUrl={kakaoChannel} />}
 
       {/* 단톡방 카드는 강의실에서 뺐어요 (2026-12-02 Vella). 학생 첫 화면에는 그대로 있어요 */}
@@ -559,46 +586,25 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       </div>
       </div>
 
-      {paid.map((a) => {
+      {[...mainApps, null, ...pastApps].map((a) => {
+        if (!a) return looking ? null : <div key="below">{below}</div>;
         // 강의 목록은 고른 시간대(☀️/🌙) 강의만 보여요. 구분 없는 예전 강의는 둘 다에 보여요.
         // 열람 기간이 지난 신청은 강의 목록을 보여주지 않아요 (스티커판 등 기록은 보기만)
         const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (crossMonth(a.cohort) && a.slot ? slotOpen(a, l, myMoves, today) : !l.slot || l.slot === tab)) : [];
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
-        // 새 달 강의실이 열렸으면 끝난 달은 한 줄로 접어요 (연장권이 있으면 '다시 보기', 없으면 '기록')
-        const past = !!w && today > w.end && paid.some((x) => x.cohort > a.cohort && opened(x.cohort));
+        const past = pastApps.includes(a);
         const section = (
-          <section key={a.id} className="card !px-1.5 max-sm:-mx-2.5 sm:!px-6">{/* 휴대폰: 상자가 여러 겹이라 겹마다 양옆 여백을 줄여요 (2026-12-04 Vella: 한눈에 안 들어와요) */}
-            <div className="flex flex-wrap items-center gap-2">
+          <section key={a.id} className="card !px-1.5 !pt-2 max-sm:-mx-2.5 sm:!px-6">{/* 휴대폰: 상자가 여러 겹이라 겹마다 양옆 여백을 줄여요 (2026-12-04 Vella: 한눈에 안 들어와요) */}
+            {/* 스티커판 제목에 월·반이 있어서, 여러 신청이 함께 보일 때만 */}
+            {(past || mainApps.length > 1) && <div className="mt-3 px-2 flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-sky-main px-3 py-1 text-sm font-bold text-sky-ink">{cohortLabel(a.cohort)}</span>
               <h2 className="font-jua text-2xl text-sky-ink">
                 {COURSES[a.course].label} {TRACKS[a.track]}
               </h2>
-            </div>
-            {oldTab && a.id === tabApp?.id && viewable(a) && <div className="mt-3">{slotTabs}</div>}
+            </div>}
             {/* 컴퓨터: 왼쪽 스티커판(휴대폰 크기 그대로, 이미지 저장용) / 오른쪽 LC 음원·지난 강의. 휴대폰은 음원 → 스티커판 → 강의 순서 그대로 */}
             <div className="lg:mt-2">
-            <div>
-            {(() => {
-              const box = audioBoxes.get(a.id);
-              if (!box?.period || today > box.period.end) return null;
-              const [, m, d] = box.period.end.split("-").map(Number);
-              const left = dayDiff(today, box.period.end);
-              if (today < box.period.start || !opened(a.cohort)) {
-                const [, sm, sd] = box.period.start.split("-").map(Number);
-                const openAt = opensAt.get(a.cohort);
-                const from = today < box.period.start || !openAt ? `${sm}/${sd}` : openLabel(openAt);
-                return <p className="mt-4 rounded-2xl bg-sky-soft p-4 text-sm text-slate-600"><Icon name="headphones" size={20} className="mr-1" />LC 음원은 {from}부터 종강일({m}/{d})까지 받을 수 있어요.</p>;
-              }
-              return (
-                // LC 음원은 자료실(/class/files)로 옮겼어요 (2026-12-15 Vella). 강의실에는 가는 길 한 줄만
-                <Link id="lc-audio" href="/class/files" className="mt-4 flex items-center justify-between gap-2 rounded-2xl bg-sky-soft px-4 py-3">
-                  <span className="flex items-center gap-1.5 font-bold text-sky-ink"><Icon name="headphones" size={22} />LC 음원 {box.list.length}개 <span className={`text-xs font-normal ${left <= 3 ? "font-bold text-red-500" : "text-slate-500"}`}>· {m}/{d}까지</span></span>
-                  <span className="shrink-0 text-sm font-bold text-sky-deep">자료실에서 받기 ›</span>
-                </Link>
-              );
-            })()}
-            </div>
             <div>
             <div id="sticker" className="scroll-mt-20" />
             {(() => {
@@ -633,6 +639,27 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
               />;
             })()}
             </div>
+            <div>
+            {(() => {
+              const box = audioBoxes.get(a.id);
+              if (!box?.period || today > box.period.end) return null;
+              const [, m, d] = box.period.end.split("-").map(Number);
+              const left = dayDiff(today, box.period.end);
+              if (today < box.period.start || !opened(a.cohort)) {
+                const [, sm, sd] = box.period.start.split("-").map(Number);
+                const openAt = opensAt.get(a.cohort);
+                const from = today < box.period.start || !openAt ? `${sm}/${sd}` : openLabel(openAt);
+                return <p className="mt-4 rounded-2xl bg-sky-soft p-4 text-sm text-slate-600"><Icon name="headphones" size={20} className="mr-1" />LC 음원은 {from}부터 종강일({m}/{d})까지 받을 수 있어요.</p>;
+              }
+              return (
+                // LC 음원은 자료실(/class/files)로 옮겼어요 (2026-12-15 Vella). 강의실에는 가는 길 한 줄만
+                <Link id="lc-audio" href="/class/files" className="mt-4 flex items-center justify-between gap-2 rounded-2xl bg-sky-soft px-4 py-3">
+                  <span className="flex items-center gap-1.5 font-bold text-sky-ink"><Icon name="headphones" size={22} />LC 음원 {box.list.length}개 <span className={`text-xs font-normal ${left <= 3 ? "font-bold text-red-500" : "text-slate-500"}`}>· {m}/{d}까지</span></span>
+                  <span className="shrink-0 text-sm font-bold text-sky-deep">자료실에서 받기 ›</span>
+                </Link>
+              );
+            })()}
+            </div>
             <div className="lg:col-start-2 lg:row-start-2">
             {phase === "extended" && w && (
               <div className="mt-6 rounded-2xl bg-emerald-50 p-3 text-center text-sm">
@@ -648,9 +675,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         if (!past) return section;
         return (
           <details key={a.id} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_2px_0_#d5ecf9] [&::-webkit-details-marker]:hidden">
-              <Icon name={viewable(a) ? "replay" : "book"} size={28} />
-              <span className="min-w-0 flex-1"><b className="block font-jua text-lg text-sky-ink">{Number(a.cohort.slice(5, 7))}월 {COURSES[a.course].label} {viewable(a) ? "강의 다시 보기" : "내 기록"}</b><span className="text-sm text-slate-500">{viewable(a) ? `연장권 · ${dayLabelKo(w.until)}까지` : "스티커판만 볼 수 있어요"}</span></span>
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_2px_0_#d5ecf9] [&::-webkit-details-marker]:hidden">
+              <Icon name="book" size={24} />
+              <b className="min-w-0 flex-1 text-[15px] text-sky-ink">{Number(a.cohort.slice(5, 7))}월 {COURSES[a.course].label} 내 기록</b>
               <span className="text-sm text-slate-400 group-open:hidden">펼치기 ▾</span><span className="hidden text-sm text-slate-400 group-open:inline">접기 ▴</span>
             </summary>
             <div className="mt-3">{section}</div>

@@ -337,14 +337,6 @@ export default function StickerBoard({
   return (
     <section className="sticker-phone relative mx-auto mt-4 w-full max-w-[390px] lg:max-w-[640px] overflow-hidden rounded-[32px] border-[4px] sm:border-[10px] border-white bg-[#eef8fe] shadow-[0_18px_40px_rgba(31,90,128,.18)]">
       {complete && <Confetti />}
-      <header className="relative z-[1] flex items-center justify-between border-b border-[#cfe9f8] bg-[#eef8fe]/95 px-4 py-3">
-        <div>
-          <small className="block font-jua text-[11px] text-[#7aa3bd]">토익의 시작</small>
-          <strong className="inline-flex items-center gap-1 font-jua text-[21px] font-normal text-[#1f5a80]">vella_toeic <Cloud className="h-5 w-auto fill-sky-main" /></strong>
-        </div>
-        <span className="rounded-full bg-[#9fd8f5] px-3 py-2 text-[13px] font-bold text-[#1f5a80]">강의실</span>
-      </header>
-
       <main className="relative z-[1] px-1.5 pb-[22px] pt-[18px] sm:px-[14px] lg:px-6 lg:pb-7">
         <h2 className="text-center font-jua text-[26px] font-normal text-[#1f5a80]">{firstName}님의 {monthName} 스티커판</h2>
         <p className="mt-1 text-center text-[13px] text-[#6b93ad]">{classSummary}</p>
