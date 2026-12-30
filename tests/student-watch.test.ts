@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseWatch, putWatch, watchItems } from "../lib/studentWatch";
+import { firstWeek, givenName, inviteDays, parseWatch, putWatch, watchItems } from "../lib/studentWatch";
 
 const app = (id: string, name: string, o = {}) => ({ id, name, cohort: "2027-01", status: "paid", created_at: `2026-12-3${id}T00:00:00Z`, student_no: null as string | null, ...o });
 const base = { promo: { cohort: "2027-01", course: "start" as const, amount: 5000, names: ["홍길동"] }, notes: new Map([["111111", "특이사항: 메모"]]), month: "2026-12", noteMonths: ["2027-01"] };
@@ -17,3 +17,11 @@ test("확인 끝이면 빠지고, 다시 적으면 나와요", () => {
   assert.equal(watchItems({ ...base, list: putWatch(done, { cohort: "2027-01", name: "홍 길동", note: "a" }), apps: [] })[0].notes.length, 2);
 });
 test("깨진 값은 빈 목록", () => { assert.deepEqual(parseWatch("{x"), []); assert.deepEqual(parseWatch('[{"name":1}]'), []); });
+test("첫 주 교차수강 안내: 첫 주 수업일 중 내일부터, 신청한 날은 빼요", () => {
+  const days = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-11"];
+  assert.deepEqual(firstWeek(days), days.slice(0, 4));
+  assert.deepEqual(firstWeek(["2027-01-10", "2027-01-11"]), ["2027-01-10"]);
+  assert.deepEqual(inviteDays(days, new Set(["2027-01-06"]), "2027-01-04"), ["2027-01-05", "2027-01-07"]);
+  assert.deepEqual(inviteDays(days, new Set(), "2027-01-08"), []);
+  assert.deepEqual(["홍길동", "김벨", "남궁길동"].map(givenName), ["길동", "김벨", "길동"]);
+});

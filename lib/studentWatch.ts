@@ -2,11 +2,12 @@
 // 신청 전에도 이름으로 적어 둬요 (settings student_watch, 이름은 코드에 쓰지 않아요).
 // 후기 이벤트 할인 명단(book_promo)과 특이사항이 있는 신청 학생은 자동으로 함께 나와요.
 import type { BookPromo } from "./promo";
+import { isTimeSlot, type TimeSlot } from "./config";
 
 export const WATCH_KEY = "student_watch";
-export type WatchEntry = { cohort: string; name: string; note: string; done?: boolean };
+export type WatchEntry = { cohort: string; name: string; note: string; done?: boolean; cross?: TimeSlot };
 type App = { id: string; name: string; cohort: string; status: string; created_at: string; discount?: number | null; student_no?: string | null };
-export type WatchItem<A extends App = App> = { cohort: string; name: string; notes: string[]; app: A | null };
+export type WatchItem<A extends App = App> = { cohort: string; name: string; notes: string[]; app: A | null; cross?: TimeSlot };
 
 const nk = (s: string) => s.replace(/\s+/g, "");
 const same = (a: { cohort: string; name: string }, b: { cohort: string; name: string }) => a.cohort === b.cohort && nk(a.name) === nk(b.name);
@@ -14,7 +15,7 @@ const same = (a: { cohort: string; name: string }, b: { cohort: string; name: st
 export function parseWatch(raw: string): WatchEntry[] {
   try {
     const l = JSON.parse(raw || "[]") as WatchEntry[];
-    return Array.isArray(l) ? l.filter((e) => /^\d{4}-\d{2}$/.test(e?.cohort) && typeof e.name === "string" && !!nk(e.name)).map((e) => ({ ...e, note: typeof e.note === "string" ? e.note : "" })) : [];
+    return Array.isArray(l) ? l.filter((e) => /^\d{4}-\d{2}$/.test(e?.cohort) && typeof e.name === "string" && !!nk(e.name)).map((e) => ({ ...e, note: typeof e.note === "string" ? e.note : "", cross: isTimeSlot(e.cross ?? "") ? e.cross : undefined })) : [];
   } catch { return []; }
 }
 // 같은 달·같은 이름은 하나만 (다시 적으면 메모가 바뀌고 '확인 끝'이 풀려요)
@@ -30,8 +31,20 @@ export function watchItems<A extends App>(p: { list: WatchEntry[]; promo: BookPr
     if (!it) out.push((it = { cohort, name, notes: [], app: live.filter((a) => same(a, { cohort, name })).sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null }));
     if (note && !it.notes.includes(note)) it.notes.push(note);
   };
-  for (const e of p.list) add(e.cohort, e.name, e.note);
+  for (const e of p.list) { add(e.cohort, e.name, e.note); const it = out.find((x) => same(x, e)); if (it) it.cross = e.cross; }
   for (const n of p.promo?.names ?? []) add(p.promo!.cohort, n, `후기 이벤트 ${p.promo!.amount.toLocaleString("ko-KR")}원 할인`);
   for (const a of live) if (p.noteMonths.includes(a.cohort) && a.student_no && p.notes.get(a.student_no)) add(a.cohort, a.name, p.notes.get(a.student_no)!);
   return out.sort((a, b) => Number(!!b.app) - Number(!!a.app) || (b.app?.created_at ?? "").localeCompare(a.app?.created_at ?? ""));
 }
+
+// ── 첫 주 교차수강 안내 팝업 (2026-12-30 Vella): 첫 주에 다른 시간대로 오고 싶다고 미리 말한 학생에게 등록이 끝난 뒤 알려요 ──
+export const givenName = (n: string) => (/^[가-힣]{3,4}$/.test(n) ? n.slice(n.length === 4 ? 2 : 1) : n);
+/** 첫 수업이 있는 주(월~일)의 수업일 */
+export function firstWeek(days: string[]): string[] {
+  const d = [...new Set(days)].sort();
+  if (d.length === 0) return [];
+  const t = Date.parse(`${d[0]}T00:00:00Z`), end = new Date(t + ((7 - new Date(t).getUTCDay()) % 7) * 86400000).toISOString().slice(0, 10);
+  return d.filter((x) => x <= end);
+}
+/** 아직 신청할 수 있는데 신청하지 않은 첫 주 수업일 (전날까지 신청) */
+export const inviteDays = (days: string[], taken: Set<string>, today: string) => firstWeek(days).filter((d) => d > today && !taken.has(d));

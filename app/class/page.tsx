@@ -1,5 +1,6 @@
 import { crossEligible } from "@/lib/cross";
 import Link from "next/link";
+import CrossInvite from "@/components/CrossInvite";
 import { studentNudges, studentPopups } from "@/lib/studentNudges";
 import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo, answerSetName, answerSetCourse } from "@/lib/homeworkFormat";
@@ -317,6 +318,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   return (
     <div className="stagger mx-auto max-w-[680px] space-y-6 pt-8">
       {repickApp && <PickupRepick id={repickApp.id} name={repickApp.name} month={Number(repickApp.cohort.slice(5))} picked={repickApp.pickup_date ? `${specialDay(repickApp.pickup_date)} ${repickApp.pickup_time ?? ""}`.trim() : "날짜"} minDay={repickMin} minLabel={specialDay(repickMin)} desk={DESK} />}
+      <CrossInvite apps={apps} />
       {apps.some((a) => a.receipt_status === "retry") && <RemindPopup storageKey={`vella-receipt-popup:${today}`} title="수강증을 다시 올려 주세요" body={"전에 올린 사진이 YBM 수강증 화면이 아니었어요.\n안내된 수강증(파란 카드)을 확인하고 다시 올려 주세요."} href="/class/receipt" cta="수강증 다시 올리기" />}
       {apps.some((a) => a.receipt_status === "retry") && (
         <Link href="/class/receipt" className="block rounded-3xl border-2 border-red-300 bg-red-50 p-4 text-center">

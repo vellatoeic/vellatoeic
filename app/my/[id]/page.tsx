@@ -1,6 +1,7 @@
 import { DESK, DESK_OPEN, EARLY_PATH, isDeskPickup, deskDay } from "@/lib/config";
 import Icon from "@/components/Icon";
 import Link from "next/link";
+import CrossInvite from "@/components/CrossInvite";
 import { notFound } from "next/navigation";
 import { todayKST, BOOKS, CLASSROOM, COURSES, KINDS, TRACKS, cohortLabel, pickupLabel, slotLabel, won } from "@/lib/config";
 import { getApplication, getSetting } from "@/lib/db";
@@ -73,6 +74,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
 
   return (
     <div className="stagger wide space-y-6 pt-8">
+      {isMine && <CrossInvite apps={[a]} />}
       {preview && (
         <div className="space-y-2 rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-800">
           <p>관리자 미리보기예요. 예시 학생이라 신청은 저장되지 않아요.</p>

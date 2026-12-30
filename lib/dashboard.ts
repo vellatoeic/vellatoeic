@@ -37,6 +37,7 @@ export async function currentClassApp(apps: Application[], today = todayKST()): 
 }
 
 export type Dashboard = {
+  apps: Application[]; // 이 학생의 유효한 신청 전부 (다음 달 신청 포함)
   app: Application;
   name: string; // 성을 뺀 이름 (예: 지은)
   cohortMonth: number;
@@ -116,6 +117,7 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
   const myHomework = stamps.homework.filter((s) => s.app_id === app.id && days.includes(s.day) && isHomeworkStickerEligible(s.day, s.created_at));
 
   return {
+    apps,
     app,
     name: app.name.length > 1 ? app.name.slice(1) : app.name,
     cohortMonth: Number(cohort.slice(5, 7)),
