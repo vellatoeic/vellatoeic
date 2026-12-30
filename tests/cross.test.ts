@@ -9,7 +9,9 @@ import { crossAllowed, crossDays, slotOpen, noShows, checkCross, crossEligible, 
 const app = (id: string, o: Partial<CrossApp> = {}): CrossApp => ({ id, cohort: "2027-01", kind: "onsite", course: "start", track: "all", slot: "am", status: "paid", ...o });
 const all = () => undefined; // 수업일을 모르면 매일 오는 것으로 세요
 
-test("대상: 방학 달 · 현장 · 납부 완료만", () => {
+test("대상: 2027년 1월부터 매달 · 현장 · 납부 완료만", () => {
+  assert.equal(crossEligible(app("a", { cohort: "2027-03" })), true);
+  assert.deepEqual(crossSlots(app("a", { cohort: "2027-03", course: "solve" })), ["pm"]); // 평달은 저녁에도 문풀반이 있어요
   assert.equal(crossEligible(app("a")), true);
   assert.equal(crossEligible(app("a", { cohort: "2026-12" })), false);
   assert.equal(crossEligible(app("a", { kind: "online" })), false);

@@ -4,7 +4,7 @@ import { parseBankSms, sameName, type ParsedDeposit } from "./bankSms";
 import { BOOK_PRICE, SHIPPING_FEE } from "./config";
 import { isPromoDeposit, parsePromo, PROMO_KEY } from "./promo";
 import { expireUnpaid, revivable } from "./cancellations";
-import { getSetting, createDepositEvent, listDepositEvents, listApplications, listSpecialRegistrations, listWaitingDepositEvents, listWaitingDeposits, listYbmOrders, updateApplications, updateDepositEvent, updateOnsiteRegistrations, updateYbmOrders, type DepositEvent } from "./db";
+import { getSetting, createDepositEvent, listOpenDepositEvents, listApplications, listSpecialRegistrations, listWaitingDepositEvents, listWaitingDeposits, listYbmOrders, updateApplications, updateDepositEvent, updateOnsiteRegistrations, updateYbmOrders, type DepositEvent } from "./db";
 
 // ── 입금 문자 자동 확인 ─────────────────────────
 // 아이폰 단축어가 은행 입금 문자를 /api/bank-sms 로 보내면 여기서 처리해요.
@@ -176,7 +176,7 @@ export async function settleWaitingDeposits(apps: { id: string; name: string; de
 // '확인 필요'(후보 여러 명)로 남은 교재비 입금의 후보들: 입금자명·금액이 같은 입금 대기 신청·주문.
 // 관리자가 [납부 확인]하거나 [취소 처리]할 때까지 30분 자동 취소에서 빼요.
 export async function reviewHolds(): Promise<{ apps: Set<string>; orders: Set<string>; byEvent: Map<string, { kind: "app" | "ybm"; id: string; name: string; label: string }[]> }> {
-  const events = (await listDepositEvents(200)).filter((e) => e.target === "book" && e.result === "review");
+  const events = (await listOpenDepositEvents()).filter((e) => e.target === "book" && e.result === "review");
   const apps = new Set<string>(), orders = new Set<string>();
   const byEvent = new Map<string, { kind: "app" | "ybm"; id: string; name: string; label: string }[]>();
   if (events.length === 0) return { apps, orders, byEvent };

@@ -39,6 +39,7 @@ export type ReceiptResult = {
   receiptName?: string | null; // 수강증 수강생 칸에서 읽은 이름 (올린 본인 확인 창에만 보여줘요)
   notReceipt?: boolean; // 수강증 카드(수강생·강사·수강시간 칸)가 안 보이는 다른 화면 → 경고 창 (2026-12-01)
   channel?: string; // 벨라토익 수강증 같은데 못 읽어 막혔을 때만: 카톡 채널 주소 (3번째 실패부터 화면에 보여요)
+  busy?: boolean; // 다른 학생 수강증을 읽는 중 → 화면이 자동으로 다시 보내요
   schedules?: string[]; // classes와 같은 순서: [일정표] 기준 그 반 수업 기간 (예: 수업 12/1(화) ~ 12/24(목) · 16회)
 };
 
@@ -77,6 +78,8 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
   else {
     const out = await ocrReceipt(bytes, file.type);
     ocr_ms = out.ms;
+    // 한꺼번에 몰려 차례가 안 왔으면(개강일) 학생 화면이 조용히 다시 보내요. 마지막 시도면 아래처럼 선생님 확인으로
+    if (!out.ok && out.reason === "ocr_busy" && fd.get("last") !== "1") return { status: "error", busy: true, message: "", classes: [], kind: null };
     if (!out.ok) {
       outcome = "review";
       message = UNREADABLE;

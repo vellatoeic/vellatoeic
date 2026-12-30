@@ -46,7 +46,13 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
       const blob = await shrink(file);
       const fd = new FormData();
       fd.set("receipt", new File([blob], blob.type === "image/jpeg" ? "receipt.jpg" : file.name, { type: blob.type || file.type }));
-      const r = await readReceiptAction(fd);
+      let r = await readReceiptAction(fd);
+      // 한꺼번에 몰리면 잠깐 뒤 자동으로 다시 보내요 (최대 2번 더, 마지막에도 안 되면 선생님 확인)
+      for (let again = 1; r.busy && again <= 2; again++) {
+        await new Promise((ok) => setTimeout(ok, 2000 + Math.random() * 6000));
+        if (again === 2) fd.set("last", "1");
+        r = await readReceiptAction(fd);
+      }
       onResult(r);
       if (r.status === "match" && !(r.kind === "online" && kind === "onsite")) setConfirming(true);
       if (r.notReceipt || r.status === "reject") { setWarning(true); setFails((n) => n + 1); } // 다른 화면을 올렸어요 → 경고 창

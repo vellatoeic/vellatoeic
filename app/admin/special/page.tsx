@@ -5,7 +5,7 @@ import { reviewPassesOfLecture, reviewImageUrls, purgeReviewImages, REVIEW_KEEP_
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
-import { listApplications, expireSpecialDeposits, listDepositEvents, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, listWaitingDeposits, isPreview, type SpecialLecture, type SpecialRegistration } from "@/lib/db";
+import { listApplications, expireSpecialDeposits, listDepositEvents, listOpenDepositEvents, listSpecialLectures, listSpecialMaterials, listSpecialRegistrations, listWaitingDeposits, isPreview, type SpecialLecture, type SpecialRegistration } from "@/lib/db";
 import { cleanupSpecialFiles, publishSpecials, markDepositRefunded, addSpecialLecture, bulkSpecialOnsite, removeSpecialLecture, removeSpecialMaterial, removeSpecialRegistration, resolveDepositEvent, saveSpecialLecture, grantReviewPass } from "@/app/actions";
 import { DEPOSIT_MINUTES, DEPOSIT_LABEL, SPECIAL_DEPOSIT, won, type DepositStatus } from "@/lib/config";
 import SmsTest from "./SmsTest";
@@ -109,7 +109,7 @@ export default async function SpecialAdminPage({ searchParams }: { searchParams:
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
   const { old, cleaned } = await searchParams;
   await expireSpecialDeposits(DEPOSIT_MINUTES);
-  const [events, depositEvents, waitingDeposits, apps, refundsDue] = await Promise.all([listSpecialLectures(), listDepositEvents(20), listWaitingDeposits(), listApplications(), specialRefundsDue()]);
+  const [events, depositEvents, waitingDeposits, apps, refundsDue] = await Promise.all([listSpecialLectures(), listDepositEvents(20).then(async (r) => [...r, ...(await listOpenDepositEvents()).filter((e) => !r.some((x) => x.id === e.id))]), listWaitingDeposits(), listApplications(), specialRefundsDue()]);
   const refunded = new Set(apps.filter((a) => a.status === "refunded").map((a) => a.id));
   // 후기 캡처는 특강 3일 뒤 자동 삭제 (이 화면을 열 때)
   await safe("special.reviewPurge", () => purgeReviewImages(events.filter((e) => e.review_required && shiftDay(e.event_date, REVIEW_KEEP_DAYS) < todayKST()).map((e) => e.id)), 0);

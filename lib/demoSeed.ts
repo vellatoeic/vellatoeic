@@ -119,4 +119,21 @@ async function seed() {
       }
     }
   }
+
+  // 개강일 몰림 시험용 (VELLA_DEMO_LOAD=인원): 이번 달 여러 반 학생을 '입금 대기'로 만들어요. 5명마다 1명 불라방, 같은 이름·금액 2쌍
+  const load = Number(process.env.VELLA_DEMO_LOAD ?? 0);
+  if (load > 0) {
+    const kinds = [["start", "all", ["concept", "start_rc", "lc1"], 30000], ["solve", "all", ["solve_rc1", "lc1"], 20000], ["intensive", "all", ["concept", "start_rc", "solve_rc1", "lc1"], 40000], ["start", "alt_mw", ["concept", "start_rc", "lc1"], 30000], ["start", "lc", ["lc1"], 10000]] as const;
+    const L = "가나다라마바사아자차카타파하";
+    for (let n = 0; n < load; n++) {
+      const [course, track, books, amount] = kinds[n % kinds.length];
+      const slot = course === "start" ? (["am", "af", "pm"] as const)[n % 3] : (["am", "af"] as const)[n % 2];
+      const name = `시${L[Math.floor(n / 14) % 14]}${L[n % 14]}`;
+      await createApplication({
+        cohort, kind: n % 5 === 3 ? "online" : "onsite", course, track, continuing: false, slot, pickup_date: null, pickup_time: null,
+        books: [...books], pickup: "classroom", name: n >= load - 2 ? `시가${L[(n - load + 2)]}` : name, phone: `0107000${String(n).padStart(4, "0")}`, depositor: n >= load - 2 ? `시가${L[n - load + 2]}` : name, address: null,
+        amount: n >= load - 2 ? kinds[n - load + 2][3] : amount, pin_hash: hashPin("1234"), student_no: String(300000 + n),
+      });
+    }
+  }
 }

@@ -40,7 +40,7 @@ export default async function CrossAdmin({ searchParams }: { searchParams: Promi
       </form>
     </>
   );
-  if (!cohort) return <div className="space-y-5 pt-8">{head}<p className="card text-center text-slate-500">교차수강 신청은 방학 시간표 달(1 · 2월)에만 받아요. 지금은 해당하는 달이 없어요.</p></div>;
+  if (!cohort) return <div className="space-y-5 pt-8">{head}<p className="card text-center text-slate-500">교차수강 신청은 2027년 1월 수업부터 받아요.</p></div>;
 
   const apps = (await listCohortApplications(cohort)).filter(crossEligible) as CrossApp[];
   const byId = new Map((await listCohortApplications(cohort)).map((a) => [a.id, a]));

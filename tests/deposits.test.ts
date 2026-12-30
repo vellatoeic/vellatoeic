@@ -214,3 +214,15 @@ test("인강 주문보다 먼저 온 1만 4천 원도 주문이 들어오면 연
   assert.equal(await linkWaitingDeposit({ kind: "ybm", id, depositor: "인강먼저", amount: 14000 }), "linked");
   assert.equal((await getYbmOrder(id))?.status, "paid");
 });
+
+test("입금이 하루에 60건 몰려도 먼저 온 '확인 필요' 입금이 목록에서 사라지지 않아요 (2026-12-31)", async () => {
+  const { createDepositEvent, listOpenDepositEvents, listDepositEvents, updateDepositEvent } = await import("@/lib/db");
+  const base = { target: "book" as const, amount: 30000, registration_id: null, application_id: null, ybm_order_id: null };
+  await createDepositEvent({ ...base, name: "몰림먼저", result: "review" });
+  await new Promise((r) => setTimeout(r, 5));
+  for (let i = 0; i < 60; i++) await createDepositEvent({ ...base, name: "몰림뒤", result: "matched" });
+  assert.equal((await listDepositEvents(50)).some((e) => e.name === "몰림먼저"), false); // 예전 방식이면 안 보였어요
+  const open = (await listOpenDepositEvents()).find((e) => e.name === "몰림먼저");
+  assert.ok(open);
+  await updateDepositEvent(open!.id, { result: "dismissed" });
+});

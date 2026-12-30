@@ -1352,6 +1352,15 @@ export async function listDepositEvents(limit = 50): Promise<DepositEvent[]> {
   return [...mem.depositEvents].sort((a, b) => b.received_at.localeCompare(a.received_at)).slice(0, limit);
 }
 
+// 쌤이 처리해야 하는 입금(확인 필요 · 학생 못 찾음)은 개수 제한 없이 모두: 입금이 몰려도 먼저 온 것이 화면에서 밀려나지 않게 (2026-12-31)
+export async function listOpenDepositEvents(): Promise<DepositEvent[]> {
+  if (sb) {
+    const db = sb;
+    return allRows<DepositEvent>((from, to) => db.from("deposit_events").select("*").in("result", ["review", "unmatched"]).order("received_at", { ascending: false }).order("id").range(from, to));
+  }
+  return mem.depositEvents.filter((e) => e.result === "review" || e.result === "unmatched").sort((a, b) => b.received_at.localeCompare(a.received_at));
+}
+
 // 신청서를 기다리는 입금 (최근 n일)
 export async function listWaitingDepositEvents(days = 14): Promise<DepositEvent[]> {
   const since = new Date(Date.now() - days * 86400000).toISOString();

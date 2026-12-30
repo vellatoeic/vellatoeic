@@ -10,7 +10,7 @@ import { countOcr } from "./usage";
 export async function ocrReceipt(bytes: Uint8Array, mimeType: string) {
   const started = Date.now();
   const out = await readReceiptText(tesseractOcr, { bytes, mimeType, enough: receiptReadEnough }); // 필요한 칸이 다 읽히면 남은 읽기를 건너뛰어요 (lib/receipt/enough.ts)
-  await countOcr().catch(() => {});
+  if (out.ok || out.reason !== "ocr_busy") await countOcr().catch(() => {}); // 줄만 서다 돌아간 것은 세지 않아요
   return { ...out, ms: Date.now() - started };
 }
 

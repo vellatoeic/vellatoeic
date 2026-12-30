@@ -4,7 +4,7 @@ import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
 import { todayKST, BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
-import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, getStudentProfiles, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
+import { listApplications, listOpenDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, getStudentProfiles, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
 import { movableCohorts } from "@/lib/cohortMove";
@@ -264,7 +264,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   const holds = await reviewHolds();
   // 격일반 확인 필요 (이번 달·다음 달): 요일·이어듣기 검사, 고쳤을 때 교재·금액
   const altList = await Promise.all((await currentAltIssues()).map(async (issue) => ({ issue, fix: altFixResult(issue.app, issue, await roundFor(issue.app.cohort)) }))); // '확인 필요' 입금의 후보 학생
-  const bookChecks = (await listDepositEvents(50)).filter((e) => e.target === "book" && (e.result === "review" || e.result === "unmatched"));
+  const bookChecks = (await listOpenDepositEvents()).filter((e) => e.target === "book");
   const pendingAll = everything.filter((a) => a.status === "pending");
   // 수강 시간이 아직 비어 있는 학생 (예전 신청). 오전/저녁을 정해 주세요.
   const unslotted = everything.filter((a) => a.cohort === now && !a.slot && a.status !== "refunded").sort((a, b) => b.created_at.localeCompare(a.created_at));

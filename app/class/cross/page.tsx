@@ -52,7 +52,7 @@ export default async function CrossPage() {
 
   if (blocks.length === 0) {
     return shell(<p className="card text-center leading-relaxed text-slate-600">
-      교차수강은 1 · 2월 수강생이 다른 시간대 수업을 들을 때 신청해요. 지금은 신청할 수업이 없어요.<br />현장은 수업 한 주 전 월요일부터 신청할 수 있어요.
+      교차수강은 다른 시간대 수업을 듣고 싶은 날에 신청해요. 지금은 신청할 수업이 없어요.<br />현장은 수업 한 주 전 월요일부터 신청할 수 있어요.
     </p>);
   }
   return shell(

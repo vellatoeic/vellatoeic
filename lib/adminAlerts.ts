@@ -1,6 +1,6 @@
 import { bookCohorts } from "./signupMonthsServer";
 import { COURSES, TRACKS, TIME_SLOTS, KINDS, isDeskPickup } from "./config";
-import { currentCohort, getSetting, listApplications, listDepositEvents, listReceiptChecks, listYbmOrders } from "./db";
+import { currentCohort, getSetting, listApplications, listOpenDepositEvents, listReceiptChecks, listYbmOrders } from "./db";
 import { specialRefundsDue } from "./specialRefunds";
 import { classCohortNow } from "./classCohort";
 import { visibleToAdmin } from "./cancellations";
@@ -34,7 +34,7 @@ export async function recentApplications(limit = 300): Promise<RecentItem[]> {
 // 관리 화면 맨 위 "🔔 할 일"에 보여줄 숫자들
 export async function adminAlerts() {
   const [apps, cohort, seenAt, events, ybm, recent, refunds] = await Promise.all([
-    listApplications(), currentCohort(), getSetting("admin_seen_apps_at"), listDepositEvents(50), listYbmOrders(), recentApplications(), specialRefundsDue(),
+    listApplications(), currentCohort(), getSetting("admin_seen_apps_at"), listOpenDepositEvents(), listYbmOrders(), recentApplications(), specialRefundsDue(),
   ]);
   // 처음 쓸 때(확인 기록 없음)는 최근 3일 신청만 새 신청으로 봐요
   const since = seenAt || new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
