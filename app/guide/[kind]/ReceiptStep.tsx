@@ -144,9 +144,11 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
           <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">수강증 내용이 맞나요?</p>
             <p className="rounded-2xl bg-sky-deep px-2 py-4 text-center font-bold leading-relaxed text-white">
-              {/* 두 줄 모두 한 줄에 딱, 길이도 같게: 휴대폰 폭에 따라 글자가 함께 줄어요 */}
-              <span className="block whitespace-nowrap text-[clamp(11.5px,3.6vw,15px)]">잘못 등록하면 수강에 차질이 생길 수 있어요.</span>
-              <span className="block whitespace-nowrap text-[clamp(10.3px,3.23vw,13.5px)]">이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!</span>
+              {/* 두 줄 모두 한 줄에 딱, 양끝도 같게: 상자 폭 = 더 긴 줄, 짧은 줄은 양끝 맞춤(글꼴·휴대폰이 달라도 항상 같아요) */}
+              <span className="mx-auto block w-fit">
+                <span className="block whitespace-nowrap text-[clamp(11.5px,3.6vw,15px)] [text-align-last:justify]">잘못 등록하면 수강에 차질이 생길 수 있어요.</span>
+                <span className="block whitespace-nowrap text-[clamp(10.3px,3.23vw,13.5px)] [text-align-last:justify]">이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!</span>
+              </span>
             </p>
             <dl className="space-y-2 rounded-2xl bg-sky-soft p-4 text-[15px]">
               <div className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-slate-500">수강생</dt><dd className="font-jua text-xl text-sky-ink">{result.receiptName ?? "수강증에서 이름을 못 읽었어요"}</dd></div>
