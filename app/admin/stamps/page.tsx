@@ -2,7 +2,7 @@ import Icon from "@/components/Icon";
 import Link from "next/link";
 import CardSearch from "./CardSearch";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, cohortLabel, cohortSlots, dayLabel, isTimeSlot, isVacation, slotIcon, slotTag, todayKST, type CourseId, type TimeSlot, type Track } from "@/lib/config";
-import { getSetting, listCohortApplications, listHomeworkPosts, listHomeworkRequests, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
+import { listCross, getSetting, listCohortApplications, listHomeworkPosts, listHomeworkRequests, listStamps, currentCohort, isPreview, type Application, type Attendance } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { canWatch } from "@/lib/access";
 import { classDaysOf, holidaysOf } from "@/lib/classCalendar";
@@ -149,6 +149,11 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
   const bCourse = boardCourses.includes(sp.bc as CourseId) ? (sp.bc as CourseId) : "";
   const boardSum = (f: (g: (typeof boardGroups)[number]) => boolean) => boardGroups.filter(f).reduce((n, g) => ({ total: n.total + g.total, came: n.came + g.came, did: n.did + g.did }), { total: 0, came: 0, did: 0 });
   const boardHref = (bs: string, bc: string, day = d) => `/admin/stamps?d=${day}&bs=${bs}${bc ? `&bc=${bc}` : ""}&b=${current?.key ?? ""}#board`;
+  // 그날 교차수강으로 오는 학생: 맨 위에 시간대별로 따로 모아요 (2026-12-31 Vella). 이름 옆 = 원래 시간대, 출석하면 초록
+  const byApp = new Map(everyone.map((a) => [a.id, a] as const));
+  const crossing = (await listCross(cohort, d).catch(() => [])).filter((m) => m.day === d).flatMap((m) => { const a = byApp.get(m.app_id); return a ? [{ a, to: m.slot }] : []; })
+    .sort((x, y) => x.a.name.localeCompare(y.a.name, "ko"));
+  const crossHere = crossing.filter((x) => x.a.kind !== "online"), crossOnline = crossing.length - crossHere.length;
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="stamps" />
@@ -175,6 +180,24 @@ export default async function Stamps({ searchParams }: { searchParams: Promise<{
           </div>
           {d !== allDays.filter((x) => x <= today).at(-1) && <a href="/admin/stamps" className="text-sm text-sky-deep underline">최근 수업일로</a>}
         </div>
+        {crossing.length > 0 && (
+          <div className="space-y-2.5 rounded-3xl border-2 border-sky-main bg-white p-4 shadow-sm">
+            <p className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-jua text-lg text-sky-ink">{d === today ? "오늘" : specialDay(d)} 교차수강 {crossHere.length}명</span>
+              <span className="text-xs text-slate-500">{crossOnline > 0 ? `불라방 ${crossOnline}명은 따로 · ` : ""}<Link href={`/admin/cross?c=${cohort}&d=${d}`} className="underline underline-offset-2">자리 보기</Link></span>
+            </p>
+            {monthSlots.map((sl) => { const list = crossHere.filter((x) => x.to === sl); return list.length > 0 && (
+              <div key={sl} className="flex items-start gap-3">
+                <span className="w-24 shrink-0 rounded-xl bg-sky-deep py-1.5 text-center text-sm font-bold text-white">{TIME_SLOTS[sl]} {list.length}</span>
+                <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                  {list.map(({ a }) => { const came = !!rec(a.id, d); return (
+                    <Link key={a.id} href={`/admin/students/${a.id}`} className={`rounded-xl px-2.5 py-1.5 text-sm font-bold ${came ? "bg-emerald-100 text-emerald-800" : "bg-sky-soft text-sky-ink"}`}>{a.name} <span className="text-xs font-normal opacity-75">{came ? "출석" : `원래 ${a.slot ? TIME_SLOTS[a.slot].replace("반", "") : "미정"}`}</span></Link>
+                  ); })}
+                </span>
+              </div>
+            ); })}
+          </div>
+        )}
         {boardSlots.length > 0 && (
           <div className="space-y-2 rounded-3xl bg-white p-3 shadow-sm">
             {/* 시간대 탭: 큰 탭 · 출석 숫자 */}
