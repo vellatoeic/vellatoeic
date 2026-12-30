@@ -1,7 +1,7 @@
 // 교차수강 신청 (SQL 110): 방학 달 현장 학생 · 하루씩 · 전날까지 · 자리 있으면 확정
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
+import { dayRanges, checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
 
 const app = (id: string, o: Partial<CrossApp> = {}): CrossApp => ({ id, cohort: "2027-01", kind: "onsite", course: "start", track: "all", slot: "am", status: "paid", ...o });
 const all = () => undefined; // 수업일을 모르면 매일 오는 것으로 세요
@@ -67,4 +67,11 @@ test("신청 확인: 내 수업일 · 전날까지 · 내 반 수업이 있는 �
   assert.equal(checkCross(app("a", { course: "solve" }), "2027-01-05", "pm", days, "2027-01-04").ok, false);
   assert.equal(checkCross(app("a", { kind: "online" }), "2027-01-05", "af", days, "2027-01-04").ok, false);
   assert.equal(checkCross(undefined, "2027-01-05", "af", days, "2027-01-04").ok, false);
+});
+
+test("날짜 묶어 쓰기: 연달아 있는 날은 ~로", () => {
+  assert.equal(dayRanges(["2027-01-07", "2027-01-04", "2027-01-05", "2027-01-06"]), "1/4~1/7");
+  assert.equal(dayRanges(["2027-01-04", "2027-01-05"]), "1/4~1/5");
+  assert.equal(dayRanges(["2027-01-04", "2027-01-06", "2027-01-07", "2027-01-11"]), "1/4, 1/6~1/7, 1/11");
+  assert.equal(dayRanges(["2027-01-31", "2027-02-01"]), "1/31~2/1");
 });

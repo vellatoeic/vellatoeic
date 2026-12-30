@@ -6,7 +6,7 @@ import { activeStudentApps } from "@/lib/student";
 import { deleteCross, getSetting, listCohortApplications, listCross, saveCross, setSetting } from "@/lib/db";
 import { classDaysOf } from "@/lib/classCalendar";
 import { TIME_SLOTS, isTimeSlot, todayKST } from "@/lib/config";
-import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossEligible, hasSeat, seated, rowsFor, type CrossApp } from "@/lib/cross";
+import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossEligible, dayRanges, hasSeat, seated, rowsFor, type CrossApp } from "@/lib/cross";
 
 export type CrossState = { ok?: string; error?: string };
 
@@ -27,14 +27,13 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   if (days.length === 0 || (slot !== "home" && !isTimeSlot(slot))) return { error: "날짜와 시간대를 다시 골라 주세요." };
   const me = (await activeStudentApps()).apps.find((a) => a.id === appId);
   const today = todayKST();
-  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
   const finish = () => { revalidatePath("/class/cross"); revalidatePath("/admin/cross"); };
   if (slot === "home") {
     const back = days.filter((d) => d > today);
     if (!me || back.length === 0) return { error: "수업 전날까지만 바꿀 수 있어요." };
     for (const d of back) await deleteCross(me.id, d);
     finish();
-    return { ok: `${back.map(md).join(", ")} 원래 시간으로 되돌렸어요.` };
+    return { ok: `${dayRanges(back)} 원래 시간으로 되돌렸어요.` };
   }
   if (!isTimeSlot(slot)) return { error: "시간대를 다시 골라 주세요." };
   const classDays = me ? await classDaysOf(me) : [];
@@ -59,8 +58,8 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   }
   finish();
   return {
-    ok: done.length ? `${done.map(md).join(", ")} ${TIME_SLOTS[slot]}으로 확정됐어요.` : undefined,
-    error: full.length ? `${full.map(md).join(", ")} ${TIME_SLOTS[slot]}은 자리가 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` : undefined,
+    ok: done.length ? `${dayRanges(done)} ${TIME_SLOTS[slot]}으로 확정됐어요.` : undefined,
+    error: full.length ? `${dayRanges(full)} ${TIME_SLOTS[slot]}은 자리가 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` : undefined,
   };
 }
 

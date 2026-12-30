@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
+import { dayRanges } from "@/lib/cross";
 import { applyCross, type CrossState } from "@/app/crossActions";
 
 export type CrossDay = { day: string; label: string; mine: string | null; options: { slot: string; label: string; time: string; open: boolean }[] };
@@ -63,7 +64,7 @@ export default function CrossForm({ appId, days, title, homeLabel }: { appId: st
         <p className="rounded-2xl bg-white px-4 py-4 text-center text-sm font-bold text-sky-ink">달력에서 날짜를 눌러 주세요 <span className="font-normal text-slate-500">(여러 날 가능)</span></p>
       ) : (
         <div className="card space-y-2 !p-4" aria-live="polite">
-          <p className="text-center font-jua text-lg text-sky-ink">{sel.map((x) => x.label).join(", ")}</p>
+          <p className="text-center font-jua text-lg text-sky-ink">{dayRanges(sel.map((x) => x.day), (d) => byDay.get(d)!.label)}</p>
           <p className="text-center text-sm text-slate-500">어느 시간에 올까요? 누르면 바로 확정돼요.</p>
           {sel[0].options.map((o) => {
             const open = sel.every((x) => x.options.find((y) => y.slot === o.slot)?.open);
