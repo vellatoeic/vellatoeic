@@ -1,3 +1,4 @@
+import type { DeviceRow } from "./devices";
 import { recordingsDone, type RecAudio } from "./homeworkFormat";
 import type { ClassFile } from "@/lib/classFiles";
 import "server-only";
@@ -245,6 +246,7 @@ type Mem = {
   audios: LcAudio[];
   files?: ClassFile[];
   cross?: CrossRow[];
+  devices?: DeviceRow[];
   faq: FaqItem[];
   questions: StudentQuestion[];
   depositEvents: DepositEvent[];
@@ -2806,6 +2808,30 @@ export async function listCross(cohort: string, fromDay?: string): Promise<Cross
     return allRows<CrossRow>((from, to) => { let q = sb!.from("cross_requests").select("*").eq("cohort", cohort).order("created_at").range(from, to); if (fromDay) q = q.gte("day", fromDay); return q; });
   }
   return (mem.cross ?? []).filter((r) => r.cohort === cohort && (!fromDay || r.day >= fromDay));
+}
+// 내 신청의 교차수강만 (강의실·라이브: 전체 신청을 읽지 않아요)
+export async function listMyCross(appIds: string[], fromDay?: string): Promise<CrossRow[]> {
+  const ids = appIds.filter((x) => !sb || isUuid(x));
+  if (ids.length === 0) return [];
+  if (sb) {
+    let q = sb.from("cross_requests").select("*").in("app_id", ids);
+    if (fromDay) q = q.gte("day", fromDay);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data as CrossRow[];
+  }
+  return (mem.cross ?? []).filter((r) => ids.includes(r.app_id) && (!fromDay || r.day >= fromDay));
+}
+
+// ── 계정마다 쓰는 기기 (SQL 145) ──
+export async function saveDevice(d: Omit<DeviceRow, "last_seen_at">) {
+  const row = { ...d, last_seen_at: new Date().toISOString() };
+  if (sb) { const { error } = await sb.from("login_devices").upsert(row, { onConflict: "student_no,device_id" }); if (error) throw error; return; }
+  mem.devices = [...(mem.devices ?? []).filter((x) => !(x.student_no === d.student_no && x.device_id === d.device_id)), row];
+}
+export async function listDevices(nos?: string[]): Promise<DeviceRow[]> {
+  if (sb) return allRows<DeviceRow>((from, to) => { let q = sb!.from("login_devices").select("student_no,device_id,os,via,last_seen_at").order("last_seen_at", { ascending: false }).order("device_id").range(from, to); if (nos) q = q.in("student_no", nos); return q; });
+  return (mem.devices ?? []).filter((x) => !nos || nos.includes(x.student_no));
 }
 export async function saveCross(r: Pick<CrossRow, "app_id" | "cohort" | "day" | "slot">): Promise<CrossRow> {
   if (sb) {

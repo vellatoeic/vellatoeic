@@ -2,7 +2,7 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import { COURSES, KINDS, TIME_SLOTS, TRACKS, type TimeSlot } from "@/lib/config";
 import type { Application } from "@/lib/db";
-import { crossEligible, crossSlots } from "@/lib/cross";
+import { crossAllowed, crossSlots } from "@/lib/cross";
 import type { WatchItem } from "@/lib/studentWatch";
 import { doneWatch, saveWatch } from "@/app/watchActions";
 import CloseOnSubmitForm from "./CloseOnSubmitForm";
@@ -22,7 +22,7 @@ export default function WatchBox({ items, cohort }: { items: WatchItem<Applicati
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${!a ? "bg-slate-100 text-slate-500" : a.status === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>{!a ? "아직 신청 전" : a.status === "pending" ? "신청함 · 입금 전" : "납부 완료"}</span>
                 <span className="text-sm text-slate-500">{Number(x.cohort.slice(5))}월{a && ` · ${COURSES[a.course].label} ${TRACKS[a.track]}${a.slot ? ` · ${TIME_SLOTS[a.slot]}` : ""} · ${KINDS[a.kind].short}`}</span>
               </p>
-              {x.cross && <p className="mt-0.5 text-sm text-sky-deep">첫 주 {TIME_SLOTS[x.cross]} 교차수강 안내 팝업 · {!a ? "납부 완료되면 학생에게 떠요" : a.status === "pending" ? "납부 완료되면 학생에게 떠요" : a.kind === "online" ? "불라방 학생은 신청 없이 들을 수 있어 뜨지 않아요" : crossSlots(a).includes(x.cross) && crossEligible(a) ? "학생에게 보여요" : "이 반은 그 시간대 수업이 없거나 교차수강 신청을 받지 않는 달이라 뜨지 않아요"}</p>}
+              {x.cross && <p className="mt-0.5 text-sm text-sky-deep">첫 주 {TIME_SLOTS[x.cross]} 교차수강 안내 팝업 · {!a ? "납부 완료되면 학생에게 떠요" : a.status === "pending" ? "납부 완료되면 학생에게 떠요" : crossSlots(a).includes(x.cross) && crossAllowed(a) ? "학생에게 보여요" : "이 반은 그 시간대 수업이 없거나 교차수강 신청을 받지 않는 달이라 뜨지 않아요"}</p>}
               {x.notes.map((n) => <p key={n} className="mt-0.5 whitespace-pre-line text-sm text-slate-700">{n}</p>)}
             </div>
             <form action={doneWatch}>

@@ -3,6 +3,8 @@
 // - 자리 = 강의실 정원 − 그 수업 칸(예: 오후 15:10 LC)에 앉는 현장 학생. 그날 다른 시간대로 옮겨 간 학생은 빼고, 옮겨 온 학생은 더해요.
 // - 학생이 듣는 칸마다(종합반 = RC + LC, 단과 = 그 과목, 속성반 = 세 칸 모두) 한 자리씩 남아 있어야 신청돼요.
 import { TRACK_PARTS, isVacation, slotsFor, type CourseId, type TimeSlot, type Track } from "@/lib/config";
+import { lectureDay } from "@/lib/access";
+import type { Lecture } from "@/lib/db";
 import { boardRows, type BoardRow } from "@/lib/lectureBoard";
 
 export const CROSS_CAPACITY_KEY = "class_capacity";
@@ -16,6 +18,16 @@ export type CrossMove = { app_id: string; day: string; slot: TimeSlot };
 export const crossMonth = (cohort: string) => isVacation(cohort);
 export const crossEligible = (a: CrossApp) => crossMonth(a.cohort) && a.kind === "onsite" && (a.status === "paid" || a.status === "shipped") && !!a.slot;
 
+// 교차수강을 신청할 수 있는 학생: 현장(좌석 확인) + 불라방(좌석 없이) (2026-12-30 Vella: 신청하면 그 시간 불라방이 열려요)
+export const crossAllowed = (a: CrossApp) => crossMonth(a.cohort) && (a.status === "paid" || a.status === "shipped") && !!a.slot;
+
+// 볼 수 있는 시간대의 강의인지 (방학 달만): 녹화본 = 내가 등록한 시간대만 · 다른 시간대는 신청한 그날 하루 라이브만.
+// 평달은 예전처럼 시간대로 막지 않아요. 반·과목·납부·기간은 lib/access.ts가 따로 봐요.
+export function slotOpen(a: { id: string; cohort: string; slot: TimeSlot | null }, l: Pick<Lecture, "slot" | "class_day" | "created_at">, moves: CrossMove[], today: string): boolean {
+  if (!crossMonth(a.cohort) || !a.slot || !l.slot || l.slot === a.slot) return true;
+  return lectureDay(l) === today && moves.some((m) => m.app_id === a.id && m.day === today && m.slot === l.slot);
+}
+
 // 그 학생이 그 시간대에서 듣는 수업 칸
 export const rowsFor = (a: Pick<CrossApp, "cohort" | "course" | "track">, slot: TimeSlot): BoardRow[] =>
   boardRows(a.cohort).filter((r) => r.slot === slot && (a.course === "intensive" || r.courses.includes(a.course as "start" | "solve")) && TRACK_PARTS[a.track].includes(r.part));
@@ -23,19 +35,8 @@ export const rowsFor = (a: Pick<CrossApp, "cohort" | "course" | "track">, slot: 
 // 옮겨 갈 수 있는 시간대 (그 반 수업이 있는 다른 시간대)
 export const crossSlots = (a: CrossApp): TimeSlot[] => slotsFor(a.cohort, a).filter((s) => s !== a.slot && rowsFor(a, s).length > 0);
 
-// 날짜 묶어 쓰기: 연달아 있는 날은 '1/4~1/7', 떨어진 날은 쉼표로 (2026-12-30 Vella)
-export function dayRanges(days: string[], label: (d: string) => string = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`): string {
-  const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
-  const groups: string[][] = [];
-  for (const d of [...new Set(days)].sort()) {
-    const g = groups.at(-1);
-    if (g && at(d) - at(g.at(-1)!) === 86400000) g.push(d); else groups.push([d]);
-  }
-  return groups.map((g) => (g.length > 1 ? `${label(g[0])}~${label(g.at(-1)!)}` : label(g[0]))).join(", ");
-}
-
-// 신청할 수 있는 날: 내 수업일 중 내일부터 (전날까지 신청)
-export const crossDays = (classDays: string[], today: string) => classDays.filter((d) => d > today);
+// 신청할 수 있는 날: 현장은 내일부터(전날까지 신청 · 좌석), 불라방은 오늘도 돼요(좌석이 없어요)
+export const crossDays = (classDays: string[], today: string, kind = "onsite") => classDays.filter((d) => d > today || (kind === "online" && d === today));
 
 // 그날 그 학생이 앉는 시간대 (신청이 있으면 그 시간대)
 const slotOn = (a: CrossApp, day: string, moves: CrossMove[]) => moves.find((m) => m.app_id === a.id && m.day === day)?.slot ?? a.slot;
@@ -62,9 +63,9 @@ export function hasSeat(a: CrossApp, day: string, slot: TimeSlot, apps: CrossApp
 
 export type CrossCheck = { ok: true } | { ok: false; error: string };
 export function checkCross(a: CrossApp | undefined, day: string, slot: TimeSlot, classDays: string[], today: string): CrossCheck {
-  if (!a || !crossEligible(a)) return { ok: false, error: "교차수강 신청은 방학 달 현장 수강생(납부 완료)만 할 수 있어요." };
+  if (!a || !crossAllowed(a)) return { ok: false, error: "교차수강 신청은 방학 달 수강생(납부 완료)만 할 수 있어요." };
   if (!crossSlots(a).includes(slot)) return { ok: false, error: "그 시간대에는 내 반 수업이 없어요." };
   if (!classDays.includes(day)) return { ok: false, error: "내 수업일이 아니에요." };
-  if (day <= today) return { ok: false, error: "교차수강은 수업 전날까지 신청할 수 있어요." };
+  if (crossDays([day], today, a.kind).length === 0) return { ok: false, error: a.kind === "online" ? "지난 수업은 신청할 수 없어요." : "교차수강은 수업 전날까지 신청할 수 있어요." };
   return { ok: true };
 }

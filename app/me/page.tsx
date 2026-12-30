@@ -82,6 +82,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
 
           <section className="card space-y-3">
             <p className="font-jua text-lg text-sky-ink">로그인 연결</p>
+            <p className="text-sm text-slate-500">한 계정은 <b className="text-sky-ink">본인 기기 2대까지</b> 써 주세요.</p>
             {links.length > 0 ? (
               <ul className="space-y-1.5 text-sm">
                 {links.map((l) => (

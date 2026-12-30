@@ -45,5 +45,5 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ provider: s
   if (!profile || !isProvider(provider)) redirect(`/login?e=fail&next=${encodeURIComponent(next)}`);
   if (st?.a === "add") redirect(await addAdminLogin(provider, profile));
   if (st?.a === "login") redirect(await adminSignIn(provider, profile));
-  redirect(await socialSignIn(provider, profile, next, !!st?.l));
+  redirect(await socialSignIn(provider, profile, next, !!st?.l, !!st?.m));
 }

@@ -21,6 +21,7 @@ export type TodayBoard = {
   today: string; hasClassToday: boolean; next: string | null;
   todayBySlot: { slot: TimeSlot | null; total: number; came: number; started: boolean; absent: BoardStudent[] }[];
   give: GiveRow[]; // 교재를 아직 못 받은 현장 학생 (오늘 올 학생 → 다음 수업 → 그 뒤)
+  unconfirmed: BoardStudent[]; // 출석했는데 [교재 받았어요]를 아직 안 누른 현장 학생 (2027-01부터)
   booksToday: BookCount[]; booksNext: BookCount[];
   streak: { s: BoardStudent; n: number }[]; // 연속 결석 2회 이상
   unpaid: BoardStudent[]; // 입금 대기인데 오늘·다음 수업 대상
@@ -94,6 +95,7 @@ export function buildTodayBoard(students: BoardStudent[], attended: Map<string, 
   });
 
   return {
+    unconfirmed: students.filter((s) => s.kind === "onsite" && !s.desk && s.status === "paid" && everCame(s)),
     today, hasClassToday, next, todayBySlot, give,
     recap: { day: recapDay, absent: recapAbsent, hwMissing },
     booksToday: countBooks(give.filter((g) => g.when === "today").map((g) => g.s)),

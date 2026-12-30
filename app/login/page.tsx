@@ -6,6 +6,8 @@ import { myZone } from "@/lib/zones";
 import { browseOnly, cancelLink, startFresh } from "@/app/actions";
 import { PIN_LINK_UNTIL, todayKST } from "@/lib/config";
 import StudentLogin from "@/app/class/StudentLogin";
+import SocialButtons from "@/components/SocialButtons";
+import { loginSetup } from "@/lib/socialServer";
 import LinkForm from "./LinkForm";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     return <StudentLogin next={rawNext ? next : undefined} error={e} />;
   }
   const label = PROVIDER_LABEL[pending.p];
+  const others = (await loginSetup()).providers.filter((p) => p !== pending.p);
   const who = pending.email ?? pending.nick;
   const channel = await getSetting("kakao_channel_url");
 
@@ -46,6 +49,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         <button className="btn w-full">교재 신청하러 가기</button>
       </form>
+
+      {others.length > 0 && (
+        <section className="card space-y-3">
+          <div>
+            <h2 className="font-jua text-xl text-sky-ink">전에 {others.map((p) => PROVIDER_LABEL[p]).join(" · ")}로 신청했어요</h2>
+            <p className="mt-1 text-sm text-slate-600">{others.map((p) => PROVIDER_LABEL[p]).join(" · ")}로 로그인해서 <b className="text-sky-ink">계정을 하나로 합쳐 주세요.</b> 그다음부터는 둘 중 아무거나 눌러도 내 강의실로 들어와요.</p>
+          </div>
+          {e === "nomerge" && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">그 계정에도 교재 신청 기록이 없어요. 신청할 때 쓴 계정이 맞는지 확인해 주세요.</p>}
+          <SocialButtons providers={others} next={next} merge />
+        </section>
+      )}
 
       <form action={browseOnly} className="card space-y-3">
         <div>

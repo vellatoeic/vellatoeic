@@ -1,4 +1,4 @@
-import { crossEligible } from "@/lib/cross";
+import { crossAllowed, crossMonth, slotOpen } from "@/lib/cross";
 import Link from "next/link";
 import CrossInvite from "@/components/CrossInvite";
 import { studentNudges, studentPopups } from "@/lib/studentNudges";
@@ -22,7 +22,7 @@ import { studentTests, takesTests } from "@/lib/dailyTests";
 import { TEST_LABEL } from "@/lib/tests";
 import { specialConfirmed, specialDay } from "@/lib/special";
 import { oldAnswerKey, oldBookAnswer, oldBookKey } from "@/lib/oldBook";
-import { listAudios, listHomeworkFeedback, listHomeworkPosts, listMyHomeworkRequests, listVocaKeys, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
+import { listMyCross, listAudios, listHomeworkFeedback, listHomeworkPosts, listMyHomeworkRequests, listVocaKeys, listLectures, listMissions, listStamps, photoUrls, getSetting, type HomeworkPost, getSpecialRegistrationsFor, listSpecialLectures } from "@/lib/db";
 import { missionCount, missionFor } from "@/lib/mission";
 import { audioBooksFor, dayDiff, studentAudioWindow } from "@/lib/audio";
 import { activeStudentApps } from "@/lib/student";
@@ -111,8 +111,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const giftDone = giftBoards.find((b) => b.eligible && b.status.complete);
   const showGift = !!myDraw || (!!giftDone && giftWindowOpen(giftDone.status.last, today));
   const stamps = await safe("listStamps", () => listStamps(paid.map((a) => a.id), true), { attendance: [], homework: [] }); // 덜 낸 숙제(pending · 녹음 숙제 날)도 함께 — 별·진행 계산에는 done만 써요
+  // 쌤이 미리 올려 둔 숙제는 그 수업 날이 돼야 학생 화면으로 보내요 (주소·화면 소스로도 미리 볼 수 없게, 2026-12-30)
   // 숙제 (SQL 55): 쌤이 올린 반별 숙제 글 + 내가 낸 사진 주소. 실패해도 강의실은 열려요.
-  const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, await listHomeworkPosts(c)] as const))), new Map<string, HomeworkPost[]>());
+  const hwPosts = await safe("homeworkPosts", async () => new Map(await Promise.all([...new Set(paid.map((a) => a.cohort))].map(async (c) => [c, (await listHomeworkPosts(c)).filter((p) => p.day <= today)] as const))), new Map<string, HomeworkPost[]>());
   // 풀이 듣고 싶은 문제: 내가 보낸 번호 (SQL 68)
   const myRequests = await safe("homeworkRequests", () => listMyHomeworkRequests(paid.map((a) => a.id)), []);
   // 단어 테스트 답안: 시작반 숙제 글에 '단어일기 DAY n' 테스트가 있으면 그 번호 답안을 같이 보여줘요 (시작반 · 속성반 학생에게만 읽어요)
@@ -260,9 +261,11 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
     safe("chatRoom", () => chatRoomFor(apps, today), null as ChatRoom),
   ]);
   // 시간대 탭: 그 달 내 반에 있는 시간대만 (평달 오전·저녁 / 방학 달 오전·오후·저녁, 문풀반·속성반은 저녁 없음)
-  const tabApp = liveApp ?? paid[0] ?? null;
+  // 방학 달(1·2월)은 탭이 없어요: 등록한 시간대 강의 + 교차수강을 신청한 날의 라이브 (2026-12-30 Vella, lib/cross.ts slotOpen)
+  const myMoves = paid.some((a) => crossMonth(a.cohort)) ? await safe("myCross", () => listMyCross(paid.map((a) => a.id), today), []) : [];
+  const tabApp = paid.find((a) => !crossMonth(a.cohort) && viewable(a)) ?? (liveApp && !crossMonth(liveApp.cohort) ? liveApp : null);
   const tabSlots: TimeSlot[] = tabApp ? slotsFor(tabApp.cohort, tabApp) : ["am", "pm"];
-  const ownSlot: TimeSlot = liveApp?.slot ?? paid[0]?.slot ?? "am";
+  const ownSlot: TimeSlot = tabApp?.slot ?? liveApp?.slot ?? paid[0]?.slot ?? "am";
   const tab: TimeSlot = t && isTimeSlot(t) && tabSlots.includes(t) ? t : ownSlot;
 
   // 맨 위 "🔴 라이브 입장": 고른 시간대 수업 10분 전 ~ 종료까지 빨간색, 그 외엔 다음 라이브 안내
@@ -276,7 +279,9 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const liveButton = (() => {
     if (!liveApp) return null;
     const schedule = schedulesByClass.get(`${liveApp.cohort}:${scheduleClassFor(liveApp.course, liveApp.track)}`);
-    const state = liveState({ ...liveApp, slot: tab }, schedule?.days ?? []);
+    const state = crossMonth(liveApp.cohort)
+      ? liveState(liveApp, schedule?.days ?? [], Date.now(), myMoves.filter((m) => m.app_id === liveApp.id))
+      : liveState({ ...liveApp, slot: tab }, schedule?.days ?? []);
     if (!state.open) {
       return (
         <div className="flex items-center gap-3 rounded-[22px] border border-sky-deep/10 bg-white px-5 py-4 text-slate-500 shadow-[0_6px_22px_rgba(18,64,92,0.07)]">
@@ -288,7 +293,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
         </div>
       );
     }
-    const link = liveLinkFor(liveApp, lectures, state.slot, classDays, today);
+    const link = liveLinkFor(liveApp, lectures.filter((l) => slotOpen(liveApp, l, myMoves, today)), state.slot, classDays, today);
     const chatName = liveApp.kind === "online" ? liveApp.name : undefined; // 불라방: 유튜브 채팅창에 이름 남기기 (2026-12-08 Vella)
     return link ? (
       <div>
@@ -382,7 +387,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {/* 컴퓨터(1024px 이상): 왼쪽 탭·라이브·특강·오늘의 테스트 / 오른쪽 미션·안내·연결·단톡방 (휴대폰은 위아래 같은 순서) */}
       <div className="space-y-6">
       <div className="space-y-6">
-      {paid.length > 0 && (
+      {tabApp && (
         <div>
           <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
             {tabSlots.map((s) => (
@@ -514,7 +519,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
           ...(missionOpen && latestMission < MISSION_TOTAL ? [{ href: "/mission", icon: "clipboard", label: `첫 수업 미션 ${latestMission}/${MISSION_TOTAL}`, hot: true }] : []),
           ...(now(vocaEligible) ? [{ href: "/class/voca", icon: "reading", label: "단어 게임" }] : []),
           ...(now(studyEligible) ? [{ href: "/class/study", icon: "people", label: "스터디 인증" }] : []),
-          ...(paid.some((x) => crossEligible(x)) ? [{ href: "/class/cross", icon: "calendar", label: "교차수강 신청" }] : []),
+          ...(paid.some((x) => crossAllowed(x)) ? [{ href: "/class/cross", icon: "calendar", label: "교차수강 신청" }] : []),
           ...(!myNo ? [{ href: "/class/scores", icon: "trophy", label: "모의고사 성적" }] : []),
         ];
         if (tiles.length === 0) return null;
@@ -551,7 +556,7 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
       {paid.map((a) => {
         // 강의 목록은 고른 시간대(☀️/🌙) 강의만 보여요. 구분 없는 예전 강의는 둘 다에 보여요.
         // 열람 기간이 지난 신청은 강의 목록을 보여주지 않아요 (스티커판 등 기록은 보기만)
-        const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (!l.slot || l.slot === tab)) : [];
+        const mine = viewable(a) ? lectures.filter((l) => covers(a, l, classDays) && (crossMonth(a.cohort) && a.slot ? slotOpen(a, l, myMoves, today) : !l.slot || l.slot === tab)) : [];
         const w = view.get(a.id);
         const phase = w ? viewPhase(w.end, w.until, today) : "before";
         return (

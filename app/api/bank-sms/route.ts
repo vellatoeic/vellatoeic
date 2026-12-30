@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // - 할 수 있는 일은 입금 대기 → 확정(특강 보증금, 교재비 납부 확인)과 수신 기록 남기기뿐이에요. 다른 데이터를 돌려주지 않아요.
 
 const WINDOW = 10 * 60 * 1000; // 10분
-const MAX_REQUESTS = 30; // 10분에 30번까지
+const MAX_REQUESTS = 200; // 10분에 200번까지 (개강일에 입금이 몰려도 놓치지 않게)
 const MAX_FAILED_AUTH = 10; // 토큰이 틀린 요청은 10분에 10번까지
 
 const digest = (s: string) => createHash("sha256").update(s).digest();

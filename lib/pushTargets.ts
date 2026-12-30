@@ -1,6 +1,7 @@
 // 알림 받을 학생 고르기 (2026-12-22 Vella: 전체 · 특정 반 · 특정 학생). 계산만 해요 · 테스트 tests/push.test.ts
 // 알림은 개인번호(student_no)로 보내요: 같은 학생의 기기 여러 대에 함께 가고, 달이 바뀌어도 이어져요.
 import { canWatch, covers, type ClassDays } from "./access";
+import type { CrossMove } from "./cross";
 import type { Application, Lecture } from "./db";
 
 export type Audience = {
@@ -34,9 +35,10 @@ export function audienceLabel(aud: Audience): string {
 }
 
 // 방송이 올라왔을 때 알릴 불라방 학생: 그 강의를 볼 수 있는 학생(반 · 과목 · 격일반 회차) 중 수강 시간이 같은 불라방 학생만
+// moves = 그날 교차수강을 신청한 학생 (그 시간 방송도 알려요)
 // (다른 시간대 학생은 교차로 들을 수는 있지만 알림은 자기 시간 방송만 — 하루에 알림이 두 배로 가지 않게)
-export function liveNos(apps: Application[], lectures: Lecture[], days?: ClassDays): string[] {
-  return uniq(apps.filter((a) => a.kind === "online" && lectures.some((l) => (!a.slot || !l.slot || a.slot === l.slot) && covers(a, l, days))).map((a) => a.student_no));
+export function liveNos(apps: Application[], lectures: Lecture[], days?: ClassDays, moves: CrossMove[] = []): string[] {
+  return uniq(apps.filter((a) => a.kind === "online" && lectures.some((l) => (!a.slot || !l.slot || a.slot === l.slot || moves.some((m) => m.app_id === a.id && m.slot === l.slot)) && covers(a, l, days))).map((a) => a.student_no));
 }
 
 export { PUSH_LINKS, PUSH_BODY_MAX, PUSH_TITLE_MAX, safePushLink } from "./pushLinks";

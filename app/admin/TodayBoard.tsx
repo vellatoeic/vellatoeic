@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { BOOKS, COURSES, TIME_SLOTS, isTimeSlot, TRACKS, dayLabel, todayKST, isDeskPickup, type BookId } from "@/lib/config";
 import { getStudentProfiles, listStamps, listCohortApplications } from "@/lib/db";
+import { bulkConfirmClassBooks } from "@/app/actions";
 import CopyText from "./CopyText";
 import { classCohortNow } from "@/lib/classCohort";
 import { classDaysOf, scheduleDays } from "@/lib/classCalendar";
@@ -134,9 +135,25 @@ export default async function TodayBoard({ books = true, part = "all" }: { books
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-500">출석한 현장 학생은 교재 수령 완료로 자동 표시되고 이 목록에서 빠져요. 출석 없이 교재만 줬다면 <Link href="/admin/roster" className="font-bold text-sky-deep underline">현장 명단</Link>에서 교재 수령 완료로 바꿔 주세요.</p>
+          <p className="text-xs text-slate-500">QR로 출석한 학생은 이 목록에서 빠져요. 출석 없이 교재만 줬다면 <Link href="/admin/roster" className="font-bold text-sky-deep underline">현장 명단</Link>에서 교재 수령 완료로 바꿔 주세요.</p>
         </div>
       </details>}
+
+      {/* 출석은 했는데 교재 [받았어요]를 안 누른 현장 학생 */}
+      {books && part !== "extra" && b.unconfirmed.length > 0 && (
+        <details className="group rounded-3xl bg-white p-5 shadow-sm lg:col-span-3">
+          <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <span className="text-sm font-bold text-slate-500">교재 수령 확인 안 됨</span> <b className="font-jua text-2xl text-amber-600">{b.unconfirmed.length}</b>명 <span className="text-xs text-slate-500">· 출석했지만 [받았어요]를 안 눌렀어요</span> <span className="text-xs text-sky-deep group-open:hidden">이름 보기</span>
+          </summary>
+          <form action={bulkConfirmClassBooks} className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+            <div className="flex flex-wrap gap-2 text-sm">
+              {b.unconfirmed.map((s) => <label key={s.id} className="flex items-center gap-1.5 rounded-full bg-sky-soft px-3 py-1.5"><input type="checkbox" name="ids" value={s.id} defaultChecked /><b>{s.name}</b><span className="text-xs text-slate-500">{klass(s)} · {slotName(s.slot)}</span></label>)}
+            </div>
+            <button className="btn !py-2 !text-sm">체크한 학생 교재 수령 완료</button>
+            <p className="text-xs text-slate-500">아직 못 받은 학생은 체크를 빼 주세요. 다음 QR 출석 때 &apos;교재 받으셨나요?&apos;를 다시 물어요.</p>
+          </form>
+        </details>
+      )}
 
       {/* 수업 요약: 가장 최근 수업의 결석 · 기한이 지난 숙제 미제출 — 이름·연락처를 한 번에 복사 */}
       {part !== "top" && b.recap.day && (b.recap.absent.length > 0 || b.recap.hwMissing.length > 0) && (

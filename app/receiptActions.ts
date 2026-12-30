@@ -56,7 +56,8 @@ export async function readReceiptAction(fd: FormData): Promise<ReceiptResult> {
 
   // 같은 사람이 계속 올리는 것을 막아요 (10분에 6번)
   const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  if (!allow(`receipt:${ip}`, 6, 10 * 60 * 1000)) return { status: "error", message: "잠시 뒤(10분) 다시 올려 주세요.", classes: [], kind: null };
+  // 첫 수업 날 강의실 학생들은 같은 와이파이(같은 IP)를 써서 넉넉하게 60번 (2026-12-30)
+  if (!allow(`receipt:${ip}`, 60, 10 * 60 * 1000)) return { status: "error", message: "잠시 뒤(10분) 다시 올려 주세요.", classes: [], kind: null };
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const cohorts = (await signupMonths()).map((m) => m.cohort);

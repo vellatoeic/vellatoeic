@@ -29,7 +29,7 @@ async function check(appId: string, day: string, n: number, secs: number, voice:
   const days = await classDaysOf(app);
   if (!homeworkAssignmentDays(days).includes(day)) return { error: "숙제가 없는 날이에요." };
   const allDays = await classDaysOf({ cohort: app.cohort, course: app.course, track: "all" });
-  if (!recordingDue(await listHomeworkPosts(app.cohort), app, day, allDays)) return { error: "이 날은 녹음 숙제가 없어요." };
+  if (!recordingDue((await listHomeworkPosts(app.cohort)).filter((p) => p.day <= todayKST()), app, day, allDays)) return { error: "이 날은 녹음 숙제가 없어요." };
   if (!(secs >= REC_MIN_SECS)) return { error: `녹음은 ${REC_MIN_SECS}초 이상이어야 해요.` };
   if (secs > REC_MAX_SECS + 30) return { error: "녹음이 너무 길어요. 다시 녹음해 주세요." };
   if (!(voice >= REC_MIN_VOICE)) return { error: "소리가 거의 녹음되지 않았어요. 마이크를 확인하고 다시 녹음해 주세요." };

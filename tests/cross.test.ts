@@ -1,7 +1,10 @@
 // 교차수강 신청 (SQL 110): 방학 달 현장 학생 · 하루씩 · 전날까지 · 자리 있으면 확정
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayRanges, checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
+import { dayRanges } from "@/lib/dayRanges";
+import { liveState } from "@/lib/live";
+import { liveNos } from "@/lib/pushTargets";
+import { crossAllowed, crossDays, slotOpen, checkCross, crossEligible, crossSlots, hasSeat, rowsFor, seated, type CrossApp, type CrossMove } from "@/lib/cross";
 
 const app = (id: string, o: Partial<CrossApp> = {}): CrossApp => ({ id, cohort: "2027-01", kind: "onsite", course: "start", track: "all", slot: "am", status: "paid", ...o });
 const all = () => undefined; // 수업일을 모르면 매일 오는 것으로 세요
@@ -65,7 +68,7 @@ test("신청 확인: 내 수업일 · 전날까지 · 내 반 수업이 있는 �
   assert.equal(checkCross(app("a"), "2027-01-09", "af", days, "2027-01-04").ok, false);
   assert.equal(checkCross(app("a"), "2027-01-05", "am", days, "2027-01-04").ok, false); // 원래 시간대
   assert.equal(checkCross(app("a", { course: "solve" }), "2027-01-05", "pm", days, "2027-01-04").ok, false);
-  assert.equal(checkCross(app("a", { kind: "online" }), "2027-01-05", "af", days, "2027-01-04").ok, false);
+  assert.equal(checkCross(app("a", { kind: "online" }), "2027-01-05", "af", days, "2027-01-04").ok, true); // 불라방도 신청해요 (2026-12-30)
   assert.equal(checkCross(undefined, "2027-01-05", "af", days, "2027-01-04").ok, false);
 });
 
@@ -74,4 +77,35 @@ test("날짜 묶어 쓰기: 연달아 있는 날은 ~로", () => {
   assert.equal(dayRanges(["2027-01-04", "2027-01-05"]), "1/4~1/5");
   assert.equal(dayRanges(["2027-01-04", "2027-01-06", "2027-01-07", "2027-01-11"]), "1/4, 1/6~1/7, 1/11");
   assert.equal(dayRanges(["2027-01-31", "2027-02-01"]), "1/31~2/1");
+});
+
+const lec = (slot: "am" | "af" | "pm", class_day: string) => ({ slot, class_day, created_at: `${class_day}T01:00:00Z` });
+test("볼 수 있는 강의: 녹화본은 등록한 시간대만, 다른 시간대는 신청한 그날 라이브만", () => {
+  const a = app("a", { kind: "online" });
+  const moves: CrossMove[] = [{ app_id: "a", day: "2027-01-05", slot: "pm" }];
+  assert.equal(slotOpen(a, lec("am", "2027-01-04"), moves, "2027-01-05"), true); // 내 시간 녹화본
+  assert.equal(slotOpen(a, lec("pm", "2027-01-05"), moves, "2027-01-05"), true); // 신청한 날 라이브
+  assert.equal(slotOpen(a, lec("pm", "2027-01-05"), moves, "2027-01-06"), false); // 다음 날은 녹화본이라 닫혀요
+  assert.equal(slotOpen(a, lec("af", "2027-01-05"), moves, "2027-01-05"), false); // 신청 안 한 시간대
+  assert.equal(slotOpen(app("b"), lec("pm", "2027-01-05"), moves, "2027-01-05"), false); // 남의 신청
+  assert.equal(slotOpen(app("a", { cohort: "2026-12" }), lec("pm", "2026-12-07"), [], "2026-12-20"), true); // 평달은 그대로
+});
+test("불라방은 당일 신청 가능 · 현장은 전날까지", () => {
+  assert.equal(crossAllowed(app("a", { kind: "online" })), true);
+  assert.equal(crossAllowed(app("a", { kind: "online", status: "pending" })), false);
+  assert.deepEqual(crossDays(["2027-01-04", "2027-01-05"], "2027-01-04", "online"), ["2027-01-04", "2027-01-05"]);
+  assert.deepEqual(crossDays(["2027-01-04", "2027-01-05"], "2027-01-04"), ["2027-01-05"]);
+  assert.equal(checkCross(app("a", { kind: "online" }), "2027-01-04", "pm", ["2027-01-04"], "2027-01-04").ok, true);
+  assert.equal(checkCross(app("a", { kind: "online", course: "solve" }), "2027-01-04", "pm", ["2027-01-04"], "2027-01-04").ok, false);
+});
+test("신청한 날에는 그 시간 라이브 버튼이 열리고 방송 알림도 가요", () => {
+  const a = app("a", { kind: "online" });
+  const at = Date.parse("2027-01-05T18:30:00+09:00");
+  assert.equal(liveState(a, ["2027-01-05"], at).open, false);
+  const st = liveState(a, ["2027-01-05"], at, [{ day: "2027-01-05", slot: "pm" }]);
+  assert.equal(st.open && st.slot, "pm");
+  const l = { id: "", cohort: "2027-01", course: "start", part: "rc", slot: "pm", title: "", youtube_id: "", created_at: "2027-01-05T09:30:00Z", class_day: "2027-01-05" } as never;
+  const s = { ...a, student_no: "111111" } as never;
+  assert.deepEqual(liveNos([s], [l]), []);
+  assert.deepEqual(liveNos([s], [l], undefined, [{ app_id: "a", day: "2027-01-05", slot: "pm" }]), ["111111"]);
 });

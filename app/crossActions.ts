@@ -6,7 +6,8 @@ import { activeStudentApps } from "@/lib/student";
 import { deleteCross, getSetting, listCohortApplications, listCross, saveCross, setSetting } from "@/lib/db";
 import { classDaysOf } from "@/lib/classCalendar";
 import { TIME_SLOTS, isTimeSlot, todayKST } from "@/lib/config";
-import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossEligible, dayRanges, hasSeat, seated, rowsFor, type CrossApp } from "@/lib/cross";
+import { dayRanges } from "@/lib/dayRanges";
+import { CROSS_CAPACITY_KEY, capacityOf, checkCross, crossDays, crossEligible, hasSeat, seated, rowsFor, type CrossApp } from "@/lib/cross";
 
 export type CrossState = { ok?: string; error?: string };
 
@@ -27,10 +28,10 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   if (days.length === 0 || (slot !== "home" && !isTimeSlot(slot))) return { error: "날짜와 시간대를 다시 골라 주세요." };
   const me = (await activeStudentApps()).apps.find((a) => a.id === appId);
   const today = todayKST();
-  const finish = () => { revalidatePath("/class/cross"); revalidatePath("/admin/cross"); };
+  const finish = () => { revalidatePath("/class/cross"); revalidatePath("/admin/cross"); revalidatePath("/class"); };
   if (slot === "home") {
-    const back = days.filter((d) => d > today);
-    if (!me || back.length === 0) return { error: "수업 전날까지만 바꿀 수 있어요." };
+    const back = crossDays(days, today, me?.kind);
+    if (!me || back.length === 0) return { error: me?.kind === "online" ? "지난 수업은 바꿀 수 없어요." : "수업 전날까지만 바꿀 수 있어요." };
     for (const d of back) await deleteCross(me.id, d);
     finish();
     return { ok: `${dayRanges(back)} 원래 시간으로 되돌렸어요.` };
@@ -38,6 +39,12 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   if (!isTimeSlot(slot)) return { error: "시간대를 다시 골라 주세요." };
   const classDays = me ? await classDaysOf(me) : [];
   for (const d of days) { const check = checkCross(me, d, slot, classDays, today); if (!check.ok) return { error: check.error }; }
+  // 불라방: 좌석이 없어서 바로 확정 → 그날 그 시간 라이브가 열려요
+  if (me!.kind === "online") {
+    for (const day of days) await saveCross({ app_id: me!.id, cohort: me!.cohort, day, slot });
+    finish();
+    return { ok: `${dayRanges(days)} ${TIME_SLOTS[slot]} 불라방 신청이 확정됐어요.` };
+  }
   const apps = (await listCohortApplications(me!.cohort)).filter(crossEligible);
   const daysOf = await daysMap(apps);
   const capacity = capacityOf(await getSetting(CROSS_CAPACITY_KEY));
@@ -58,7 +65,7 @@ export async function applyCross(_: CrossState, fd: FormData): Promise<CrossStat
   }
   finish();
   return {
-    ok: done.length ? `${dayRanges(done)} ${TIME_SLOTS[slot]}으로 확정됐어요.` : undefined,
+    ok: done.length ? `${dayRanges(done)} ${TIME_SLOTS[slot]} 좌석이 확정됐어요.` : undefined,
     error: full.length ? `${dayRanges(full)} ${TIME_SLOTS[slot]}은 자리가 다 찼어요. 다른 시간대나 날짜를 골라 주세요.` : undefined,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { dayRanges } from "@/lib/cross";
+import { dayRanges } from "@/lib/dayRanges";
 import { applyCross, type CrossState } from "@/app/crossActions";
 
 export type CrossDay = { day: string; label: string; mine: string | null; options: { slot: string; label: string; time: string; open: boolean }[] };
@@ -11,7 +11,7 @@ const DAY = 86400000;
 const short = (label: string) => label.replace("반", ""); // 달력 칸: 저녁반 → 저녁
 
 // 달력에서 날짜(여러 날 가능)를 고르고 → 시간대를 누르면 바로 확정 (2026-12-30 Vella: 날짜마다 버튼이 늘어서 복잡해요)
-export default function CrossForm({ appId, days, title, homeLabel }: { appId: string; days: CrossDay[]; title: string; homeLabel: string }) {
+export default function CrossForm({ appId, days, title, homeLabel, online = false }: { online?: boolean; appId: string; days: CrossDay[]; title: string; homeLabel: string }) {
   const [state, action, pending] = useActionState<CrossState, FormData>(applyCross, {});
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => { if (state.ok || state.error) setPicked([]); }, [state]);
@@ -65,7 +65,7 @@ export default function CrossForm({ appId, days, title, homeLabel }: { appId: st
       ) : (
         <div className="card space-y-2 !p-4" aria-live="polite">
           <p className="text-center font-jua text-lg text-sky-ink">{dayRanges(sel.map((x) => x.day), (d) => byDay.get(d)!.label)}</p>
-          <p className="text-center text-sm text-slate-500">어느 시간에 올까요? 누르면 바로 확정돼요.</p>
+          <p className="text-center text-sm text-slate-500">{online ? "어느 시간 라이브를 들을까요?" : "어느 시간에 올까요?"} 누르면 바로 확정돼요.</p>
           {sel[0].options.map((o) => {
             const open = sel.every((x) => x.options.find((y) => y.slot === o.slot)?.open);
             const already = sel.every((x) => x.mine === o.slot);
@@ -79,7 +79,7 @@ export default function CrossForm({ appId, days, title, homeLabel }: { appId: st
           {sel.some((x) => x.mine) && <button type="button" disabled={pending} onClick={() => send("home")} className={`${box} border border-sky-deep/30 bg-white text-sky-ink`}><span>원래 시간으로 되돌리기</span><span className="text-sm font-normal text-slate-500">{homeLabel}</span></button>}
         </div>
       )}
-      <p className="text-center text-xs text-slate-500">수업 전날까지 신청하고 바꿀 수 있어요.</p>
+      <p className="text-center text-xs text-slate-500">{online ? "수업 당일까지 신청하고 바꿀 수 있어요." : "좌석이 필요해서 수업 전날까지 신청하고 바꿀 수 있어요."}</p>
     </div>
   );
 }

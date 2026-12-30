@@ -1,5 +1,6 @@
 "use client";
 
+import { DEVICE_MAX } from "@/lib/devices";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -29,6 +30,7 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
   const [sort, setSort] = useState<Sort>("recent");
   const [q, setQ] = useState("");
   const [care, setCare] = useState(false); // 관리 필요(결석·숙제 미제출) 학생만
+  const [many, setMany] = useState(false);
   const [news, setNews] = useState(false); // '벨라토익 소식 받을게요' 동의한 학생만
   const [copied, setCopied] = useState("");
 
@@ -40,18 +42,19 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
     login: (r: RosterRow, l: LoginFilter) => l === "all" || (l === "none" ? r.providers.length === 0 : r.providers.includes(l)),
     q: (r: RosterRow) => !q.trim() || r.search.includes(q.replace(/[\s-]/g, "")) || (r.note ?? "").includes(q.trim()),
     news: (r: RosterRow) => !news || !!r.guest?.optIn,
+    many: (r: RosterRow) => !many || (r.devices?.count ?? 0) > DEVICE_MAX,
     care: (r: RosterRow) => !care || !!r.study?.flagged || (r.study?.streak ?? 0) >= 2, // 출석·숙제 관리가 필요한 학생만
   };
   // 칩 숫자: 다른 칩 조건은 그대로 두고 그 칩만 바꿨을 때의 인원
   const count = (patch: Partial<{ grade: GradeFilter; month: string; level: Level; login: LoginFilter }>) => {
     const f = { grade, month, level, login, ...patch };
-    return rows.filter((r) => by.grade(r, f.grade) && by.month(r, f.month) && by.level(r, f.level) && by.login(r, f.login) && by.q(r) && by.news(r) && by.care(r)).length;
+    return rows.filter((r) => by.grade(r, f.grade) && by.month(r, f.month) && by.level(r, f.level) && by.login(r, f.login) && by.q(r) && by.news(r) && by.care(r) && by.many(r)).length;
   };
   const shown = useMemo(() => {
-    const list = rows.filter((r) => by.grade(r, grade) && by.month(r, month) && by.level(r, level) && by.login(r, login) && by.q(r) && by.news(r) && by.care(r));
+    const list = rows.filter((r) => by.grade(r, grade) && by.month(r, month) && by.level(r, level) && by.login(r, login) && by.q(r) && by.news(r) && by.care(r) && by.many(r));
     return sort === "seen" ? [...list].sort((x, y) => (y.lastSeenAt ?? "").localeCompare(x.lastSeenAt ?? "")) : list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, grade, month, level, login, sort, q, news, care]);
+  }, [rows, grade, month, level, login, sort, q, news, care, many]);
   // 소식 받기 동의한 학생 번호 복사 (보이는 명단 중 동의한 사람만, 한 줄에 '이름 번호')
   const optedIn = shown.filter((r) => r.guest?.optIn && r.phone);
   const copyPhones = async () => {
@@ -87,6 +90,7 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="w-14 text-xs font-bold text-slate-500">소식</span>
           <button type="button" onClick={() => setCare(!care)} className={chip(care)}>출석·숙제 관리 필요만{n(rows.filter((r) => r.study?.flagged || (r.study?.streak ?? 0) >= 2).length)}</button>
+          <button type="button" onClick={() => setMany(!many)} className={chip(many)}>기기 3대 이상만{n(rows.filter((r) => (r.devices?.count ?? 0) > DEVICE_MAX).length)}</button>
           <button type="button" onClick={() => setNews(!news)} className={chip(news)}>벨라토익 소식 받기 동의만{n(rows.filter((r) => r.guest?.optIn).length)}</button>
           {news && optedIn.length > 0 && <button type="button" onClick={copyPhones} className="rounded-full bg-sky-soft px-3 py-1.5 text-sm font-bold text-sky-ink">동의한 {optedIn.length}명 번호 복사</button>}
           {copied && <span className="text-xs font-bold text-emerald-600">{copied}</span>}
@@ -138,6 +142,7 @@ export default function RosterTable({ rows, cohorts, today, initialGrade }: { ro
                   {!active(m.status) && <span className="ml-1 text-xs no-underline">{m.statusLabel}</span>}
                 </p>
               ))}
+              {(r.devices?.count ?? 0) > DEVICE_MAX && <p className="text-xs font-bold text-red-600">기기 {r.devices!.count}대에서 사용 중 <span className="font-normal text-slate-500">· {r.devices!.label} (최근 14일)</span></p>}
               <NoteBox no={r.no} initial={r.note} />
               {/* 이번 달 출석·숙제 (수업 중인 달 · 지난 수업 기준). 이름을 누르면 스티커판·날짜별 기록이 열려요 */}
               {r.study && r.study.past > 0 && (

@@ -1,8 +1,9 @@
 import { DESK, DESK_OPEN, EARLY_PATH, isDeskPickup, deskDay } from "@/lib/config";
 import Icon from "@/components/Icon";
 import Link from "next/link";
+import AutoRefresh from "@/components/AutoRefresh";
 import CrossInvite from "@/components/CrossInvite";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { todayKST, BOOKS, CLASSROOM, COURSES, KINDS, TRACKS, cohortLabel, pickupLabel, slotLabel, won } from "@/lib/config";
 import { getApplication, getSetting } from "@/lib/db";
 import { classDaysLabel, classTimes } from "@/lib/live";
@@ -63,6 +64,9 @@ export default async function MyPage({ params, searchParams }: { params: Promise
   })();
   // 본인으로 로그인돼 있을 때만 '교재 받았어요' 버튼을 보여줘요.
   const isMine = (await activeStudentApps()).apps.some((x) => x.id === a.id);
+  // 출석 QR에서 넘어온 학생: 입금이 확인되면 바로 출석 화면으로 (2026-12-30)
+  const fromQr = q.qr === "1" && isMine;
+  if (fromQr && (a.status === "paid" || a.status === "shipped")) redirect("/check");
   const desk = isDeskPickup(a);
   const deskWaiting = desk && a.status === "paid";
 
@@ -75,6 +79,8 @@ export default async function MyPage({ params, searchParams }: { params: Promise
   return (
     <div className="stagger wide space-y-6 pt-8">
       {isMine && <CrossInvite apps={[a]} />}
+      {isMine && a.status === "pending" && <AutoRefresh />}
+      {fromQr && <p className="note-strong text-center"><b>입금 전이라 아직 출석이 안 됐어요.</b><br />입금이 확인되면 이 화면이 자동으로 출석 화면으로 바뀌어요.</p>}
       {preview && (
         <div className="space-y-2 rounded-2xl bg-amber-50 p-3 text-center text-sm font-bold text-amber-800">
           <p>관리자 미리보기예요. 예시 학생이라 신청은 저장되지 않아요.</p>
@@ -152,7 +158,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
                 ? <>교재를 택배로 보냈어요.<br />곧 도착해요!</>
                 : <><b className="font-jua text-xl text-sky-ink">불라방 택배 접수 완료!</b><br />다다다닥 달려갑니다 <Icon name="parcel" size={20} /><br /><span className="text-base text-slate-500">{!lateDelivery && <><b className="text-sky-ink">{BULK_DELIVERY_TEXT}</b><br /></>}발송 이후 수령일까지 평일 기준 2~3일 소요됩니다.</span></>
               : !desk
-                ? <>납부가 확인됐어요.<br />첫 수업 날 {CLASSROOM}에서 교재를 일괄 지급해요.<br />수강 시간에 맞춰 등원해 주세요!</>
+                ? <>납부가 확인됐어요.<br />첫 수업 날 {CLASSROOM}에서 <b>출석 QR</b>을 찍고<br />교재를 받아요. 수강 시간에 맞춰 와 주세요!</>
                 : a.status === "shipped"
                   ? "교재 수령이 확인됐어요. 수업 준비 완료!"
                   : <>납부가 확인됐어요.<br />{a.pickup_date ? <><b>{specialDay(deskDay(a.cohort, a.pickup_date)!)}{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? ` ${a.pickup_time}` : "부터"}</b>{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? "에 " : " "}</> : ""}{DESK}에서 교재를 받아 가세요!{a.pickup_date && deskDay(a.cohort, a.pickup_date) !== a.pickup_date && <><br /><span className="text-sm">{Number(a.cohort.slice(5))}월 교재는 {specialDay(DESK_OPEN[a.cohort])}부터 받을 수 있어요.</span></>}</>}

@@ -1,6 +1,6 @@
 import "server-only";
 import { todayKST } from "./config";
-import { getSpecialRegistrationsFor, listAudios, listLectures, listMissions, listSpecialLectures, listStamps, type Application } from "./db";
+import { getSpecialRegistrationsFor, listAudios, listLectures, listMissions, listMyCross, listSpecialLectures, listStamps, type Application } from "./db";
 import { activeStudentApps } from "./student";
 import { canWatch, liveLinkFor } from "./access";
 import { classAppsFor } from "./classCohort";
@@ -17,6 +17,7 @@ import { studentPopups, type StudentPopup } from "./studentNudges";
 import { publicSpecials } from "./specialPlan";
 import { deadlineBadge, specialConfirmed, specialDay, specialRegistrationOpen } from "./special";
 import { isHomeworkStickerEligible } from "./schedule";
+import { crossMonth, slotOpen } from "./cross";
 import { safe } from "./safe";
 import { chatRoomFor, type ChatRoom } from "./preCourse";
 
@@ -106,11 +107,12 @@ export async function studentDashboard(today = todayKST()): Promise<Dashboard | 
     safe("dash.chat", () => chatRoomFor(apps, today), null as ChatRoom),
   ]);
 
-  const state = liveState(app, days);
+  const moves = crossMonth(app.cohort) ? await safe("dash.cross", () => listMyCross([app.id], today), []) : [];
+  const state = liveState(app, days, Date.now(), moves);
   // 라이브 링크는 개강일 오전 9시부터 (그 전엔 '곧 시작'만)
   const openAt = await safe("dash.openAt", () => cohortOpenAt(cohort), null);
   const live = state.open
-    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures, state.slot, { [app.id]: days }, today) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
+    ? { open: true as const, label: state.label, link: (() => { const l = isOpened(openAt) ? liveLinkFor(app, lectures.filter((x) => slotOpen(app, x, moves, today)), state.slot, { [app.id]: days }, today) : null; return l ? `https://youtu.be/${l.youtube_id}` : null; })() }
     : { open: false as const, next: state.next };
 
   const myAttendance = stamps.attendance.filter((s) => s.app_id === app.id && days.includes(s.day));

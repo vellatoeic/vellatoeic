@@ -31,7 +31,7 @@ export default async function CrossAdmin({ searchParams }: { searchParams: Promi
       <AdminTabs active="cross" />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-jua text-2xl text-sky-ink">교차수강 신청</h2>
-        <span className="text-sm text-slate-500">방학 달 현장 학생 · 하루씩 · 전날까지 · 자리 있으면 바로 확정</span>
+        <span className="text-sm text-slate-500">현장: 전날까지 · 좌석 있으면 확정 / 불라방: 당일까지 · 좌석 없이 확정</span>
       </div>
       <form action={saveCrossCapacity} className="card flex flex-wrap items-end gap-2 !p-4">
         <label><span className="label">강의실 정원 (좌석 수)</span><input type="number" name="capacity" min={1} max={500} defaultValue={capacity} className="input !w-28 !py-2" /></label>
@@ -85,13 +85,13 @@ export default async function CrossAdmin({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-          <h4 className="font-bold text-sky-ink">이날 시간대를 옮기는 학생 {ofDay.length}명</h4>
+          <h4 className="font-bold text-sky-ink">이날 교차수강 {ofDay.length}명 <span className="text-sm font-normal text-slate-500">· 현장 {ofDay.filter((m) => byId.get(m.app_id)?.kind !== "online").length} · 불라방 {ofDay.filter((m) => byId.get(m.app_id)?.kind === "online").length}</span></h4>
           {ofDay.length === 0 ? <p className="text-sm text-slate-500">이날은 교차수강 신청이 없어요.</p> : (
             <ul className="divide-y divide-sky-soft text-sm">
               {[...ofDay].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((m) => { const a = byId.get(m.app_id); return (
                 <li key={m.id} className="flex flex-wrap items-center gap-2 py-2">
                   {a ? <Link href={`/admin/students/${a.id}`} className="font-bold text-sky-ink underline underline-offset-2">{a.name}</Link> : <b>(삭제된 신청)</b>}
-                  {a && <span className="text-slate-500">{COURSES[a.course].label} {TRACKS[a.track]}</span>}
+                  {a && <span className="text-slate-500">{COURSES[a.course].label} {TRACKS[a.track]} · {a.kind === "online" ? "불라방" : "현장"}</span>}
                   <span className="rounded-full bg-sky-soft px-2 py-0.5 font-bold text-sky-ink">{a?.slot ? TIME_SLOTS[a.slot] : "?"} → {TIME_SLOTS[m.slot]}</span>
                   <details className="relative ml-auto">
                     <summary className="cursor-pointer list-none text-red-400">빼기</summary>

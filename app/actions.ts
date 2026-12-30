@@ -1472,12 +1472,25 @@ export async function confirmBookReceived(fd: FormData) {
   const id = clean(fd.get("id"));
   const { apps } = await activeStudentApps();
   const app = apps.find((a) => a.id === id);
-  if (!app || !isDeskPickup(app) || app.status !== "paid") return;
+  if (!app || app.status !== "paid") return;
+  // 데스크 수령 학생 · 강의실에서 받는 현장 학생(QR로 출석한 뒤에만)
+  if (!isDeskPickup(app) && !(app.kind === "onsite" && (await listAttendance([app.id])).length > 0)) return;
   await updateApplication(app.id, { status: "shipped" });
   revalidatePath(`/my/${app.id}`);
   revalidatePath("/class");
+  revalidatePath("/check");
   revalidatePath("/admin/roster");
   revalidatePath("/admin");
+  if (app.kind === "onsite" && !isDeskPickup(app)) redirect("/check?got=1"); // 출석 QR 화면에서 눌렀어요
+}
+
+// 관리자: 출석했는데 [받았어요]를 안 누른 현장 학생을 한 번에 수령 완료로 (오늘 한눈에, 2026-12-30)
+export async function bulkConfirmClassBooks(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const apps = (await getApplications(checkedIds(fd))).filter((a) => a.kind === "onsite" && a.status === "paid");
+  if (apps.length > 0) await updateApplications(apps.map((a) => a.id), { status: "shipped" });
+  revalidatePath("/admin");
+  revalidatePath("/admin/roster");
 }
 
 // 관리자용: 은행 문자 예시를 붙여 넣어 이름·금액이 제대로 읽히는지 확인 (저장하지 않아요)
@@ -1627,7 +1640,7 @@ export async function submitHomeworkPhotos(fd: FormData): Promise<{ error?: stri
     return { error: "사진 파일이 아니에요. 사진을 다시 골라 주세요." };
   }
   // 녹음 숙제가 있는 날은 사진 + 녹음 둘 다 내야 별 (SQL 111)
-  const needAudio = recordingDue(await listHomeworkPosts(app.cohort), app, day, await calendarDaysOf({ cohort: app.cohort, course: app.course, track: "all" }));
+  const needAudio = recordingDue((await listHomeworkPosts(app.cohort)).filter((p) => p.day <= todayKST()), app, day, await calendarDaysOf({ cohort: app.cohort, course: app.course, track: "all" }));
   await saveHomeworkPhotos(app.id, app.cohort, day, images, homeworkStampTime(day, savedDays) ?? undefined, needAudio);
   revalidatePath("/class");
 }
@@ -1762,7 +1775,7 @@ export async function saveSolveRequests(appId: string, course: string, day: stri
   if (!ids.includes(appId) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || (course !== "start" && course !== "solve")) return { error: "다시 로그인한 뒤 보내 주세요." };
   const [app] = await getApplications([appId]);
   if (!app || !canWatch(app) || (app.course !== "intensive" && app.course !== course)) return { error: "수강 정보를 확인하지 못했어요." };
-  const post = (await listHomeworkPosts(app.cohort)).find((x) => x.course === course && x.day === day);
+  const post = (await listHomeworkPosts(app.cohort)).find((x) => x.course === course && x.day === day && x.day <= todayKST());
   if (!post) return { error: "숙제 글을 찾지 못했어요." };
   await saveHomeworkRequest({ app_id: app.id, cohort: app.cohort, course, day, picks: cleanPicks(requestItems(post.body, app.track), picks ?? {}) });
   revalidatePath("/class");
@@ -1951,6 +1964,8 @@ export async function cycleAttendance(fd: FormData) {
   if (!(await isAdmin())) return;
   const id = clean(fd.get("id"));
   const day = clean(fd.get("day"));
+  const target = await getApplication(id);
+  if (!target || !canWatch(target)) return; // 입금 전 학생은 출석할 수 없어요 (2026-12-30 Vella)
   const rec = (await listStamps([id])).attendance.find((x) => x.day === day);
   const next = !rec ? "present" : rec.late ? "absent" : "late";
   await setAttendanceState(id, day, next);

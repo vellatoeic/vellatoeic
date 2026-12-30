@@ -2,7 +2,8 @@ import "server-only";
 import { canWatch } from "./access";
 import { classDaysOf } from "./classCalendar";
 import { TIME_SLOTS, isAlt, type CourseId, type TimeSlot } from "./config";
-import { listApplications, type Lecture } from "./db";
+import { crossMonth } from "./cross";
+import { listApplications, listCross, type Lecture } from "./db";
 import { pushTo } from "./push";
 import { liveNos } from "./pushTargets";
 
@@ -18,7 +19,7 @@ export async function notifyLive(o: { cohort: string; day: string; title: string
     if (!byTrack.has(k)) byTrack.set(k, await classDaysOf(a));
     days[a.id] = byTrack.get(k)!;
   }
-  const nos = liveNos(apps, lectures, days);
+  const nos = liveNos(apps, lectures, days, crossMonth(o.cohort) ? (await listCross(o.cohort, o.day)).filter((m) => m.day === o.day) : []);
   const part = o.targets[0]?.part.toUpperCase() ?? "";
   const slot = o.targets[0] ? TIME_SLOTS[o.targets[0].slot] : "";
   const sent = nos.length

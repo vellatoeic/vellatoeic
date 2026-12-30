@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "crypto";
 import { appsByAccount, getApplications, getLoginLink, getProspectByAccount, getSetting, linkAccount, saveLoginLink, setSetting, touchLoginLink } from "./db";
-import { getStudentIds, isAdmin, setAccount, setAdmin, setPendingLink, setStudent } from "./auth";
+import { clearPendingLink, getPendingLink, getStudentIds, isAdmin, setAccount, setAdmin, setPendingLink, setStudent } from "./auth";
 import { isActive, loginApps } from "./access";
 import { effectiveMode, isAdminLogin, isSignupNext, isSpecialNext, loginModeOf, parseAdminLogins, planLink, readyProviders, scheduledMode, showPinLogin, showSocialLogin, withAdminLogin, type Provider } from "./socialLogin";
 import type { Profile } from "./socialAuth";
@@ -18,7 +18,7 @@ export async function loginSetup() {
 // 구글·카카오에서 돌아온 학생: 연결된 학생 번호가 있으면 그 신청으로 로그인, 없으면 '처음 한 번 연결' 화면으로.
 // linkSession: 강의실 [연결하기]에서 왔으면 지금 로그인한 신청을 이 계정에 바로 연결해요 (이름·비밀번호를 다시 안 물어요).
 // 돌아갈 주소를 돌려줘요.
-export async function socialSignIn(p: Provider, prof: Profile, next: string, linkSession = false): Promise<string> {
+export async function socialSignIn(p: Provider, prof: Profile, next: string, linkSession = false, merge = false): Promise<string> {
   // 관리자로 등록된 계정이면 학생 버튼으로 눌러도 관리 화면으로
   if (isAdminLogin(await adminLogins(), p, prof.sub)) return adminSignIn(p, prof);
   const link = await getLoginLink(p, prof.sub);
@@ -33,6 +33,19 @@ export async function socialSignIn(p: Provider, prof: Profile, next: string, lin
     await setStudent(linked.map((a) => a.id));
     await safe("recordLogin.link", () => recordLogin(linked, p), undefined);
     return next;
+  }
+  // 합치기: 방금 다른 방법(예: 구글)으로 들어온 학생이 원래 쓰던 계정(예: 카카오)으로도 로그인했어요.
+  // 두 계정 모두 이 브라우저에서 직접 로그인한 것이 확인됐을 때만 붙여요 (이름만 보고 자동으로 합치지 않아요).
+  if (merge) {
+    const first = await getPendingLink();
+    const has = link ? (await appsByAccount(link.account_id)).some(isActive) : false;
+    if (!has) return `/login?next=${encodeURIComponent(next)}${first ? "&e=nomerge" : ""}`; // 이 계정에도 신청이 없어요 → 연결 화면 그대로
+    if (first && !(first.p === p && first.sub === prof.sub)) {
+      const old = await getLoginLink(first.p, first.sub);
+      const free = !old || (old.account_id !== link!.account_id && (await appsByAccount(old.account_id)).length === 0 && !(await getProspectByAccount(old.account_id)));
+      if (free) await saveLoginLink({ provider: first.p, subject: first.sub, account_id: link!.account_id, email: first.email, nickname: first.nick, photo_url: first.photo ?? null });
+    }
+    await clearPendingLink();
   }
   if (!link) {
     await setPendingLink(pending);

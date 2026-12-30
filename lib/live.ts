@@ -25,19 +25,21 @@ export function classTimes(a: LiveApp) {
 }
 
 // 지금 라이브 입장이 열려 있는지(수업 30분 전 ~ 종료), 아니면 다음 라이브가 언제인지
-export function liveState(a: LiveApp, scheduleDays: string[], nowMs = Date.now()) {
+export function liveState(a: LiveApp, scheduleDays: string[], nowMs = Date.now(), moves: { day: string; slot: TimeSlot }[] = []) {
   const kst = new Date(nowMs + 9 * 3600 * 1000);
   const today = kst.toISOString().slice(0, 10);
   const now = kst.getUTCHours() * 60 + kst.getUTCMinutes();
-  const times = classTimes(a).sort((x, y) => toMin(x.from) - toMin(y.from));
+  // moves = 이 학생이 신청한 교차수강: 그날은 신청한 시간대 라이브도 열려요 (2026-12-30)
+  const timesOn = (day: string) => [...classTimes(a), ...moves.filter((m) => m.day === day && m.slot !== a.slot).flatMap((m) => classTimes({ ...a, slot: m.slot }))]
+    .sort((x, y) => toMin(x.from) - toMin(y.from));
   const days = [...new Set(scheduleDays)].sort();
 
   if (days.includes(today)) {
-    const open = times.find((t) => now >= toMin(t.from) - LIVE_OPEN_BEFORE_MIN && now <= toMin(t.to));
+    const open = timesOn(today).find((t) => now >= toMin(t.from) - LIVE_OPEN_BEFORE_MIN && now <= toMin(t.to));
     if (open) return { open: true as const, slot: open.slot, label: `${open.label} ${open.from}~${open.to}` };
   }
   for (const day of days.filter((d) => d >= today)) {
-    const t = times.find((x) => day > today || now < toMin(x.from) - LIVE_OPEN_BEFORE_MIN);
+    const t = timesOn(day).find((x) => day > today || now < toMin(x.from) - LIVE_OPEN_BEFORE_MIN);
     if (t) return { open: false as const, next: `${specialDay(day)} ${t.from}` };
   }
   return { open: false as const, next: null };
