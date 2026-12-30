@@ -1,4 +1,5 @@
 import { bookCohorts } from "@/lib/signupMonthsServer";
+import { inDefaultView, showYbmOrder } from "@/lib/deliveryView";
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { currentCohort, listApplications, listYbmOrders } from "@/lib/db";
@@ -18,11 +19,12 @@ export async function GET(req: Request) {
   // 모집 기수 + 지금 수업 중인 기수 (모집 기수를 바꿔도 이번 달 택배가 빠지지 않게)
   // m=YYYY-MM이면 그 달만 (불라방 탭의 수강 월 칩)
   const m = new URL(req.url).searchParams.get("m") ?? "";
-  const cohorts = /^\d{4}-\d{2}$/.test(m) ? new Set([m]) : new Set(await bookCohorts(cohort, await classCohortNow()));
+  const old = new URL(req.url).searchParams.get("old") === "1";
+  const cohorts = await bookCohorts(cohort, await classCohortNow());
+  const inMonth = (a: { cohort: string; status: string }) => (/^\d{4}-\d{2}$/.test(m) ? a.cohort === m : inDefaultView(a, cohorts)); // 화면과 같은 목록
   const apps = (await listApplications())
-    .filter((a) => cohorts.has(a.cohort) && a.kind === "online" && a.pickup === "delivery" && isActive(a));
-  const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
-  const ybm = (await listYbmOrders()).filter((o) => o.status !== "cancelled").filter((o) => o.status !== "shipped" || (o.shipped_at ?? o.created_at) > since);
+    .filter((a) => inMonth(a) && a.kind === "online" && a.pickup === "delivery" && isActive(a));
+  const ybm = (await listYbmOrders()).filter((o) => o.status !== "cancelled").filter((o) => showYbmOrder(o, old));
   const day = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   const YBM_STATUS = { pending: "미납", paid: "발송 대기", shipped: "발송 완료" };
   // 학원·인강을 합쳐 최신 신청이 맨 위

@@ -9,6 +9,7 @@ import DeskList, { type DeskRow } from "./DeskList";
 import { specialDay } from "@/lib/special";
 import { classCohortNow } from "@/lib/classCohort";
 import { bookCohorts } from "@/lib/signupMonthsServer";
+import { inDefaultView, showYbmOrder } from "@/lib/deliveryView";
 import { isActive } from "@/lib/access";
 import { adminReviveYbm } from "@/app/actions";
 import { regionLines, splitAddress } from "@/lib/address";
@@ -31,31 +32,31 @@ ${SITE_URL}${EARLY_PATH}
 const SOURCES = { all: "전체", academy: "학원 불라방", ybm: "YBM 인강" } as const;
 type Source = keyof typeof SOURCES;
 
-export default async function DeliveryPage({ searchParams }: { searchParams: Promise<{ from?: string; pick?: string; report?: string; m?: string }> }) {
+export default async function DeliveryPage({ searchParams }: { searchParams: Promise<{ from?: string; pick?: string; report?: string; m?: string; old?: string }> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
-  const { from: raw, pick: rawPick, report: rawReport, m: rawMonth } = await searchParams;
+  const { from: raw, pick: rawPick, report: rawReport, m: rawMonth, old: rawOld } = await searchParams;
   const from: Source = raw === "academy" || raw === "ybm" ? raw : "all";
   const pick: Pick = rawPick === "desk" || rawPick === "ship" ? rawPick : "all";
   const cohort = await currentCohort();
   // 모집 기수 + 지금 수업 중인 기수 (모집 기수를 바꿔도 이번 달 택배가 빠지지 않게)
   const classNow = await classCohortNow();
   const cohortList = await bookCohorts(cohort, classNow);
-  const cohorts = new Set(cohortList);
   const monthChips_ = [...new Set([shiftMonth(classNow, -1), ...cohortList])];
   // 여러 달이 섞이면 반 앞에 수강 월을 붙여요 (예: 1월 · 시작반 …)
   const klassOf = (a: (typeof allApps)[number]) => (cohortList.length > 1 && !monthChips_.includes(rawMonth ?? "") ? `${Number(a.cohort.slice(5, 7))}월 · ` : "") + klassLabel(a);
   await cleanupYbmProofs().catch(() => {});
   await cleanupYbmOrders().catch(() => {});
   const allApps = await listApplications();
-  // 수강 월 칩 (2026-12-15 Vella: 달별로 조회): 지난달 + 모집·수업·신청받는 달. 고르지 않으면 지금 처리할 달 전체(지난달 제외).
+  // 수강 월 칩 (2026-12-15 Vella: 달별로 조회): 지난달 + 모집·수업·신청받는 달. 고르지 않으면 가장 새로운 달 + 이전 달의 안 끝난 교재만 (lib/deliveryView.ts).
   const monthChips = [...new Set([shiftMonth(classNow, -1), ...cohortList])].sort();
   const month = monthChips.includes(rawMonth ?? "") ? rawMonth! : "";
-  const inMonth = (c: string) => (month ? c === month : cohorts.has(c));
+  const inMonth = (a: { cohort: string; status: string }) => (month ? a.cohort === month : inDefaultView(a, cohortList));
+  const old = rawOld === "1"; // 지난 인강 발송(60일)까지 보기
   const onlineAll = allApps.filter((a) => a.kind === "online" && isActive(a));
   // 첫날 못 와서 데스크에서 미리 받는 현장 학생도 데스크 표에 함께 (2026-12-28 Vella)
-  const earlyOnsite = allApps.filter((a) => a.kind === "onsite" && isDeskPickup(a) && isActive(a) && inMonth(a.cohort));
-  const online = onlineAll.filter((a) => inMonth(a.cohort));
-  const keep: Record<string, string> = month ? { m: month } : {};
+  const earlyOnsite = allApps.filter((a) => a.kind === "onsite" && isDeskPickup(a) && isActive(a) && inMonth(a));
+  const online = onlineAll.filter((a) => inMonth(a));
+  const keep: Record<string, string> = { ...(month ? { m: month } : {}), ...(old ? { old: "1" } : {}) };
   // 학원 전달용 택배 명단 (2026-11-26 Vella): 그 달 수업 신청(= 전달 중순 ~ 그 달 2주차 접수) 중 택배로 받은 학원 불라방 학생,
   // 납부 완료·발송 완료만(미납·취소·환불 빼요), 신청 순서대로 '1. 이름: 부산 사하구' (주소는 시·구까지)
   const reportMonths = [...new Set([shiftMonth(classNow, -1), ...cohortList])].sort();
@@ -73,14 +74,15 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const academy: Row[] = online
     .filter((a) => a.pickup === "delivery")
     .map((a) => ({ id: a.id, name: a.name, klass: klassOf(a), phone: phoneLabel(a.phone), address: a.address ?? "", addr: splitAddress(a.address, a.address_detail), books: a.books.map((b) => BOOKS[b]).join(", "), status: a.status as Row["status"], at: a.created_at }));
-  // YBM 인강 주문은 기수와 상관없이, 발송 전 주문과 최근 60일 안에 발송한 주문만 보여요.
-  const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
-  const ybm: Row[] = (await listYbmOrders())
+  // YBM 인강 주문은 기수와 상관없이, 발송 전 주문과 최근 7일 안에 발송한 주문만 보여요 ([지난 인강 발송 보기]를 누르면 60일).
+  const orders = await listYbmOrders();
+  const oldYbm = orders.filter((o) => o.status !== "cancelled" && showYbmOrder(o, true) && !showYbmOrder(o, false)).length;
+  const ybm: Row[] = orders
     .filter((o): o is typeof o & { status: "pending" | "paid" | "shipped" } => o.status !== "cancelled") // 취소된 주문은 아래 칸에서 따로
-    .filter((o) => o.status !== "shipped" || (o.shipped_at ?? o.created_at) > since)
+    .filter((o) => showYbmOrder(o, old))
     .map((o) => ({ id: `ybm:${o.id}`, name: o.name, klass: "YBM 인강", phone: phoneLabel(o.phone), address: o.address, addr: splitAddress(o.address, o.address_detail), books: `개념 zip${o.depositor !== o.name ? ` · 입금자 ${o.depositor}` : ""}`, status: o.status, proof: o.proof_path ? `/admin/delivery/proof/${o.id}` : undefined, ybm: true, at: o.created_at }));
   const all = [...academy, ...ybm];
-  const cancelledYbm = (await listYbmOrders()).filter((o) => o.status === "cancelled" && o.cancel_reason === "admin");
+  const cancelledYbm = orders.filter((o) => o.status === "cancelled" && o.cancel_reason === "admin");
   const delivery = (from === "academy" ? academy : from === "ybm" ? ybm : all)
     .sort((a, b) => b.at.localeCompare(a.at)); // 최신 신청이 맨 위
   const count = (status: string) => delivery.filter((a) => a.status === status).length;
@@ -88,19 +90,19 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
   const deskCount = (status: DeskRow["status"]) => desk.filter((d) => d.status === status).length;
   const picks = { all: desk.length + all.length, desk: desk.length, ship: all.length };
   const pickHref = (k: Pick) => `/admin/delivery?${new URLSearchParams({ ...keep, ...(k === "all" ? {} : { pick: k }) }).toString()}`;
-  const monthHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...(m ? { m } : {}), ...(pick === "all" ? {} : { pick }), ...(from === "all" ? {} : { from }) }).toString()}`;
+  const monthHref = (m: string) => `/admin/delivery?${new URLSearchParams({ ...(m ? { m } : {}), ...(old ? { old: "1" } : {}), ...(pick === "all" ? {} : { pick }), ...(from === "all" ? {} : { from }) }).toString()}`;
   const chipCls = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-sky-soft text-sky-ink hover:bg-[#d9eefb]"}`;
 
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="delivery" />
       <div>
-        <p className="text-slate-500">{(month ? [month] : cohortList).map((c) => cohortLabel(c)).join(" · ")} 수업 신청</p>
+        <p className="text-slate-500">{(month ? [month] : [cohortList.at(-1)!]).map((c) => cohortLabel(c)).join(" · ")} 수업 신청{month ? "" : " + 이전 달에 아직 안 끝난 교재"}</p>
         <h2 className="font-jua text-3xl text-sky-ink">불라방 교재 수령</h2>
         <p className="mt-1 text-sm text-slate-600">현장 수령 · 택배 수령으로 나눠 봐요. 현장 학생 교재는 [현장 명단]에 있고, 첫날 못 와서 미리 받는 현장 학생만 여기 데스크 표에 함께 나와요.</p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-sm text-slate-500">수강 월</span>
-          <a href={monthHref("")} aria-current={!month ? "page" : undefined} className={chipCls(!month)}>지금 처리할 달 {onlineAll.filter((a) => cohorts.has(a.cohort)).length}</a>
+          <a href={monthHref("")} aria-current={!month ? "page" : undefined} className={chipCls(!month)}>지금 처리할 교재 {onlineAll.filter((a) => inDefaultView(a, cohortList)).length}</a>
           {monthChips.map((m) => (
             <a key={m} href={monthHref(m)} aria-current={month === m ? "page" : undefined} className={chipCls(month === m)}>{Number(m.slice(5, 7))}월 {onlineAll.filter((a) => a.cohort === m).length}</a>
           ))}
@@ -145,6 +147,11 @@ export default async function DeliveryPage({ searchParams }: { searchParams: Pro
             {SOURCES[k]} {total[k]}
           </a>
         ))}
+        {(oldYbm > 0 && from !== "academy") && (
+          <a href={`/admin/delivery?${new URLSearchParams({ ...(month ? { m: month } : {}), ...(pick === "ship" ? { pick } : {}), ...(from === "all" ? {} : { from }), ...(old ? {} : { old: "1" }) }).toString()}`} className="self-center text-sm font-bold text-sky-deep underline underline-offset-2">
+            {old ? "지난 인강 발송 숨기기" : `지난 인강 발송 ${oldYbm}건 보기`}
+          </a>
+        )}
       </nav>
       <section className="card !p-4 sm:!p-6">
         {delivery.length > 0 ? (
