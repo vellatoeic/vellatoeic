@@ -1069,7 +1069,9 @@ export async function deleteAudios(list: LcAudio[]) {
   if (list.length === 0) return;
   const ids = list.map((a) => a.id);
   if (sb) {
-    const paths = list.flatMap((a) => (a.storage_path ? [a.storage_path] : []));
+    // 다른 달이 함께 쓰는 파일(자동 이어짐)은 남기고 목록만 지워요
+    const shared = new Set((await listAudios()).filter((a) => !ids.includes(a.id)).map((a) => a.storage_path));
+    const paths = [...new Set(list.flatMap((a) => (a.storage_path && !shared.has(a.storage_path) ? [a.storage_path] : [])))];
     if (paths.length) {
       const { error: removeError } = await sb.storage.from(AUDIO_BUCKET).remove(paths);
       if (removeError) throw removeError;
@@ -1114,10 +1116,16 @@ export async function createAudioFile(audio: Pick<LcAudio, "cohort" | "book" | "
   if (sb) { const { error } = await sb.from("lc_audios").insert({ ...audio, link_url: null }); if (error) throw error; return; }
   mem.audios.push({ ...audio, link_url: null, id: crypto.randomUUID(), created_at: new Date().toISOString() });
 }
+// 음원 목록을 다른 달로 이어 붙여요 (파일은 그대로 함께 써요)
+export async function copyAudios(from: LcAudio[], cohort: string) {
+  const rows = from.map(({ id: _id, created_at: _at, ...a }) => ({ ...a, cohort }));
+  if (sb) { const { error } = await sb.from("lc_audios").insert(rows); if (error) throw error; return; }
+  mem.audios.push(...rows.map((a) => ({ ...a, id: crypto.randomUUID(), created_at: new Date().toISOString() })));
+}
 // 보관함에 쓰는 용량 (자료 + 음원 기록 기준)
 export async function uploadUsage(): Promise<{ files: number; bytes: number }> {
   const a = await listAudios(), f = await listClassFiles();
-  const rows = [...a.filter((x) => x.storage_path), ...f.filter((x) => x.storage_path)];
+  const rows = [...new Map(a.filter((x) => x.storage_path).map((x) => [x.storage_path, x])).values(), ...f.filter((x) => x.storage_path)];
   return { files: rows.length, bytes: rows.reduce((n, x) => n + Number(x.size_bytes ?? 0), 0) };
 }
 

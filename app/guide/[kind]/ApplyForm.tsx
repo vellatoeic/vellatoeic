@@ -142,7 +142,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
     const name = get("name");
     let error = "";
     if (!/^[가-힣a-zA-Z ]{2,20}$/.test(name)) error = "이름을 한글 또는 영문으로 정확히 입력해 주세요.";
-    else if (online && !/^01[0-9]{8,9}$/.test(phone.replace(/-/g, ""))) error = "연락처를 정확히 입력해 주세요. (예: 010-1234-5678)";
+    else if (!/^01[0-9]{8,9}$/.test(phone.replace(/-/g, ""))) error = "휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)";
     else if (pickup === "delivery" && !manualAddress && !zip) error = "[주소 검색] 버튼으로 택배 받을 주소를 찾아 주세요.";
     else if (pickup === "delivery" && get("address_detail").length < 1) error = "동·호수 등 상세 주소를 입력해 주세요. (단독주택이면 '단독주택'이라고 적어 주세요)";
     else if (pickup === "delivery" && manualAddress && get("address_manual").length < 10) error = "택배 받을 주소를 정확히 입력해 주세요.";
@@ -351,17 +351,16 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={online ? "" : "sm:col-span-2"}>
+        <label>
           <span className="label">수강생 이름</span>
           <input name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="홍길동" autoComplete="name" />
           {readName && <span className="mt-1.5 block text-[13px] text-slate-600">{name.trim() === readName ? <>수강증에서 읽은 이름이에요. <b className="text-sky-ink">한 글자라도 다르면 고쳐 주세요.</b></> : <>수강증에서는 &apos;{readName}&apos;으로 읽었어요. <b className="text-sky-ink">본인 이름이 맞는지 확인해 주세요.</b></>}</span>}
         </label>
-        {online && (
-          <label>
-            <span className="label">연락처</span>
-            <input name="phone" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} className="input" placeholder="010-1234-5678" inputMode="numeric" autoComplete="tel" />
-          </label>
-        )}
+        <label>
+          <span className="label">휴대폰 번호</span>
+          <input name="phone" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} className="input" placeholder="010-1234-5678" inputMode="numeric" autoComplete="tel" />
+          {!online && <span className="mt-1.5 block text-[13px] text-slate-600">같은 이름 학생을 구분하고, 수업 연락에만 써요.</span>}
+        </label>
         <label className="sm:col-span-2">
           <span className="label">입금자명 <span className="font-normal text-slate-400">(이름과 같으면 비워두세요)</span></span>
           <span className="mb-1.5 block text-[13px] text-slate-600"><b className="text-sky-ink">다른 이름으로 입금하면 꼭 적어 주세요.</b> 안 적으면 자동 확인이 안 돼요.</span>
@@ -481,7 +480,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             {plan?.notice && <p className="note-warm">{plan.notice}</p>}
             <dl className="grid grid-cols-[5.5rem_1fr] gap-y-2 text-[15px]">
               <dt className="text-slate-500">수강생 이름</dt><dd className="font-bold">{String(confirm.get("name")).trim()}</dd>
-              {online && (<><dt className="text-slate-500">연락처</dt><dd className="font-bold">{phone}</dd></>)}
+              <dt className="text-slate-500">휴대폰 번호</dt><dd className="font-bold">{phone}</dd>
               <dt className="text-slate-500">입금자명</dt><dd>{String(confirm.get("depositor") ?? "").trim() || String(confirm.get("name")).trim()}</dd>
               {online && (<><dt className="text-slate-500">교재 수령</dt><dd>{PICKUPS[pickup].label}</dd></>)}
               {early && (<><dt className="text-slate-500">교재 수령</dt><dd>{DESK}에서 미리 받기</dd></>)}

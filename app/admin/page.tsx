@@ -20,7 +20,7 @@ import { parseWatch, watchItems, WATCH_KEY } from "@/lib/studentWatch";
 import { parsePromo, PROMO_KEY } from "@/lib/promo";
 import CloseOnSubmitForm from "./CloseOnSubmitForm";
 import SelectAll from "./SelectAll";
-import { autoCleanupAudios } from "@/lib/audio";
+import { autoCleanupAudios, carryAudios } from "@/lib/audio";
 import { md, monthlyChecklist, targetCohort } from "@/lib/monthlyChecklist";
 import { chatCodeKey, chatUrlKey } from "@/lib/preCourse";
 import { shiftMonth } from "@/lib/signupMonths";
@@ -226,6 +226,7 @@ function Row({ a, watched, group, mission, fresh, sum, back, bookOptions }: { a:
 
 export default async function Admin({ searchParams }: { searchParams: Promise<Partial<Filters>> }) {
   if (!(await isAdmin())) return <LoginForm preview={isPreview} />;
+  await carryAudios().catch(() => 0); // 같은 교재 달의 LC 음원 자동 이어짐
   await autoCleanupAudios().catch(() => 0); // 기간이 끝나고 7일 지난 LC 음원 자동 정리
 
   const now = await currentCohort();

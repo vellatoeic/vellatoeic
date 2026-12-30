@@ -160,3 +160,20 @@ test("모집 기수: 정해 둔 달의 수업이 끝나면 저절로 다음 달�
   assert.equal(await advanceRecruit("2026-10", "2026-11-01"), "2026-11");
   assert.equal(await advanceRecruit("2026-12", "2026-11-20"), "2026-12"); // 미리 정해 둔 다음 달은 그대로
 });
+
+test("LC 음원 자동 이어짐: 같은 교재의 가장 최근 달만 이어지고, 정리할 때 남겨요 (2026-12-31 Vella)", async () => {
+  const { latestFiles, keepForNext, carryAudios } = await import("@/lib/audio");
+  const { createAudioFile, listAudios, deleteAudios } = await import("@/lib/db");
+  const add = (cohort: string, book: "lc1" | "lc2", title: string) => createAudioFile({ cohort, book, title, storage_path: `audio/${cohort}/${title}.zip`, file_name: `${title}.zip`, size_bytes: 1, sort_order: 1 });
+  await add("2031-01", "lc1", "one"); await add("2031-02", "lc2", "two"); await add("2031-03", "lc1", "three");
+  const all = (await listAudios()).filter((a) => a.cohort.startsWith("2031"));
+  assert.deepEqual(latestFiles(all, "lc1").map((a) => a.title), ["three"]);
+  assert.deepEqual([...keepForNext(all)].length, 2); // LC 1은 3월, LC 2는 2월 것만 남겨요
+  const of = async (c: string) => (await listAudios(c)).map((a) => a.title);
+  assert.equal(await carryAudios("2031-04-02"), 2); // 4월 ← 2월(LC 2), 5월 ← 3월(LC 1)
+  assert.deepEqual(await of("2031-04"), ["two"]); assert.deepEqual(await of("2031-05"), ["three"]);
+  assert.equal(await carryAudios("2031-04-03"), 0); // 두 번 이어지지 않아요
+  await deleteAudios(await listAudios("2031-05"));
+  assert.equal(await carryAudios("2031-04-04"), 0); // 쌤이 지운 달에는 다시 넣지 않아요
+  await deleteAudios((await listAudios()).filter((a) => a.cohort.startsWith("2031")));
+});

@@ -1,7 +1,8 @@
 import "server-only";
-import { deleteAudios, getSetting, listCohortApplications, listAudios, type Application, type LcAudio } from "./db";
+import { copyAudios, deleteAudios, getSetting, listCohortApplications, listAudios, roundFor, setSetting, type Application, type LcAudio } from "./db";
 import { canWatch, audioBooksFor as booksOf } from "./access";
 import { todayKST } from "./config";
+import { shiftMonth } from "./signupMonths";
 import { kstDate } from "./studentDays";
 import { SCHEDULE_CLASSES, scheduleKey, schoolDaysFor, type ScheduleClass } from "./schedule";
 import { classDaysOf, holidaysOf } from "./classCalendar";
@@ -52,15 +53,41 @@ export async function audioExpiresOn(cohort: string) {
   return [...windows, ...students].reduce<string>((last, w) => (w && w.end > last ? w.end : last), "");
 }
 
+// ── 같은 교재를 쓰는 달로 음원 자동 이어짐 (2026-12-31 Vella) ──
+// LC 1(홀수달) · LC 2(짝수달)마다 가장 최근에 '파일로' 올린 달의 음원을 남겨 두고, 같은 교재 달이 오면 목록만 이어 붙여요(파일은 하나를 함께 써요).
+export function latestFiles<T extends Pick<LcAudio, "cohort" | "book" | "storage_path">>(all: T[], book: string, before = "9999-99"): T[] {
+  const files = all.filter((a) => a.book === book && a.storage_path && a.cohort < before);
+  const last = files.map((a) => a.cohort).sort().at(-1);
+  return files.filter((a) => a.cohort === last);
+}
+/** 다음 같은 교재 달에 이어 쓰려고 지우지 않고 남길 음원 */
+export const keepForNext = (all: LcAudio[]) => new Set(AUDIO_BOOKS.flatMap((b) => latestFiles(all, b)).map((a) => a.id));
+/** 이번 달·다음 달에 그 달 LC 음원이 하나도 없으면 지난번 같은 교재 음원을 이어 붙여요. 달마다 한 번만 (쌤이 지운 것을 다시 넣지 않게) */
+export async function carryAudios(today = todayKST()): Promise<number> {
+  const all = await listAudios();
+  let added = 0;
+  for (const cohort of [today.slice(0, 7), shiftMonth(today.slice(0, 7), 1)]) {
+    const book = (await roundFor(cohort)) === 1 ? "lc1" : "lc2";
+    if (all.some((a) => a.cohort === cohort && a.book === book)) continue;
+    const from = latestFiles(all, book, cohort);
+    if (from.length === 0 || (await getSetting(`audio_carried:${cohort}`))) continue;
+    await setSetting(`audio_carried:${cohort}`, from[0].cohort);
+    try { await copyAudios(from, cohort); } catch (e) { await setSetting(`audio_carried:${cohort}`, ""); throw e; } // 실패하면 다음에 다시
+    added += from.length;
+  }
+  return added;
+}
+
 // 자동 정리: 그 기수 모든 학생 마감일(연장 포함) + 7일이 지나면 음원 기록을 지워요.
 // 새 음원을 올릴 때와 관리자 첫 화면을 열 때 실행해요.
 export async function autoCleanupAudios(today = todayKST()) {
   const all = await listAudios();
+  const kept = keepForNext(all);
   let removed = 0;
   for (const cohort of [...new Set(all.map((a) => a.cohort))]) {
     const end = await audioExpiresOn(cohort);
     if (end && addDays(end, AUDIO_CLEANUP_DAYS) < today) {
-      const list = all.filter((a) => a.cohort === cohort);
+      const list = all.filter((a) => a.cohort === cohort && !kept.has(a.id));
       await deleteAudios(list);
       removed += list.length;
     }

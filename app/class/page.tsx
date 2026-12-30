@@ -7,7 +7,7 @@ import StudentPopups from "@/components/StudentPopups";
 import { homeworkSourceDay, requestItems, singleLc, vocaTestNo, answerSetName, answerSetCourse } from "@/lib/homeworkFormat";
 import { myProfileState } from "@/lib/profileServer";
 import { after } from "next/server";
-import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, slotIcon, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, isDeskPickup, deskMinDay } from "@/lib/config";
+import { BOOKS, COURSES, PARTS, TIME_SLOTS, slotsFor, isTimeSlot, TRACKS, TRACK_PARTS, cohortLabel, isAlt, todayKST, won, missionTotal, DESK, isDeskPickup, deskMinDay } from "@/lib/config";
 import { liveState } from "@/lib/live";
 import AddToHome from "@/components/AddToHome";
 import Reload from "@/components/Reload";
@@ -330,18 +330,12 @@ export default async function ClassRoom({ searchParams }: { searchParams: Promis
   const pastApps = looking ? [] : paid.filter(isPast);
   const mainApps = paid.filter((a) => (oldApp ? a.cohort === sel : !isPast(a)))
     .sort((a, b) => Number(opened(b.cohort)) - Number(opened(a.cohort))); // 아직 안 열린 다음 달은 수업 중인 달 아래로
+  // 시간대는 내 시간 강의가 기본 · 다른 시간대는 작은 글씨로만 (2026-12-31 Vella: 오전·저녁 큰 탭이 꼭 필요하지 않아요)
   const slotTabs = tabApp && (
-
-        <div>
-          <div className={`grid gap-1 rounded-2xl bg-white p-1 shadow-[0_2px_0_#d5ecf9] ${tabSlots.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
-            {tabSlots.map((s) => (
-              <Link key={s} href={`/class?${looking ? `m=${sel}&` : ""}t=${s}`} scroll={false} className={`rounded-xl py-2.5 text-center font-jua text-lg ${tab === s ? "bg-sky-deep text-white" : "text-sky-ink"}`}>
-                <span className="inline-flex items-center gap-1.5"><Icon name={slotIcon(s)} size={20} />{TIME_SLOTS[s]}</span>
-              </Link>
-            ))}
-          </div>
-          {tab !== ownSlot && <p className="mt-1.5 text-center text-xs text-slate-500">내 수강 시간은 {TIME_SLOTS[ownSlot]}이에요. 같은 반 수업은 교차 수강할 수 있어요.</p>}
-        </div>
+    <p className="text-center text-sm text-slate-500">
+      {TIME_SLOTS[tab]} 강의예요
+      {tabSlots.filter((s) => s !== tab).map((s) => <span key={s}> · <Link href={`/class?${looking ? `m=${sel}&` : ""}t=${s}`} scroll={false} className="font-bold text-sky-deep underline underline-offset-2">{TIME_SLOTS[s]} 강의 보기</Link></span>)}
+    </p>
   );
   const myNo = apps.map((a) => a.student_no).find((x) => !!x) ?? null; // 개인번호: 이름 옆에 바로
   // 스티커판 아래로 내린 것 (2026-12-30 Vella: 스티커판 가기 전에 정보가 너무 많아요). 교차수강은 아래 메뉴 막대에 있어요

@@ -33,7 +33,7 @@ import { activeStudentApps } from "@/lib/student";
 import { SCHEDULE_CLASSES, holidayKey, homeworkAssignmentDays, homeworkStampTime, isHomeworkStickerEligible, parseHolidays, parseSchoolDays, previousMonth, scheduleKey, scheduleClassFor, schoolDaysFor, shiftSchoolDays, type ScheduleClass } from "@/lib/schedule";
 import { SPECIAL_CAPACITY, isMockSpecial, needsDeposit, onsiteTaken, specialRegistrationOpen, lateFor, specialWhen } from "@/lib/special";
 import { MISSION_STEPS, studentMission, type MissionStep } from "@/lib/mission";
-import { audioExpiresOn, autoCleanupAudios, isAudioBook } from "@/lib/audio";
+import { audioExpiresOn, autoCleanupAudios, isAudioBook, keepForNext } from "@/lib/audio";
 import { cleanMaterialLink, cleanMaterialTitle } from "@/lib/materialLink";
 import { classAppsFor, classCohortNow } from "@/lib/classCohort";
 import { boardsFor, giftCode, kindText, klassText, studentKeyOf } from "@/lib/gifts";
@@ -135,7 +135,7 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   if (!isTimeSlot(slot) || !slotsFor(cohort, { course, track }).includes(slot)) return { error: "수강 시간을 선택해 주세요." };
   if (!["classroom", "delivery"].includes(pickup)) return { error: "교재 수령 방법을 선택해 주세요." };
   if (!/^[가-힣a-zA-Z ]{2,20}$/.test(name)) return { error: "이름을 한글 또는 영문으로 정확히 입력해 주세요." };
-  if (kind === "online" && !/^01[0-9]{8,9}$/.test(phone)) return { error: "연락처를 정확히 입력해 주세요. (예: 01012345678)" };
+  if (!/^01[0-9]{8,9}$/.test(phone)) return { error: "휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)" }; // 현장도 받아요 (2026-12-31 Vella: 동명이인 구분)
   if (deskPickup && (!/^\d{4}-\d{2}-\d{2}$/.test(pickupDate) || pickupDate < todayKST())) return { error: "교재 받을 날짜를 오늘 이후로 골라 주세요." };
   if (deskPickup) {
     const minDay = deskMinDay(cohort, todayKST(), await cohortFirstDay(cohort).catch(() => null));
@@ -196,7 +196,7 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
     books,
     pickup,
     name,
-    phone: kind === "online" ? phone : null,
+    phone,
     depositor,
     address: pickup === "delivery" ? address : null,
     address_detail: pickup === "delivery" && addressDetail ? addressDetail : null,
@@ -218,6 +218,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
     ocr_text: verdict.status === "auto" ? null : receipt.ocr_text,
     decided_at: verdict.status === "auto" ? new Date().toISOString() : null,
   });
+  // 학생 정보에도 적어 둬요 (내 정보 · 학생 명단 · 계정 합치기 안내)
+  if (studentNo) await safe("apply.phone", () => saveStudentProfile(studentNo, { phone }), undefined);
   // 신청서보다 먼저 온 입금이 있으면 바로 연결해서 납부 확인해요
   await linkWaitingDeposit({ kind: "app", id, depositor, amount });
   await setStudent(social ? [...mine.map((a) => a.id), id] : [id]); // 신청하면 바로 강의실 로그인 상태
@@ -836,9 +838,10 @@ export async function cleanupExpiredAudios() {
   if (!(await isAdmin())) return;
   const today = todayKST();
   const all = await listAudios();
+  const kept = keepForNext(all);
   for (const cohort of [...new Set(all.map((a) => a.cohort))]) {
     const end = await audioExpiresOn(cohort);
-    if (end && end < today) await deleteAudios(all.filter((a) => a.cohort === cohort));
+    if (end && end < today) await deleteAudios(all.filter((a) => a.cohort === cohort && !kept.has(a.id)));
   }
   revalidatePath("/admin/audio");
 }
@@ -1154,16 +1157,18 @@ export async function saveMissionIntro(_: FormState, fd: FormData): Promise<Form
   const target_score = short("target_score");
   const exam_month = short("exam_month");
   // 휴대폰 번호(필수): 동명이인 구분·수업 연락용. 학생 정보(student_profiles.phone)에 저장해요.
+  // 2026-12-31부터 신청서에서 받아서, 번호가 없는 학생(그 전에 신청한 현장)에게만 칸이 나와요.
   const phone = cleanPhone(clean(fd.get("phone")));
-  if (!phone) return { error: "휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)" };
+  const profile = await safe("mission.profile", () => myProfileState(), null);
+  if (!phone && !profile?.profile?.phone && !current.app.phone) return { error: "휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)" };
   if (!prev_score || !target_score || !exam_month) return { error: "이전 점수, 목표 점수, 시험 예정은 꼭 적어 주세요." };
   // 벨라토익을 어떻게 알고 왔는지 (필수 · 여러 개 · 기타는 한 줄)
   const picked = fd.getAll("heard").map((v) => clean(v));
   const heard: string[] = HEARD_FROM.filter((h) => picked.includes(h));
   if (picked.includes(HEARD_ETC)) heard.push(`${HEARD_ETC}: ${short("heard_etc") || "-"}`);
   if (heard.length === 0) return { error: "벨라토익을 어떻게 알고 왔는지 하나 이상 골라 주세요." };
-  const profileNo = (await safe("mission.profile", () => myProfileState(), null))?.no;
-  if (profileNo) await safe("mission.phone", () => saveStudentProfile(profileNo, { phone }), undefined);
+  const profileNo = profile?.no;
+  if (profileNo && phone) await safe("mission.phone", () => saveStudentProfile(profileNo, { phone }), undefined);
   const base = missionBase(current.mission);
   await saveMission({
     ...base,

@@ -1,8 +1,8 @@
 import Icon from "@/components/Icon";
 import { isAdmin } from "@/lib/auth";
-import { currentCohort, isPreview, listAudios, listClassFiles, roundFor, uploadUsage } from "@/lib/db";
+import { currentCohort, getSetting, isPreview, listAudios, listClassFiles, roundFor, uploadUsage } from "@/lib/db";
 import { BOOKS, cohortLabel, todayKST } from "@/lib/config";
-import { AUDIO_BOOKS, audioExpiresOn } from "@/lib/audio";
+import { AUDIO_BOOKS, audioExpiresOn, carryAudios, keepForNext } from "@/lib/audio";
 import { cleanupExpiredAudios, moveAudio, removeAudio, removeClassFile } from "@/app/actions";
 import { FILE_TARGETS, fileTarget } from "@/lib/classFiles";
 import { sizeLabel } from "@/lib/uploadRules";
@@ -23,7 +23,10 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
   const cohort = /^\d{4}-\d{2}$/.test(c) ? c : now;
   // 처음 열면 그 기수 교재 회차의 LC 교재를 보여줘요.
   const book = k === "lc1" || k === "lc2" ? k : (await roundFor(cohort)) === 1 ? "lc1" : "lc2";
+  await carryAudios().catch(() => 0);
   const all = await listAudios();
+  const kept = keepForNext(all);
+  const carriedFrom = await getSetting(`audio_carried:${cohort}`);
   const list = all.filter((a) => a.cohort === cohort && a.book === book);
   const today = todayKST();
   const files = await listClassFiles([cohort]);
@@ -33,7 +36,7 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
   const usage = [...new Set(all.map((a) => a.cohort))].sort().reverse().map((co) => ({ cohort: co, count: all.filter((a) => a.cohort === co).length }));
   const expired = (await Promise.all([...new Set(all.map((a) => a.cohort))].map(async (co) => {
     const end = await audioExpiresOn(co);
-    return end && end < today ? all.filter((a) => a.cohort === co) : [];
+    return end && end < today ? all.filter((a) => a.cohort === co && !kept.has(a.id)) : [];
   }))).flat();
 
   const tab = (on: boolean) => `rounded-full px-4 py-2 text-sm font-bold ${on ? "bg-sky-deep text-white" : "bg-white text-sky-ink"}`;
@@ -88,7 +91,8 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
 
       <section className="card space-y-4">
         <h2 className="font-jua text-2xl text-sky-ink">{cohortLabel(cohort)} {BOOKS[book]} 음원 <span className="text-base text-slate-400">· {list.length}개</span></h2>
-        <p className="rounded-2xl bg-sky-soft px-4 py-2.5 text-sm font-bold text-sky-ink"><Icon name="pin" size={18} className="mr-1" />음원 파일을 직접 올려요 (mp3 · zip 등 · 하나에 200MB까지). 구글 드라이브 링크는 더 받지 않아요.</p>
+        <p className="rounded-2xl bg-sky-soft px-4 py-2.5 text-sm font-bold text-sky-ink"><Icon name="pin" size={18} className="mr-1" />음원 파일을 직접 올려요 (mp3 · zip 등 · 하나에 200MB까지). 구글 드라이브 링크는 더 받지 않아요.<br />한 번 올리면 다음에 같은 교재를 쓰는 달에 자동으로 이어져요. 음원이 바뀐 달만 삭제하고 새로 올려 주세요.</p>
+        {carriedFrom && list.length > 0 && <p className="text-sm font-bold text-emerald-700">{cohortLabel(carriedFrom)} 음원이 자동으로 이어졌어요.</p>}
         <UploadForm key={`a-${cohort}-${book}`} kind="audio" cohort={cohort} book={book} titlePlaceholder="제목 (예: PART 1)" />
         {list.length === 0 ? <p className="text-sm text-slate-500">아직 등록한 음원이 없어요.</p> : (
           <ol className="divide-y divide-sky-soft">
@@ -121,7 +125,7 @@ export default async function AudioAdmin({ searchParams }: { searchParams: Promi
         <h3 className="font-jua text-xl text-sky-ink">기수별 음원</h3>
         <p className="text-sm text-slate-600">올린 자료 · 음원 <b className="text-sky-ink">{used.files}개 · {sizeLabel(used.bytes)}</b> (보관함 100GB 중). 파일은 비공개 보관함에 있고, 수강생이 누를 때마다 5분짜리 주소로만 열려요.</p>
         {driveLeft > 0 && <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">아직 구글 드라이브 링크인 것이 {driveLeft}개 있어요. 파일로 다시 올린 뒤 예전 것을 삭제하고, 드라이브에서 그 파일의 공유를 꺼 주세요.</p>}
-        <p className="text-xs text-slate-500">학생은 반 첫 수업일(또는 납부일)부터 종강일까지 받아요. 종강 7일 전 이후에 납부한 학생은 납부일부터 7일. 모든 학생 기간이 끝나고 7일 뒤 목록이 자동 정리돼요.</p>
+        <p className="text-xs text-slate-500">학생은 반 첫 수업일(또는 납부일)부터 종강일까지 받아요. 종강 7일 전 이후에 납부한 학생은 납부일부터 7일. 모든 학생 기간이 끝나고 7일 뒤 목록이 자동 정리돼요. 교재마다 가장 최근 음원은 다음 같은 교재 달을 위해 남겨 둬요.</p>
         {usage.length > 0 && (
           <ul className="text-sm text-slate-600">
             {usage.map((u) => <li key={u.cohort}>{cohortLabel(u.cohort)} · {u.count}개</li>)}
