@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseWatch, putWatch, watchItems } from "../lib/studentWatch";
+
+const app = (id: string, name: string, o = {}) => ({ id, name, cohort: "2027-01", status: "paid", created_at: `2026-12-3${id}T00:00:00Z`, student_no: null as string | null, ...o });
+const base = { promo: { cohort: "2027-01", course: "start" as const, amount: 5000, names: ["홍길동"] }, notes: new Map([["111111", "특이사항: 메모"]]), month: "2026-12", noteMonths: ["2027-01"] };
+
+test("신청한 학생이 먼저 · 할인 명단과 특이사항 자동 포함 · 취소 신청은 신청 전", () => {
+  const list = parseWatch(JSON.stringify([{ cohort: "2027-01", name: "김벨라", note: "첫 주 저녁" }, { cohort: "2026-11", name: "지난달", note: "x" }]));
+  const items = watchItems({ ...base, list, apps: [app("0", "홍길동"), app("1", "이토익", { student_no: "111111" }), app("1", "김벨라", { status: "cancelled" })] });
+  assert.deepEqual(items.map((x) => [x.name, x.app?.id ?? null]), [["이토익", "1"], ["홍길동", "0"], ["김벨라", null]]);
+  assert.deepEqual(items[1].notes, ["후기 이벤트 5,000원 할인"]);
+});
+test("확인 끝이면 빠지고, 다시 적으면 나와요", () => {
+  const done = putWatch([], { cohort: "2027-01", name: "홍길동", note: "", done: true });
+  assert.equal(watchItems({ ...base, list: done, apps: [] }).length, 0);
+  assert.equal(watchItems({ ...base, list: putWatch(done, { cohort: "2027-01", name: "홍 길동", note: "a" }), apps: [] })[0].notes.length, 2);
+});
+test("깨진 값은 빈 목록", () => { assert.deepEqual(parseWatch("{x"), []); assert.deepEqual(parseWatch('[{"name":1}]'), []); });

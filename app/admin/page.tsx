@@ -3,8 +3,8 @@ import { fillStudentNumbers } from "@/lib/studentNumbers";
 import { safe } from "@/lib/safe";
 import Icon from "@/components/Icon";
 import { adminAlerts } from "@/lib/adminAlerts";
-import { BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
-import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
+import { todayKST, BOOKS, COURSES, KINDS, TRACKS, TRACK_ORDER, slotTag, slotIcon, slotsFor, isVacation, TIME_SLOTS, bookStatusLabel, cohortLabel, roundOf, thisMonthKST, won, type BookId, type CourseId, type TimeSlot, missionTotal, isDeskPickup } from "@/lib/config";
+import { listApplications, listDepositEvents, listWaitingDepositEvents, listYbmOrders, listMissions, getSetting, currentCohort, getStudentProfiles, roundFor, isPreview, type Application, type Mission } from "@/lib/db";
 import { missionCount } from "@/lib/mission";
 import { summariesFor } from "@/lib/studentSummary";
 import { movableCohorts } from "@/lib/cohortMove";
@@ -15,12 +15,16 @@ import { adjustBooksAction, fixAltIssue, ignoreAltIssue, adminCancelApps, adminC
 import LoginForm from "./LoginForm";
 import AdminTabs from "./AdminTabs";
 import PromoBox from "./PromoBox";
+import WatchBox from "./WatchBox";
+import { parseWatch, watchItems, WATCH_KEY } from "@/lib/studentWatch";
+import { parsePromo, PROMO_KEY } from "@/lib/promo";
 import CloseOnSubmitForm from "./CloseOnSubmitForm";
 import SelectAll from "./SelectAll";
 import { autoCleanupAudios } from "@/lib/audio";
 import { md, monthlyChecklist, targetCohort } from "@/lib/monthlyChecklist";
 import { chatCodeKey, chatUrlKey } from "@/lib/preCourse";
 import { shiftMonth } from "@/lib/signupMonths";
+import { signupMonths } from "@/lib/signupMonthsServer";
 import { visibleToAdmin } from "@/lib/cancellations";
 import { reviewHolds } from "@/lib/deposits";
 import { currentAltIssues } from "@/lib/altIssuesServer";
@@ -66,7 +70,7 @@ function Badge({ tone, children }: { tone: "amber" | "sky" | "slate" | "green"; 
   return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${color}`}>{children}</span>;
 }
 
-function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Application; group: string; mission?: Mission; fresh?: boolean; sum?: WatchSummary; back: string; bookOptions: BookId[] }) {
+function Row({ a, watched, group, mission, fresh, sum, back, bookOptions }: { a: Application; watched?: boolean; group: string; mission?: Mission; fresh?: boolean; sum?: WatchSummary; back: string; bookOptions: BookId[] }) {
   const book = bookStatusLabel(a);
   return (
     <li className={`py-3 ${fresh ? "bg-red-50" : a.status === "pending" ? "bg-amber-50/60" : ""}`}>
@@ -79,6 +83,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
             <Badge tone={a.kind === "onsite" ? "slate" : "sky"}>{KINDS[a.kind].short}{a.kind === "online" ? ` · ${a.pickup === "delivery" ? "택배" : "현장 수령"}` : isDeskPickup(a) ? " · 데스크 미리 수령" : ""}</Badge>
             <Badge tone={a.status === "pending" ? "amber" : a.status === "refunded" || a.status === "cancelled" ? "slate" : "green"}>{a.status === "pending" ? "미납" : a.status === "refunded" ? "환불" : a.status === "cancelled" ? "취소" : "납부 완료"}</Badge>
             {(a.kind === "online" || isDeskPickup(a)) && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
+            {watched && <a href="#watch"><Badge tone="amber">따로 확인</Badge></a>}
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
             {(a.discount ?? 0) > 0 && <Badge tone="amber">후기 할인 {won(a.discount!)}</Badge>}
@@ -298,6 +303,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
     return `/admin?${params}`;
   };
 
+  // 따로 확인할 학생 (맨 위): 적어 둔 학생 + 후기 이벤트 할인 + 특이사항이 있는 신청 학생
+  const noteMonths = (await signupMonths()).map((m) => m.cohort);
+  const noteNos = [...new Set(everything.filter((a) => noteMonths.includes(a.cohort)).map((a) => a.student_no).filter((x): x is string => !!x))];
+  const notes = new Map((await getStudentProfiles(noteNos)).filter((x) => x.admin_note).map((x) => [x.student_no, `특이사항: ${x.admin_note}`]));
+  const watch = watchItems({ list: parseWatch(await getSetting(WATCH_KEY)), promo: parsePromo(await getSetting(PROMO_KEY)), notes, apps: everything, month: todayKST().slice(0, 7), noteMonths });
+  const watchIds = new Set(watch.map((x) => x.app?.id));
+
   // 시간대(☀️ 오전 → 🌙 저녁 → 🕒 미정) → 반 → 과정 순서로 묶어요. 각 묶음 안은 최신 신청이 위.
   const slotSections = SLOT_ORDER.map((slot) => {
     const sk = slot ?? "none";
@@ -305,7 +317,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       TRACK_ORDER.map((tr) => {
         const items = list
           .filter((a) => a.course === co && a.track === tr && (a.slot ?? null) === slot)
-          .sort((x, y) => y.created_at.localeCompare(x.created_at));
+          .sort((x, y) => Number(watchIds.has(y.id)) - Number(watchIds.has(x.id)) || y.created_at.localeCompare(x.created_at)); // 따로 확인할 학생 먼저
         return { key: `${sk}-${co}-${tr}`, title: `${COURSES[co].label} ${TRACKS[tr]}`, items };
       }),
     ).filter((g) => g.items.length > 0);
@@ -328,6 +340,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
   return (
     <div className="space-y-6 pt-8">
       <AdminTabs active="apps" home more={todoChips.filter((x) => ["#early", "#alt", "#slot"].includes(x.href))} />
+      <WatchBox items={watch} cohort={noteMonths.at(-1) ?? now} />
       <TodayBoard />
       {/* 이 화면 안 바로가기: 작은 글자 링크 (칩을 줄였어요, 2026-11-30) */}
       <nav aria-label="이 화면에서 바로 가기" className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-slate-500">
@@ -691,7 +704,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
                   {pending > 0 && <Badge tone="amber">미납 {pending}명</Badge>}
                 </div>
                 <ul className="divide-y divide-sky-soft">
-                  {g.items.map((a) => <Row key={a.id} a={a} group={g.key} mission={missions.get(a.id)} fresh={a.created_at > alerts.since} sum={sums.get(a.id)} back={link({})} bookOptions={classBookOptions(a, listRounds.get(a.cohort) ?? 1)} />)}
+                  {g.items.map((a) => <Row key={a.id} a={a} watched={watchIds.has(a.id)} group={g.key} mission={missions.get(a.id)} fresh={a.created_at > alerts.since} sum={sums.get(a.id)} back={link({})} bookOptions={classBookOptions(a, listRounds.get(a.cohort) ?? 1)} />)}
                 </ul>
               </section>
             );
