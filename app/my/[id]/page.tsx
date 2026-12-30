@@ -103,9 +103,9 @@ export default async function MyPage({ params, searchParams }: { params: Promise
       )}
 
       {a.status === "pending" && (
-        <div className="rounded-3xl border-2 border-red-300 bg-red-50 p-5 text-center">
-          <p className="flex items-center justify-center gap-2 font-jua text-2xl text-red-600"><Icon name="alert" size={30} />신청서만 제출된 상태예요</p>
-          <p className="mt-2 text-[15px] text-slate-700">아래 계좌로 <b>입금해야 신청이 완료</b>돼요.<br />입금이 확인되면 이 화면이 &apos;납부 확인&apos;으로 바뀌어요.</p>
+        <div className="card !py-5 text-center">
+          <p className="font-jua text-xl text-sky-ink">아래 계좌로 <span className="text-sky-deep">입금해야 신청이 완료</span>돼요</p>
+          <p className="mt-1 text-sm text-slate-500">지금은 신청서만 제출된 상태예요.</p>
         </div>
       )}
 
@@ -131,14 +131,14 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <p className="rounded-2xl bg-sky-soft p-4 text-lg font-bold text-sky-ink">
             {account || "계좌 안내 준비 중이에요"}
           </p>
-          <PromoCard amount={a.amount} discount={a.discount ?? 0} />
           <p className="text-sm text-slate-600">
             입금자명: <b>{a.depositor}</b>
           </p>
           {deadline && <DepositCountdown deadline={deadline} />}
+          <PromoCard amount={a.amount} discount={a.discount ?? 0} />
           <p className="text-xs text-slate-400">입금이 확인되면 이 화면이 &apos;납부 확인&apos;으로 바뀌어요. 보통 몇 분 안에 자동 확인돼요.</p>
           {a.pickup === "delivery" && <p className="text-xs text-slate-500">입금이 확인되면 바로 택배를 접수해요 <Icon name="parcel" size={16} /></p>}
-          {lateDelivery && <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>}
+          {lateDelivery && <p className="note-warm"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>}
         </section>
       )}
 
@@ -155,7 +155,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
                   ? "교재 수령이 확인됐어요. 수업 준비 완료!"
                   : <>납부가 확인됐어요.<br />{a.pickup_date ? <><b>{specialDay(deskDay(a.cohort, a.pickup_date)!)}{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? ` ${a.pickup_time}` : "부터"}</b>{deskDay(a.cohort, a.pickup_date) === a.pickup_date ? "에 " : " "}</> : ""}{DESK}에서 교재를 받아 가세요!{a.pickup_date && deskDay(a.cohort, a.pickup_date) !== a.pickup_date && <><br /><span className="text-sm">{Number(a.cohort.slice(5))}월 교재는 {specialDay(DESK_OPEN[a.cohort])}부터 받을 수 있어요.</span></>}</>}
           </p>
-          {lateDelivery && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>}
+          {lateDelivery && <p className="mt-3 note-warm"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>}
         </section>
       )}
 
@@ -183,7 +183,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <dt className="text-slate-500">수령 방법</dt><dd>{pickupLabel(a.kind, a.pickup, a.pickup_date)}</dd>
           {a.address && (<><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>)}
           {a.pickup_date && (<><dt className="text-slate-500">수령 희망</dt><dd>{specialDay(a.pickup_date)} {a.pickup_time} · {DESK}</dd></>)}
-          <dt className="text-slate-500">교재비</dt><dd className="font-bold">{won(a.amount)}{(a.discount ?? 0) > 0 && <span className="ml-1 text-sm font-normal text-red-600">(후기 이벤트 {won(a.discount!)} 할인)</span>}</dd>
+          <dt className="text-slate-500">교재비</dt><dd className="font-bold">{won(a.amount)}{(a.discount ?? 0) > 0 && <span className="ml-1 text-sm font-normal text-sky-deep">(후기 이벤트 {won(a.discount!)} 할인)</span>}</dd>
         </dl>
       </section>
 

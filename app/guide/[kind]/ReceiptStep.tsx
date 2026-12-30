@@ -62,7 +62,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
 
   const other: Kind = kind === "onsite" ? "online" : "onsite";
   const wrongPage = result?.status === "match" && result.kind === "online" && kind === "onsite";
-  const tone = !result ? "" : result.status === "match" && !wrongPage ? "border-emerald-300 bg-emerald-50" : result.status === "reject" || result.status === "error" || wrongPage ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50";
+  const tone = !result ? "" : result.status === "match" && !wrongPage ? "border-emerald-300 bg-emerald-50" : result.status === "reject" || result.status === "error" || wrongPage ? "border-sky-main bg-sky-soft" : "border-[#f2e2b8] bg-[#fff9ec]";
 
   return (
     <div className="space-y-3">
@@ -105,11 +105,11 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
             </>
           ) : wrongPage ? (
             <>
-              <p className="font-bold text-red-700">이 수강증은 {KINDS.online.short} 수강증이에요. {KINDS.online.short} 신청서에서 신청해 주세요.</p>
+              <p className="font-bold text-sky-ink">이 수강증은 {KINDS.online.short} 수강증이에요. {KINDS.online.short} 신청서에서 신청해 주세요.</p>
               <a href={`/guide/${other}`} className="btn inline-block !py-2 text-center">{KINDS.online.short} 신청서로 가기</a>
             </>
           ) : (
-            <p className={`text-sm font-bold ${result.status === "reject" || result.status === "error" ? "text-red-700" : "text-amber-800"}`}>{result.message}</p>
+            <p className={`text-sm font-bold ${result.status === "reject" || result.status === "error" ? "text-sky-ink" : "text-[#6b5420]"}`}>{result.message}</p>
           )}
         </div>
       )}
@@ -118,9 +118,9 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
       {warning && result && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="alertdialog" aria-modal="true" aria-label="수강증 화면 확인">
           <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
-            <p className="font-jua text-center text-2xl text-red-600">수강증을 찾지 못했어요</p>
+            <p className="font-jua text-center text-2xl text-sky-ink">수강증을 찾지 못했어요</p>
             <p className="text-center text-sm text-slate-600">올린 사진에서 수강증 카드(수강생 · 강사 · 수강시간)가 보이지 않아요.</p>
-            <p className="rounded-2xl bg-red-50 p-3 text-center text-sm font-bold leading-relaxed text-red-600">
+            <p className="note text-center">
               다른 화면으로 신청하면 반 확인이 늦어져<br />수업·교재 준비에 차질이 생길 수 있어요.
             </p>
             <div className="space-y-1.5 rounded-2xl bg-sky-soft p-4 text-sm text-slate-700">
@@ -143,7 +143,7 @@ export default function ReceiptStep({ kind, result, onResult, menu, sample }: { 
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="수강증 내용 확인">
           <div className="max-h-[calc(90vh/var(--z,1))] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
             <p className="font-jua text-center text-2xl text-sky-ink">수강증 내용이 맞나요?</p>
-            <p className="rounded-2xl bg-red-50 p-3 text-center text-sm font-bold leading-relaxed text-red-600">
+            <p className="note text-center">
               잘못 등록하면 수강에 차질이 생길 수 있어요.<br />이름 · 수강반 · 수강 시간을 꼼꼼히 확인해 주세요!
             </p>
             <dl className="space-y-2 rounded-2xl bg-sky-soft p-4 text-[15px]">

@@ -33,6 +33,12 @@ body { font-family: var(--font-body); color: #1f2d3a; -webkit-font-smoothing: an
 .input { @apply w-full rounded-2xl border-2 border-transparent bg-[#f1f6fa] px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-sky-deep focus:bg-white focus:shadow-[0_0_0_4px_rgba(159,216,245,0.35)]; }
 .label { @apply mb-2 block font-bold text-sky-ink; }
 
+/* 안내 상자 3가지 (2026-12-30 Vella: 빨강이 많아요 → 세련되게, 중요한 것은 강조). 빨강은 진짜 오류에만 써요
+   .note = 꼭 알아야 할 안내(하늘 바탕 + 왼쪽 줄) · .note-warm = 참고·주의(크림) · .note-strong = 한 화면에 하나, 가장 중요한 것(진한 남색) */
+.note { @apply rounded-xl bg-sky-soft px-4 py-3 text-sm font-bold leading-relaxed text-sky-ink; box-shadow: inset 4px 0 0 var(--color-sky-deep); }
+.note-warm { @apply rounded-xl bg-[#fff9ec] px-4 py-3 text-sm font-bold leading-relaxed text-[#6b5420]; box-shadow: inset 0 0 0 1px #f2e2b8; }
+.note-strong { @apply rounded-2xl bg-sky-ink px-4 py-4 text-center text-white; }
+
 /* 화면이 열릴 때 부드럽게 · 카드가 차례로 (새 디자인 움직임, '동작 줄이기' 설정이면 꺼요) */
 /* 움직임이 끝나면 아무 효과도 남지 않게(backwards): 남아 있으면 안쪽의 화면 전체 창이 카드 안에 갇힐 수 있어요 */
 main { animation: vt-pagein 0.4s ease-out backwards; }

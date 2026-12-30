@@ -18,10 +18,10 @@ export default function DepositCountdown({ deadline }: { deadline: string }) {
   const m = Math.max(0, Math.floor(left / 60000));
   const s = Math.max(0, Math.floor((left % 60000) / 1000));
   return (
-    <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-3 text-center">
-      <p className="font-jua text-lg text-red-600">{at}까지 입금해 주세요</p>
-      <p className="font-jua text-2xl text-red-600">{left > 0 ? `남은 시간 ${m}분 ${String(s).padStart(2, "0")}초` : "시간이 지났어요"}</p>
-      <p className="text-xs text-slate-600">30분 안에 확인되지 않으면 신청이 자동 취소돼요</p>
+    <div className="note-strong">
+      <p className="text-[15px] font-bold">{at}까지 입금해 주세요</p>
+      <p className={`mt-0.5 font-jua text-3xl tabular-nums ${left < 5 * 60000 ? "text-[#ffd98a]" : "text-sky-main"}`}>{left > 0 ? `${m}분 ${String(s).padStart(2, "0")}초 남음` : "시간이 지났어요"}</p>
+      <p className="mt-1 text-xs text-white/75">30분 안에 확인되지 않으면 신청이 자동 취소돼요</p>
     </div>
   );
 }

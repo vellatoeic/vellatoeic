@@ -199,7 +199,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           {needOverride ? "수강증이 맞는데 계속 안 되나요? 반을 직접 고를게요" : "수강증과 다른 반이 나왔나요? 반을 직접 고를게요"}
         </button>
       )}
-      {override && <p className="-mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800">직접 고른 반은 선생님이 수강증과 비교해서 확인해요. 학원에 등록한 반과 같은지 꼭 확인해 주세요.</p>}
+      {override && <p className="note-warm -mt-3">직접 고른 반은 선생님이 수강증과 비교해서 확인해요. 학원에 등록한 반과 같은지 꼭 확인해 주세요.</p>}
 
       {ready ? (
         <>
@@ -344,7 +344,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             const w = chosen.windows[scheduleClassFor(course, track)];
             if (!w) return null;
             return lateDeliveryWarning(today, w.first, w.last)
-              ? <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>
+              ? <p className="note-warm mt-2"><Icon name="parcel" size={18} className="mr-1" />{LATE_DELIVERY_TEXT}</p>
               : <p className="mt-2 rounded-xl bg-sky-soft p-3 text-sm text-sky-ink"><Icon name="parcel" size={18} className="mr-1" /><b>{BULK_DELIVERY_TEXT}</b> 발송 이후 수령까지 평일 2~3일 걸려요.</p>;
           })()}
         </div>
@@ -354,7 +354,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
         <label className={online ? "" : "sm:col-span-2"}>
           <span className="label">수강생 이름</span>
           <input name="name" value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="홍길동" autoComplete="name" />
-          {readName && <span className="mt-1 block text-xs font-bold text-red-600">{name.trim() === readName ? "수강증에서 읽은 이름이에요. 한 글자라도 다르면 고쳐 주세요." : `수강증에서는 '${readName}'으로 읽었어요. 본인 이름이 맞는지 확인해 주세요.`}</span>}
+          {readName && <span className="mt-1.5 block text-[13px] text-slate-600">{name.trim() === readName ? <>수강증에서 읽은 이름이에요. <b className="text-sky-ink">한 글자라도 다르면 고쳐 주세요.</b></> : <>수강증에서는 &apos;{readName}&apos;으로 읽었어요. <b className="text-sky-ink">본인 이름이 맞는지 확인해 주세요.</b></>}</span>}
         </label>
         {online && (
           <label>
@@ -364,7 +364,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
         )}
         <label className="sm:col-span-2">
           <span className="label">입금자명 <span className="font-normal text-slate-400">(이름과 같으면 비워두세요)</span></span>
-          <span className="mb-1 block text-xs font-bold text-red-600">다른 이름으로 입금하면 꼭 적어 주세요 (안 적으면 자동 확인이 안 돼요)</span>
+          <span className="mb-1.5 block text-[13px] text-slate-600"><b className="text-sky-ink">다른 이름으로 입금하면 꼭 적어 주세요.</b> 안 적으면 자동 확인이 안 돼요.</span>
           <input name="depositor" className="input" placeholder="예: 홍길동(엄마)" />
         </label>
         {account && (
@@ -384,8 +384,8 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
           <div className="space-y-2 sm:col-span-2">
             <span className="label">{DESK} 교재 수령 희망 날짜·시간</span>
             <DeskWhen key={deskMin} minDay={deskMin} />
-            {month && deskMin > today && <span className="block rounded-xl bg-amber-50 p-2.5 text-sm font-bold text-amber-800">{Number(month.slice(5))}월 교재는 개강 일주일 전인 {dayLabel(deskMin)}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
-            <span className="block rounded-xl bg-red-50 p-2.5 text-sm font-bold text-red-600">수령 날짜·시간은 신청한 뒤에 바꿀 수 없어요. 신중하게 골라 주세요.</span>
+            {month && deskMin > today && <span className="note-warm block">{Number(month.slice(5))}월 교재는 개강 일주일 전인 {dayLabel(deskMin)}부터 받을 수 있어요. 그날 이후로 골라 주세요.</span>}
+            <span className="note block">수령 날짜·시간은 신청한 뒤에 바꿀 수 없어요. 신중하게 골라 주세요.</span>
             <span className="block text-xs text-slate-500">미리 교재를 준비해 둘게요. 납부가 확인된 뒤 고른 날짜에 {DESK}에서 받아 가세요.</span>
           </div>
         )}
@@ -402,7 +402,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
               />
             )}
             <input ref={detailRef} name="address_detail" className="input" placeholder="상세 주소 (예: 101동 1001호)" />
-            <span className="block text-sm font-bold text-red-600">* 교재를 받을 수 있도록 동·호수까지 정확한 주소를 입력해 주세요.</span>
+            <span className="block text-[13px] font-bold text-sky-ink">교재를 받을 수 있도록 동·호수까지 정확한 주소를 입력해 주세요.</span>
           </div>
         )}
       </div>
@@ -454,7 +454,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
       <button className="btn w-full" disabled={pending || blocked || checking}>
         {pending ? "제출 중…" : checking ? "확인 중…" : amount > 0 && course ? `교재비 ${won(amount)} 입금 안내 받기` : "입력 내용 확인하기"}
       </button>
-      <p className="text-center text-sm text-slate-600">제출하면 바로 입금 계좌가 나와요. <b className="text-red-600">30분 안에 입금</b>하면 끝!<br />입금이 확인되면 강의실이 열려요.</p>
+      <p className="text-center text-sm text-slate-600">제출하면 바로 입금 계좌가 나와요. <b className="text-sky-deep">30분 안에 입금</b>하면 끝!<br />입금이 확인되면 강의실이 열려요.</p>
 
         </>
       ) : (
@@ -475,10 +475,10 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
               <p className="font-jua text-xl text-sky-deep">{slotLabel({ cohort: month, course, track }, slot)}</p>
               {plan?.continuing && <p className="text-sm text-slate-600">이어듣기 (지난달 기록 확인 · LC 교재만)</p>}
             </div>
-            <p className={`rounded-xl p-3 text-center text-sm font-bold ${locked ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+            <p className={`rounded-xl p-3 text-center text-sm font-bold ${locked ? "bg-emerald-50 text-emerald-800" : "bg-[#fff9ec] text-[#6b5420]"}`}>
               {locked ? "YBM 수강증과 같은 반이에요" : "선생님이 수강증을 보고 반을 확인해요"}
             </p>
-            {plan?.notice && <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">{plan.notice}</p>}
+            {plan?.notice && <p className="note-warm">{plan.notice}</p>}
             <dl className="grid grid-cols-[5.5rem_1fr] gap-y-2 text-[15px]">
               <dt className="text-slate-500">수강생 이름</dt><dd className="font-bold">{String(confirm.get("name")).trim()}</dd>
               {online && (<><dt className="text-slate-500">연락처</dt><dd className="font-bold">{phone}</dd></>)}
@@ -492,8 +492,8 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
             </dl>
             <PromoCard amount={preview ? amount : plan?.amount ?? amount} discount={preview ? discount : plan?.discount ?? 0} />
             {plan?.continuing && <p className="rounded-xl bg-yellow-100 p-3 text-sm font-bold text-yellow-900"><Icon name="book" size={18} className="mr-1" />{BRING_BOOKS_TEXT}</p>}
-            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">반·시간을 잘못 고르면 다른 교재가 준비돼요.<br />학원에 등록한 반과 같은지 꼭 확인해 주세요.</p>
-            <p className="rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-600"><Icon name="clock" size={18} className="mr-1" />제출 후 30분 안에 입금해 주세요</p>
+            <p className="text-center text-[13px] text-slate-500">반·시간이 다르면 다른 교재가 준비돼요. <b className="text-sky-ink">학원에 등록한 반과 같은지 확인해 주세요.</b></p>
+            <p className="note-strong !py-3 text-[15px] font-bold"><Icon name="clock" size={18} className="mr-1.5" />제출 후 <span className="text-sky-main">30분 안에</span> 입금해 주세요</p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirm(null)} className="btn-ghost">수정하기</button>
               <button type="button" onClick={submit} className="btn">맞아요, 제출</button>
