@@ -7,6 +7,7 @@ import { getApplication, getSetting } from "@/lib/db";
 import { classDaysLabel, classTimes } from "@/lib/live";
 import { specialDay } from "@/lib/special";
 import HowToWatch from "@/components/HowToWatch";
+import PromoCard from "@/components/PromoCard";
 import AddToHome from "@/components/AddToHome";
 import BookReceived from "@/components/BookReceived";
 import { activeStudentApps } from "@/lib/student";
@@ -77,7 +78,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <p>관리자 미리보기예요. 예시 학생이라 신청은 저장되지 않아요.</p>
           <div className="grid grid-cols-3 gap-2">
             {([["pending", "제출 직후"], ["paid", "입금 확인 뒤"], ["shipped", "교재 받은 뒤"]] as const).filter(([st]) => st !== "shipped" || a.pickup === "delivery" || isDeskPickup(a)).map(([st, label]) => (
-              <Link key={st} scroll={false} href={`/my/preview?${new URLSearchParams({ kind: a.kind, cohort: a.cohort, course: a.course, track: a.track, slot: a.slot ?? "", pickup: a.pickup, desk: a.pickup_date ? "1" : "0", d: a.pickup_date ?? "", t: a.pickup_time ?? "", st })}`} className={`rounded-xl py-2 ${a.status === st ? "bg-amber-300 text-amber-900" : "bg-white"}`}>{label}</Link>
+              <Link key={st} scroll={false} href={`/my/preview?${new URLSearchParams({ kind: a.kind, cohort: a.cohort, course: a.course, track: a.track, slot: a.slot ?? "", pickup: a.pickup, desk: a.pickup_date ? "1" : "0", d: a.pickup_date ?? "", t: a.pickup_time ?? "", ...(a.discount ? { promo: "1" } : {}), st })}`} className={`rounded-xl py-2 ${a.status === st ? "bg-amber-300 text-amber-900" : "bg-white"}`}>{label}</Link>
             ))}
           </div>
         </div>
@@ -130,6 +131,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <p className="rounded-2xl bg-sky-soft p-4 text-lg font-bold text-sky-ink">
             {account || "계좌 안내 준비 중이에요"}
           </p>
+          <PromoCard amount={a.amount} discount={a.discount ?? 0} />
           <p className="text-sm text-slate-600">
             입금자명: <b>{a.depositor}</b>
           </p>
@@ -181,7 +183,7 @@ export default async function MyPage({ params, searchParams }: { params: Promise
           <dt className="text-slate-500">수령 방법</dt><dd>{pickupLabel(a.kind, a.pickup, a.pickup_date)}</dd>
           {a.address && (<><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>)}
           {a.pickup_date && (<><dt className="text-slate-500">수령 희망</dt><dd>{specialDay(a.pickup_date)} {a.pickup_time} · {DESK}</dd></>)}
-          <dt className="text-slate-500">교재비</dt><dd className="font-bold">{won(a.amount)}</dd>
+          <dt className="text-slate-500">교재비</dt><dd className="font-bold">{won(a.amount)}{(a.discount ?? 0) > 0 && <span className="ml-1 text-sm font-normal text-red-600">(후기 이벤트 {won(a.discount!)} 할인)</span>}</dd>
         </dl>
       </section>
 

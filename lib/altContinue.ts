@@ -80,7 +80,7 @@ export function altFixResult(a: Application, issue: AltIssue, round: 1 | 2) {
   const track = issue.fix.track ?? a.track;
   const continuing = issue.fix.continuing ?? a.continuing;
   const books = booksFor(a.course, track, round, a.course === "start" && isAlt(track) && continuing);
-  const newAmount = calcAmount(books, a.pickup);
+  const newAmount = calcAmount(books, a.pickup, a.discount);
   const keepAmount = a.status !== "pending";
   return { track, continuing, books, amount: keepAmount ? a.amount : newAmount, diff: newAmount - a.amount, keepAmount };
 }

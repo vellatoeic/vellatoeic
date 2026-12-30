@@ -19,7 +19,7 @@ export function planCohortMove(a: Application, target: string, round: 1 | 2, all
   if (a.books_adjusted) return { ok: true, patch: { cohort: target, books: a.books, amount: a.amount }, amountChanged: false };
   const continuing = a.course === "start" && isAlt(a.track) && a.continuing;
   const books = booksFor(a.course, a.track, round, continuing);
-  const amount = calcAmount(books, a.pickup);
+  const amount = calcAmount(books, a.pickup, a.discount);
   return { ok: true, patch: { cohort: target, books, amount }, amountChanged: amount !== a.amount };
 }
 

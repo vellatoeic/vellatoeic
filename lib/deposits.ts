@@ -2,8 +2,9 @@ import "server-only";
 import { DEPOSIT_MINUTES, SPECIAL_DEPOSIT } from "./config";
 import { parseBankSms, sameName, type ParsedDeposit } from "./bankSms";
 import { BOOK_PRICE, SHIPPING_FEE } from "./config";
+import { isPromoDeposit, parsePromo, PROMO_KEY } from "./promo";
 import { expireUnpaid, revivable } from "./cancellations";
-import { createDepositEvent, listDepositEvents, listApplications, listSpecialRegistrations, listWaitingDepositEvents, listWaitingDeposits, listYbmOrders, updateApplications, updateDepositEvent, updateOnsiteRegistrations, updateYbmOrders, type DepositEvent } from "./db";
+import { getSetting, createDepositEvent, listDepositEvents, listApplications, listSpecialRegistrations, listWaitingDepositEvents, listWaitingDeposits, listYbmOrders, updateApplications, updateDepositEvent, updateOnsiteRegistrations, updateYbmOrders, type DepositEvent } from "./db";
 
 // ── 입금 문자 자동 확인 ─────────────────────────
 // 아이폰 단축어가 은행 입금 문자를 /api/bank-sms 로 보내면 여기서 처리해요.
@@ -124,7 +125,7 @@ export async function handleBankSms(text: string): Promise<{ result: DepositEven
   }
   // 신청서보다 입금이 먼저 왔을 수 있어요: 교재비로 가능한 금액이면 이름·금액만 '신청서 대기'로 남겨요.
   // (교재비로 불가능한 금액은 지금처럼 아무것도 남기지 않아요)
-  if (isBookAmount(parsed.amount)) {
+  if (isBookAmount(parsed.amount) || isPromoDeposit(parsePromo(await getSetting(PROMO_KEY)), parsed)) {
     await record("waiting", "book");
     return { result: "waiting" };
   }

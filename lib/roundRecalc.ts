@@ -15,7 +15,7 @@ export function recalcForRound(apps: Application[], cohort: string, round: 1 | 2
     .filter((a) => a.cohort === cohort && !a.books_adjusted && (a.status === "pending" || a.status === "paid" || a.status === "shipped"))
     .map((a) => {
       const books = booksFor(a.course, a.track, round, a.course === "start" && isAlt(a.track) && a.continuing);
-      const fresh = calcAmount(books, a.pickup);
+      const fresh = calcAmount(books, a.pickup, a.discount);
       return { app: a, books, amount: a.status === "pending" ? fresh : a.amount, diff: fresh - a.amount };
     })
     .filter((c) => c.books.join(",") !== c.app.books.join(",") || c.amount !== c.app.amount);

@@ -13,6 +13,7 @@ import StudentPicker from "./StudentPicker";
 const APPLY_PREVIEWS: [label: string, form: string, done: string][] = [
   ["교재 미리 받기", `${EARLY_PATH}&preview=1`, "/my/preview"],
   ["현장", "/guide/onsite?preview=1", "/my/preview?desk=0"],
+  ["후기 이벤트 할인", "/guide/onsite?preview=1&promo=1", "/my/preview?desk=0&promo=1"],
   ["불라방", "/guide/online?preview=1", "/my/preview?kind=online&pickup=delivery"],
 ];
 
@@ -68,7 +69,7 @@ export default async function ViewAsPage({ searchParams }: { searchParams: Promi
       {/* 교재 신청 화면 미리보기: 예시 학생이라 저장되지 않아요 (2026-12-28 Vella: 관리 화면에서 언제든) */}
       <section id="apply" className="card scroll-mt-24 space-y-3">
         <p className="font-jua text-lg text-sky-ink">신청 화면 미리보기 <span className="font-body text-sm font-normal text-slate-400">· 예시 학생 · 저장되지 않아요</span></p>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {APPLY_PREVIEWS.map(([label, form, done]) => (
             <div key={label} className="space-y-2 rounded-2xl bg-sky-soft p-3 text-center">
               <p className="font-bold text-sky-ink">{label}</p>

@@ -164,8 +164,9 @@ export const STATUS_LABEL: Record<Status, string> = {
 export const INSTAGRAM_URL = "https://www.instagram.com/vella_toeic/";
 export const BLOG_URL = "https://blog.naver.com/vella_toeic"; // 관리 화면에서 다른 주소를 저장하면 그 주소를 써요
 
-export function calcAmount(books: BookId[], pickup: Pickup) {
-  return books.length * BOOK_PRICE + (pickup === "delivery" ? SHIPPING_FEE : 0);
+// discount = 이 신청에 깎아 준 금액 (applications.discount, 후기 이벤트 lib/promo.ts) — 신청을 다시 계산할 때는 꼭 a.discount를 넘겨요
+export function calcAmount(books: BookId[], pickup: Pickup, discount: number | null = 0) {
+  return Math.max(0, books.length * BOOK_PRICE + (pickup === "delivery" ? SHIPPING_FEE : 0) - (discount ?? 0));
 }
 
 export function won(n: number) {

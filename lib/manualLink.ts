@@ -6,10 +6,10 @@ import type { Application, YbmOrder } from "./db";
 export const classBookOptions = (a: Pick<Application, "course" | "track">, round: 1 | 2): BookId[] => booksFor(a.course, a.track, round, false);
 
 // 고른 교재가 그 반 교재 안에 있는지 확인하고 금액(택배비 포함)을 계산
-export function adjustedBooks(a: Pick<Application, "course" | "track" | "pickup">, round: 1 | 2, picked: string[]) {
+export function adjustedBooks(a: Pick<Application, "course" | "track" | "pickup" | "discount">, round: 1 | 2, picked: string[]) {
   const options = classBookOptions(a, round);
   const books = options.filter((b) => picked.includes(b));
-  return { books, amount: calcAmount(books, a.pickup), labels: books.map((b) => BOOKS[b]) };
+  return { books, amount: calcAmount(books, a.pickup, a.discount), labels: books.map((b) => BOOKS[b]) };
 }
 
 const norm = (s: string) => s.replace(/\s+/g, "");

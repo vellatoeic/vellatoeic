@@ -3,9 +3,10 @@
 import { DESK, deskMinDay, dayLabel } from "@/lib/config";
 import DeskWhen from "@/components/DeskWhen";
 import Icon from "@/components/Icon";
+import PromoCard from "@/components/PromoCard";
 import AddressSearch from "@/components/AddressSearch";
-import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
-import { previewApplication, submitApplication, type FormState } from "@/app/actions";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { checkBookPromo, previewApplication, submitApplication, type FormState } from "@/app/actions";
 import type { ReceiptResult } from "@/app/receiptActions";
 import { classTextWithLevel, type ReceiptClass } from "@/lib/receipt/classes";
 import ReceiptStep from "./ReceiptStep";
@@ -43,7 +44,7 @@ const choice = (on: boolean) =>
 type MonthOption = { cohort: string; label: string; range: string; round: 1 | 2; windows: Record<string, { first: string | null; last: string | null }> };
 
 // account: 구글·카카오만 방식에서 로그인한 계정 이름 (있으면 비밀번호 칸이 없어요)
-export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false, preview = false }: { early?: boolean; preview?: boolean; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
+export default function ApplyForm({ kind, months, today, account = null, receiptMenu = null, notices = [], early = false, preview = false, samplePromo = 0 }: { early?: boolean; preview?: boolean; samplePromo?: number; kind: Kind; months: MonthOption[]; today: string; account?: string | null; receiptMenu?: string | null; notices?: string[] }) {
   const pinFields = !account;
   const [state, action, pending] = useActionState<FormState, FormData>(submitApplication, {});
   // 수강 월: 하나뿐이면 자동, 둘이면 기본 선택 없이 꼭 고르기
@@ -118,7 +119,17 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   // 시작반 격일반만 지난달 이어듣기 여부를 확인해요
   const askContinuing = course === "start" && isAlt(track);
   const books = course ? booksFor(course, track, round, askContinuing && continuing === true) : [];
-  const amount = calcAmount(books, pickup);
+  // 후기 이벤트 할인: 이름·달·반이 정해지면 서버에 물어봐요 (금액만 받아요 · 제출할 때 서버가 다시 확인)
+  const promoKey = `${name.trim()}|${month ?? ""}|${course ?? ""}`;
+  const [promo, setPromo] = useState({ key: "", amount: 0 });
+  useEffect(() => {
+    if (preview || !name.trim() || !month || !course) return;
+    let live = true;
+    const t = setTimeout(() => { checkBookPromo(name.trim(), month, course).then((n) => { if (live) setPromo({ key: promoKey, amount: n }); }).catch(() => {}); }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [preview, name, month, course, promoKey]);
+  const discount = preview ? samplePromo : promo.key === promoKey ? promo.amount : 0;
+  const amount = calcAmount(books, pickup, discount);
   const online = kind === "online";
   const deskPick = pickup === "classroom" && (online || early); // 불라방 데스크 수령 · 첫날 못 오는 현장 학생 미리 수령
   const blocked = !receipt?.id || wrongPage || needOverride || !month || !course || !slot || (askContinuing && continuing === null);
@@ -157,7 +168,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
   function submit() {
     if (!confirm) return;
     if (preview) { setConfirm(null); const g = (k: string) => String(confirm.get(k) ?? ""); // 이름·연락처는 주소에 싣지 않아요 (예시 학생으로 보여줘요)
-      window.location.assign(`/my/preview?${new URLSearchParams({ kind, cohort: g("cohort"), course: g("course"), track: g("track"), slot: g("slot"), pickup: g("pickup"), desk: g("pickup_date") ? "1" : "0", d: g("pickup_date"), t: g("pickup_time") })}`); return; }
+      window.location.assign(`/my/preview?${new URLSearchParams({ kind, cohort: g("cohort"), course: g("course"), track: g("track"), slot: g("slot"), pickup: g("pickup"), desk: g("pickup_date") ? "1" : "0", d: g("pickup_date"), t: g("pickup_time"), ...(samplePromo ? { promo: "1" } : {}) })}`); return; }
     const fd = confirm;
     setConfirm(null);
     startTransition(() => action(fd));
@@ -206,6 +217,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
               <span className="shrink-0 text-right"><small className="block text-xs opacity-80">교재비</small><b className="font-jua text-3xl">{won(amount)}</b></span>
             </div>
           </div>
+          <PromoCard amount={amount} discount={discount} />
           {months.length > 1 && receiptClasses.length > 1 && (
             <div className="grid grid-cols-2 gap-3">
               {months.filter((m) => receiptClasses.some((c) => c.cohort === m.cohort)).map((m) => (
@@ -434,6 +446,7 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
         ) : (
           <p className="text-slate-500">반과 과정을 고르면 교재와 금액이 자동으로 나와요.</p>
         )}
+        {books.length > 0 && discount > 0 && <div className="mt-3"><PromoCard amount={amount} discount={discount} /></div>}
       </div>}
 
       {(checkError || state.error) && <p className="rounded-xl bg-red-50 p-3 text-center font-bold text-red-600">{checkError || state.error}</p>}
@@ -475,8 +488,9 @@ export default function ApplyForm({ kind, months, today, account = null, receipt
               {deskPick && (<><dt className="text-slate-500">수령 희망</dt><dd className="font-bold">{String(confirm.get("pickup_date"))} {String(confirm.get("pickup_time"))} · {DESK}</dd></>)}
               {pickup === "delivery" && (<><dt className="text-slate-500">택배 주소</dt><dd className="font-bold">{String(confirm.get("address"))}</dd></>)}
               <dt className="text-slate-500">교재</dt><dd>{(plan?.books ?? books.map((b) => BOOKS[b])).join(", ")}</dd>
-              <dt className="text-slate-500">교재비</dt><dd className="font-jua text-xl text-sky-ink">{won(plan?.amount ?? amount)}</dd>
+              <dt className="text-slate-500">교재비</dt><dd className="font-jua text-xl text-sky-ink">{won(preview ? amount : plan?.amount ?? amount)}</dd>
             </dl>
+            <PromoCard amount={preview ? amount : plan?.amount ?? amount} discount={preview ? discount : plan?.discount ?? 0} />
             {plan?.continuing && <p className="rounded-xl bg-yellow-100 p-3 text-sm font-bold text-yellow-900"><Icon name="book" size={18} className="mr-1" />{BRING_BOOKS_TEXT}</p>}
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">반·시간을 잘못 고르면 다른 교재가 준비돼요.<br />학원에 등록한 반과 같은지 꼭 확인해 주세요.</p>
             <p className="rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-600"><Icon name="clock" size={18} className="mr-1" />제출 후 30분 안에 입금해 주세요</p>

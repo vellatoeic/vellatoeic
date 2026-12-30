@@ -14,6 +14,7 @@ import { isAdmin } from "@/lib/auth";
 import { adjustBooksAction, fixAltIssue, ignoreAltIssue, adminCancelApps, adminConfirmCancelledApps, adminReviveApps, changeCohort, bulkChangeCohort, markChatKicked, changeStatus, saveSettings, resetPin, changeClass, changeSlot, removeApplication, bulkChangeClass, bulkChangeSlot, bulkConfirmPayment, bulkMarkBooksDone, bulkRemove, resolveBookDepositEvent } from "@/app/actions";
 import LoginForm from "./LoginForm";
 import AdminTabs from "./AdminTabs";
+import PromoBox from "./PromoBox";
 import CloseOnSubmitForm from "./CloseOnSubmitForm";
 import SelectAll from "./SelectAll";
 import { autoCleanupAudios } from "@/lib/audio";
@@ -80,6 +81,7 @@ function Row({ a, group, mission, fresh, sum, back, bookOptions }: { a: Applicat
             {(a.kind === "online" || isDeskPickup(a)) && <Badge tone={a.status === "shipped" ? "green" : a.status === "paid" ? "amber" : "slate"}>교재 {book}</Badge>}
             {a.continuing && <Badge tone="slate">이어듣기</Badge>}
             {a.books_adjusted && <Badge tone="amber">교재 조정</Badge>}
+            {(a.discount ?? 0) > 0 && <Badge tone="amber">후기 할인 {won(a.discount!)}</Badge>}
             {a.receipt_status === "retry" ? <Badge tone="amber">수강증 다시 요청함</Badge> : a.receipt_status === "review" ? <Badge tone="amber">수강증 확인 필요</Badge> : a.receipt_status ? <Badge tone="green">수강증 {a.receipt_status === "auto" ? "자동 확인" : "확인"}</Badge> : null}
             <Badge tone={missionCount(mission, a.cohort) === missionTotal(a.cohort) ? "green" : "slate"}>미션 {missionCount(mission, a.cohort)}/{missionTotal(a.cohort)}</Badge>
           </div>
@@ -701,6 +703,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Pa
       <LoginModeCard />
       <ReceiptReviewBox apps={everything} part="setup" />
       <ReceiptLog />
+      <PromoBox apps={everything} />
 
       <details id="settings" className="card !p-4">
         <summary className="font-jua cursor-pointer text-lg text-sky-ink"><Icon name="settings" size={24} className="mr-1" />기본 설정 (모집 기수 · 계좌 · 카페·블로그 주소)</summary>

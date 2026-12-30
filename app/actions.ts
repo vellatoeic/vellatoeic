@@ -69,6 +69,7 @@ import {
 import { isProvider, isSignupNext, loginModeOf, parseAdminLogins, planLink, safeNext, pinLoginAllowed } from "@/lib/socialLogin";
 import { loginSetup } from "@/lib/socialServer";
 import { allow } from "@/lib/rateLimit";
+import { parsePromo, promoFor, promoNames, PROMO_KEY } from "@/lib/promo";
 import { randomUUID } from "crypto";
 
 export type FormState = { error?: string; ok?: string };
@@ -183,6 +184,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
   const guestNo = account ? (await safe("guestNo", () => getProspectByAccount(account), null))?.student_no ?? null : null;
   const studentNo = numberForGroup(sameStudent) ?? guestNo ?? (await safe("reserveStudentNo", () => reserveStudentNo(), null));
 
+  const discount = await bookDiscount({ name, cohort, course }); // 후기 이벤트 할인 (서버가 다시 확인)
+  const amount = calcAmount(books, pickup, discount);
   const id = await createApplication({
     cohort,
     kind,
@@ -199,7 +202,8 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
     address_detail: pickup === "delivery" && addressDetail ? addressDetail : null,
     pickup_date: deskPickup ? pickupDate : null,
     pickup_time: deskPickup ? pickupTime : null,
-    amount: calcAmount(books, pickup),
+    amount,
+    ...(discount ? { discount } : {}),
     pin_hash: social ? null : hashPin(pin),
     ...(account ? { account_id: account } : {}),
     receipt_status: verdict.status,
@@ -215,7 +219,7 @@ export async function submitApplication(_: FormState, fd: FormData): Promise<For
     decided_at: verdict.status === "auto" ? new Date().toISOString() : null,
   });
   // 신청서보다 먼저 온 입금이 있으면 바로 연결해서 납부 확인해요
-  await linkWaitingDeposit({ kind: "app", id, depositor, amount: calcAmount(books, pickup) });
+  await linkWaitingDeposit({ kind: "app", id, depositor, amount });
   await setStudent(social ? [...mine.map((a) => a.id), id] : [id]); // 신청하면 바로 강의실 로그인 상태
   redirect(`/my/${id}`);
 }
@@ -230,7 +234,29 @@ async function applicationPlan(p: { cohort: string; course: CourseId; track: Tra
   return { ...books, error, secondMonth: !!prev };
 }
 
-export async function previewApplication(fd: FormData): Promise<{ error?: string; books?: string[]; amount?: number; continuing?: boolean; notice?: string | null; secondMonth?: boolean }> {
+// 후기 이벤트 교재비 할인 (lib/promo.ts): 명단에 있는 이름 + 그 달 + 그 반, 한 달에 한 번
+async function bookDiscount(a: { name: string; cohort: string; course: CourseId }): Promise<number> {
+  const promo = parsePromo(await getSetting(PROMO_KEY));
+  if (!promoFor(promo, a)) return 0;
+  const used = (await findByName(a.name)).some((x) => isActive(x) && x.cohort === a.cohort && (x.discount ?? 0) > 0);
+  return promoFor(promo, a, used);
+}
+
+// 신청서: 이름·반이 정해지면 할인 금액만 돌려줘요 (카카오·구글 로그인한 학생만 · 명단은 보내지 않아요)
+export async function checkBookPromo(name: string, cohort: string, course: string): Promise<number> {
+  if ((await loginSetup()).mode !== "pin" && !(await getAccountId())) return 0;
+  if (typeof name !== "string" || name.length > 40 || !Object.hasOwn(COURSES, course)) return 0;
+  return safe("bookDiscount", () => bookDiscount({ name: normName(name.trim()), cohort, course: course as CourseId }), 0);
+}
+
+export async function savePromo(fd: FormData) {
+  if (!(await isAdmin())) return;
+  const promo = { cohort: clean(fd.get("cohort")), course: clean(fd.get("course")) as CourseId, amount: Number(clean(fd.get("amount"))), names: promoNames(clean(fd.get("names"))) };
+  if (parsePromo(JSON.stringify(promo))) await setSetting(PROMO_KEY, JSON.stringify(promo));
+  revalidatePath("/admin");
+}
+
+export async function previewApplication(fd: FormData): Promise<{ error?: string; books?: string[]; amount?: number; discount?: number; continuing?: boolean; notice?: string | null; secondMonth?: boolean }> {
   const kind = clean(fd.get("kind")) as Kind;
   const course = clean(fd.get("course")) as CourseId;
   const track = clean(fd.get("track")) as Track;
@@ -240,7 +266,8 @@ export async function previewApplication(fd: FormData): Promise<{ error?: string
   const accountId = (await loginSetup()).mode !== "pin" ? await getAccountId() : null;
   const plan = await applicationPlan({ cohort, course, track, pickup, name: normName(clean(fd.get("name"))), pin: clean(fd.get("pin")), wantContinuing: !!fd.get("continuing"), accountId });
   if (plan.error) return { error: plan.error };
-  return { books: plan.books.map((b) => BOOKS[b]), amount: plan.amount, continuing: plan.continuing, notice: plan.notice, secondMonth: plan.secondMonth };
+  const discount = await bookDiscount({ name: normName(clean(fd.get("name"))), cohort, course });
+  return { books: plan.books.map((b) => BOOKS[b]), amount: calcAmount(plan.books, pickup, discount), discount, continuing: plan.continuing, notice: plan.notice, secondMonth: plan.secondMonth };
 }
 
 // ── 학생 강의실 로그인 ──────────────────────────
@@ -1501,7 +1528,7 @@ export async function changeClass(fd: FormData) {
   // 교재를 직접 고친 신청은 반만 바꾸고 교재·금액은 그대로 (⚠️ 교재 조정 표시로 확인)
   if (a.books_adjusted) { await updateApplication(id, { course, track, continuing }); revalidatePath("/admin"); return; }
   const books = booksFor(course, track, await roundFor(a.cohort), continuing);
-  await updateApplication(id, { course, track, continuing, books, amount: calcAmount(books, a.pickup) });
+  await updateApplication(id, { course, track, continuing, books, amount: calcAmount(books, a.pickup, a.discount) });
   revalidatePath("/admin");
 }
 
@@ -2008,7 +2035,7 @@ export async function bulkChangeClass(fd: FormData) {
     const continuing = course === "start" && isAlt(track) && a.continuing;
     if (a.books_adjusted) { await updateApplication(a.id, { course, track, continuing }); continue; } // 교재 조정 신청은 교재 그대로
     const books = booksFor(course, track, await roundFor(a.cohort), continuing);
-    await updateApplication(a.id, { course, track, continuing, books, amount: calcAmount(books, a.pickup) });
+    await updateApplication(a.id, { course, track, continuing, books, amount: calcAmount(books, a.pickup, a.discount) });
   }
   revalidatePath("/admin");
 }

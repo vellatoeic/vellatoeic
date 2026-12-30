@@ -167,7 +167,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         </div>
         {a.kind === "onsite" && (a.status === "pending" || a.status === "paid") && <EarlyPickup id={a.id} date={a.pickup_date ?? null} time={a.pickup_time ?? null} desk={DESK} />}
         <dl className="grid grid-cols-[5rem_1fr] gap-y-1 text-sm">
-          <dt className="text-slate-500">교재비</dt><dd>{won(a.amount)} · {a.books.map((b) => BOOKS[b]).join(", ")}{a.depositor !== a.name ? ` · 입금자 ${a.depositor}` : ""}</dd>
+          <dt className="text-slate-500">교재비</dt><dd>{won(a.amount)}{(a.discount ?? 0) > 0 ? ` (후기 할인 ${won(a.discount!)})` : ""} · {a.books.map((b) => BOOKS[b]).join(", ")}{a.depositor !== a.name ? ` · 입금자 ${a.depositor}` : ""}</dd>
           {phone && <><dt className="text-slate-500">연락처</dt><dd>{phone}</dd></>}
           {a.address && <><dt className="text-slate-500">주소</dt><dd>{a.address}</dd></>}
           <dt className="text-slate-500">신청</dt><dd>{new Date(a.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</dd>

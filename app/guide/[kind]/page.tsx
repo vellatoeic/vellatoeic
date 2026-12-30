@@ -3,6 +3,7 @@ import EarlyPick from "./EarlyPick";
 import { activeStudentApps } from "@/lib/student";
 import { specialDay } from "@/lib/special";
 import { canPickEarly, COURSES, DESK, deskMinDay, EARLY_PATH, isDeskPickup, TRACKS } from "@/lib/config";
+import { PROMO_AMOUNT } from "@/lib/promo";
 import { notFound } from "next/navigation";
 import { CLASSROOM, KINDS, todayKST, type Kind } from "@/lib/config";
 import { getSetting, listLoginLinks, roundFor } from "@/lib/db";
@@ -52,9 +53,9 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
     : pageMeta("현장 수강 교재 신청 | 부산 서면 토익 벨라토익", `부산 서면 토익 벨라토익 현장(${CLASSROOM}) 수강생 필독 사항과 교재 신청. 교재는 첫 수업 날 강의실에서 받아요.`, "/guide/onsite");
 }
 
-export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string; preview?: string; early?: string }> }) {
+export default async function KindGuide({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ pin?: string; preview?: string; early?: string; promo?: string }> }) {
   const { kind } = await params;
-  const { pin: pinParam, preview: previewParam, early: earlyParam } = await searchParams;
+  const { pin: pinParam, preview: previewParam, early: earlyParam, promo: promoParam } = await searchParams;
   if (kind !== "onsite" && kind !== "online") notFound();
   // 문자 링크(/guide/onsite?early=1): 첫 수업 날 못 오는 현장 학생의 데스크 미리 수령 신청 (2026-12-28 Vella). 메뉴에는 걸지 않아요
   const early = kind === "onsite" && earlyParam === "1";
@@ -133,7 +134,7 @@ export default async function KindGuide({ params, searchParams }: { params: Prom
           <SocialButtons providers={login.providers} next={early ? EARLY_PATH : `/guide/${kind}`} />
         </section>
       ) : (
-        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} preview={preview} />
+        <ApplyForm kind={kind} months={months} today={todayKST()} account={preview ? "관리자 미리보기" : accountLabel} receiptMenu={await getSetting("receipt_menu")} notices={early ? EARLY_NOTICE : NOTICE[kind]} early={early} preview={preview} samplePromo={preview && promoParam === "1" ? PROMO_AMOUNT : 0} />
       )}
       </div>
 
