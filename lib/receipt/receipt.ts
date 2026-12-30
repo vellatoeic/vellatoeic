@@ -345,10 +345,10 @@ function parseTuition(compact: string): number | null {
 const CARD_LABELS = ["수강생", "수강센터", "수강시간"] as const;
 
 /** 강의실 칸의 값이 `온라인 강의` 인가 — 라벨 바로 뒤만 본다 (한 글자 오인식 허용) */
-function roomValueIsOnline(compact: string): boolean {
+function roomValueIs(compact: string, value: string): boolean {
   for (const m of compact.matchAll(ROOM_LABEL)) {
     const at = (m.index ?? 0) + m[0].length;
-    if (fuzzyIncludes(compact.slice(at, at + 8), RECEIPT.online, 1)) return true;
+    if (fuzzyIncludes(compact.slice(at, at + 8), value, 1)) return true;
   }
   return false;
 }
@@ -426,9 +426,11 @@ export function parseReceipt(raw: string): ParsedReceipt {
   if (!gates.brand) warnings.push("벨라토익 또는 강사명을 찾지 못했어요");
 
   // 수강 방식 — 강의실 칸의 값이 먼저. 칸 밖의 `라이브방송` · `온라인 강의` 글자로 정한 것은 짐작(live)이라 자동 승인하지 않는다
-  const online = roomValueIsOnline(compact);
-  const room = new RegExp(String.raw`${GANG}의실.{0,8}?\d{3,4}호`).test(compact);
+  const online = roomValueIs(compact, RECEIPT.online);
   const liveWords = fuzzyIncludes(compact, RECEIPT.live, 1) || fuzzyIncludes(compact, RECEIPT.online, 1);
+  const room = new RegExp(String.raw`${GANG}의실.{0,8}?\d{3,4}호`).test(compact)
+    // 호실이 아직 안 정해진 현장 반은 `별도공지` 로 나와요 (2027-01 실물 3장). 라이브방송 글자가 같이 있으면 현장으로 보지 않아요
+    || (!liveWords && roomValueIs(compact, "별도공지"));
   const modeEvidence: ParsedReceipt["modeEvidence"] = online ? "online" : room ? "room" : liveWords ? "live" : null;
   const mode: EnrollMode = modeEvidence === "online" || modeEvidence === "live" ? "live" : "onsite";
   if (!modeEvidence) warnings.push("강의실(온라인 강의/호실)을 못 읽어 수강 방식을 현장으로 두었어요");
